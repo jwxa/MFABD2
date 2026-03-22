@@ -1,7 +1,6 @@
 {
   "Global_ToHomePage": {
     "next": [
-      "Global_ToHomePage_ActivityOverlay",
       "Global_ToHomePage_GlupyPreview_PC",
       "Global_ToHomePage_Enter",
       "Global_ToHomePage_GlupyInnerHome_PC",

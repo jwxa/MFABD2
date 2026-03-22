@@ -435,3 +435,47 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
     - 活动遮罩退出没有可靠纯后台方案
     - 活动列表滚动没有可靠纯后台方案
   - 这两项阻塞会直接限制 `Activities` / `Daily` 继续闭环；后续如果要恢复自动化完备性，需要在“继续坚持零打扰”与“为顽固页增加显式兜底输入”之间做工程取舍
+
+### 2026-03-22 / 安卓同语义回收后复测 + 无鼠标开源方案检索
+
+- 先按用户要求，把“活动遮罩”从 PC 专用特判回收到安卓同语义：
+  - `Global_ToHomePage` 不再把 `Global_ToHomePage_ActivityOverlay` 放在正式 next 链首位
+  - `Daily_Union_Hub` / `Daily_Busin_Hub` 不再先走 `Daily_*_ActivityOverlayGuard`
+  - 这一步没有回滚 `Glupy` 预览页 / 餐厅内页 Home 分流，只是去掉偏离安卓语义的 overlay guard 正式链
+- 新的正式验证结果：
+  1. `Global_ToHomePage` 回归后仍可稳定成功
+     - 证据：
+       - `debug_pyapi/global_tohomepage_20260322-213420`
+       - `debug_pyapi/global_tohomepage_20260322-214048`
+     - 结论：去掉 `ActivityOverlay` 正式 guard 后，没有把 `Glupy` 主页变体识别打坏
+  2. `Daily_HomePage` 的真实阻塞点被进一步收敛到“首页入口按钮纯后台点不动”
+     - 证据：
+       - `debug_pyapi/daily_homepage_20260322-214100/summary.json`
+       - `debug_pyapi/daily_homepage_20260322-214100/agent_stdout.log`
+     - 日志直接显示：
+       - `Daily_EnterUnion_img` 识别命中，但 `SmartClick` 在 `message_post / message_send / controller_postthread / controller_post / controller_send` 下全部 `verify failed`
+       - `Daily_Busin_Claim` 也出现相同结论
+       - 安全闸继续跳过 `controller_post_cursor`
+       - 最终都落为 `SmartClick exhausted all click strategies without page change`
+     - 因此当前 `Daily_HomePage` 已不再是“活动遮罩 guard 设计偏差”的问题，而是“首页工会 / 经营入口按钮对现有纯后台 Win32 注入链不响应”
+  3. `Activities_Start` 未因本轮回收安卓语义而回退
+     - 证据：`debug_pyapi/activities_start_20260322-213653`
+     - 结论：当前活动链剩余问题仍是列表滚动与完整闭环，而不是 overlay guard 是否存在
+- 本轮额外做了 GitHub 开源方案检索，聚焦“后台输入且不抢鼠标”：
+  - `learncodebygaming/pydirectinput`
+    - README 明确说明它目标是用 `DirectInput` 扫描码与 `SendInput()` 替代 PyAutoGUI
+    - 判断：这类方案更适合“全局系统输入兼容游戏”，不适合“对后台窗口定向点击且不动真实鼠标”
+  - `0x2E757/InputInterceptor`
+    - README 明确说明其基础是 Windows `interception driver`，支持拦截和模拟鼠标键盘
+    - 判断：它属于驱动级、全局设备级输入，管理员/驱动门槛高，也不天然满足“只影响指定窗口”
+  - `wadrych/vmouse`
+    - README 明确说明伪造鼠标移动会继续向上传播到 `MouClass.sys` 并进而作用于整个操作系统
+    - 判断：这一路线天然不符合“完全不影响真实鼠标位置”的目标
+  - `thisismypassport/myinput`
+    - README 明确说明它可以按游戏单独启用，并通过 Detours/RawInput/HID/XInput 钩子把键鼠映射到虚拟手柄；游戏在后台也可继续
+    - 判断：这是当前最接近“后台且不碰系统光标”的开源方向，但它依赖游戏本身存在足够可用的手柄导航链，对 BD2 是否适用仍需单独验证
+- 当前监督判断：
+  - P1/P3 的阻塞面已经进一步清晰：
+    - 活动遮罩的“语义偏差”已纠正
+    - 新的高优阻塞是首页入口按钮与活动列表滚动都缺少可靠纯后台路径
+  - 若坚持“零打扰”为生产默认值，下一阶段就不该继续在现有 `PostMessage/SendMessage/postthread` 族里反复试错，而应转向更换输入范式的 PoC

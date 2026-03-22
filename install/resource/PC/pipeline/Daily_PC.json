@@ -1,12 +1,11 @@
 {
   "Daily_Union_Hub": {
     "next": [
-      "Daily_Union_ActivityOverlayGuard",
       "Daily_Union_Hub_Post",
       "[JumpBack]Global_ToHomePage"
     ],
     "max_hit": 1,
-    "doc": "PC override: guard against the 活动 overlay before treating the current page as home."
+    "doc": "PC override: keep the Android-style Daily home-entry branch and let Global_ToHomePage absorb unexpected page resets."
   },
   "Daily_Union_ActivityOverlayGuard": {
     "recognition": "OCR",
@@ -72,12 +71,11 @@
   },
   "Daily_Busin_Hub": {
     "next": [
-      "Daily_Busin_ActivityOverlayGuard",
       "Daily_Busin_Hub_Post",
       "[JumpBack]Global_ToHomePage"
     ],
     "max_hit": 1,
-    "doc": "PC override: guard against the 活动 overlay before running business-claim home logic."
+    "doc": "PC override: keep the Android-style business-claim home branch and defer unexpected page recovery to Global_ToHomePage."
   },
   "Daily_Busin_ActivityOverlayGuard": {
     "recognition": "OCR",
@@ -141,6 +139,37 @@
     "doc": "PC override: accept shorter PC OCR results such as 抽乐/自抽乐 for the left-bottom home label."
   },
   "Daily_EnterUnion": {
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        249,
+        106
+      ],
+      "detect_roi": [
+        120,
+        0,
+        260,
+        220
+      ],
+      "settle_delay": 1500,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "verify_hit_any": [
+        "Daily_UnionGUI",
+        "Daily_Union_Intnet_Err"
+      ],
+      "require_verify": true,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor"
+      ]
+    },
     "roi": [
       200,
       70,
@@ -150,6 +179,37 @@
     "doc": "PC override: union button is shifted left/up on the home page; ROI aligned to the confirmed PC icon + text + red dot."
   },
   "Daily_EnterUnion_img": {
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        249,
+        106
+      ],
+      "detect_roi": [
+        120,
+        0,
+        260,
+        220
+      ],
+      "settle_delay": 1500,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "verify_hit_any": [
+        "Daily_UnionGUI",
+        "Daily_Union_Intnet_Err"
+      ],
+      "require_verify": true,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor"
+      ]
+    },
     "roi": [
       200,
       70,
@@ -193,7 +253,36 @@
         ]
       }
     ],
-    "action": "Click",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        86,
+        179
+      ],
+      "detect_roi": [
+        0,
+        120,
+        180,
+        140
+      ],
+      "settle_delay": 1200,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "verify_hit_any": [
+        "Daily_Busin_SubMenu"
+      ],
+      "require_verify": true,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor"
+      ]
+    },
     "post_delay": 500,
     "post_wait_freezes": 1000,
     "next": [
