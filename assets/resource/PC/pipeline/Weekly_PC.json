@@ -1,0 +1,138 @@
+{
+  "Weekly_Arcade_GoIn": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "Weekly_Arcade_InCk",
+      "Weekly_Arcade_GoIn"
+    ],
+    "focus": "WAM.点击街机图标",
+    "roi": [
+      198,
+      160,
+      142,
+      56
+    ],
+    "expected": [
+      "街机游戏"
+    ],
+    "target_offset": [
+      5,
+      -45,
+      0,
+      0
+    ],
+    "doc": "PC override: arcade label shifts left in the homepage icon cluster; keep Android OCR click logic and only retune ROI."
+  },
+  "Weekly_VisitCabin_TabChg": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "Weekly_VisitCabin_ModChg",
+      "Weekly_VisitCabin_TabChg"
+    ],
+    "post_delay": 8000,
+    "focus": "WVM.进入小屋确认，参观",
+    "roi": [
+      154,
+      0,
+      305,
+      125
+    ],
+    "expected": [
+      "我的小屋"
+    ],
+    "target": [
+      114,
+      167
+    ],
+    "doc": "PC override: the Visit tab icon in cabin mode is higher/left than Android; keep the OCR gate and only retune the click target."
+  },
+  "Weekly_VisitCabin_ModChg": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "Weekly_VisitCabin_Like1",
+      "Weekly_VisitCabin_ModChg"
+    ],
+    "focus": "WVM.随机mod",
+    "roi": [
+      149,
+      0,
+      259,
+      111
+    ],
+    "threshold": 0.6,
+    "expected": [
+      "参观"
+    ],
+    "target": [
+      176,
+      145
+    ],
+    "doc": "PC override: the Random browse mode entry is higher than Android on the visit page; keep OCR recognition and only retune the target."
+  },
+  "Weekly_VisitCabin_Like1Chg": {
+    "action": "Click",
+    "next": [
+      "Weekly_VisitCabin_Like2"
+    ],
+    "post_delay": 8000,
+    "roi": [
+      946,
+      597,
+      263,
+      106
+    ],
+    "expected": [
+      "再次探查"
+    ],
+    "target": [
+      1115,
+      666
+    ],
+    "doc": "PC override: the re-explore button sits further right than Android on the visit page; keep the OCR gate and retune the click target."
+  },
+  "Weekly_VisitCabin_Like2Chg": {
+    "action": "Click",
+    "next": [
+      "Weekly_VisitCabin_Like3"
+    ],
+    "post_delay": 8000,
+    "roi": [
+      946,
+      597,
+      263,
+      106
+    ],
+    "expected": [
+      "再次探查"
+    ],
+    "target": [
+      1115,
+      666
+    ],
+    "doc": "PC override: the re-explore button sits further right than Android on the visit page; keep the OCR gate and retune the click target."
+  },
+  "Weekly_VisitCabin_Like3Chg": {
+    "action": "Click",
+    "next": [
+      "Weekly_VisitCabin_Like4"
+    ],
+    "post_delay": 8000,
+    "roi": [
+      946,
+      597,
+      263,
+      106
+    ],
+    "expected": [
+      "再次探查"
+    ],
+    "target": [
+      1115,
+      666
+    ],
+    "doc": "PC override: the re-explore button sits further right than Android on the visit page; keep the OCR gate and retune the click target."
+  }
+}

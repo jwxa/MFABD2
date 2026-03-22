@@ -1,0 +1,11 @@
+{
+  "Mail_NewRed": {
+    "roi": [
+      1044,
+      6,
+      54,
+      44
+    ],
+    "doc": "PC override: mail icon is shifted right on the home page; ROI aligned to the confirmed envelope + red dot."
+  }
+}

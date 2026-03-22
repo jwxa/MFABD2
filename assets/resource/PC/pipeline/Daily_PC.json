@@ -1,0 +1,66 @@
+{
+  "Daily_EnterUnion": {
+    "roi": [
+      200,
+      70,
+      105,
+      81
+    ],
+    "doc": "PC override: union button is shifted left/up on the home page; ROI aligned to the confirmed PC icon + text + red dot."
+  },
+  "Daily_EnterUnion_img": {
+    "roi": [
+      200,
+      70,
+      105,
+      81
+    ],
+    "doc": "PC override: union button is shifted left/up on the home page; ROI aligned to the confirmed PC icon + text + red dot."
+  },
+  "Daily_Busin_Claim": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          36,
+          190,
+          96,
+          28
+        ],
+        "target_offset": [
+          0,
+          -5,
+          1,
+          1
+        ],
+        "expected": [
+          "经营管理"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          32,
+          136,
+          108,
+          86
+        ],
+        "template": [
+          "MainBotmBusinGE.png",
+          "MainBotmBusin_F_GE.png"
+        ]
+      }
+    ],
+    "action": "Click",
+    "post_delay": 500,
+    "post_wait_freezes": 1000,
+    "next": [
+      "Daily_Busin_SubMenu",
+      "Daily_Busin_Claim"
+    ],
+    "focus": "GOM.餐馆结算(COR)-主界面",
+    "doc": "PC override: business label/icon shifts into the top-left homepage icon cluster; keep Android Or-branch logic and only retune OCR/template ROIs.",
+    "max_hit": 10
+  }
+}

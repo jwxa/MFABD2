@@ -86,6 +86,78 @@ def process_json_files(directory):
                         success = False
     return success
 
+def apply_install_interface_compat(interface: dict) -> list[str]:
+    """对 install/interface.json 做最小兼容修正，避免旧版 MaaPiCli 解析失败。"""
+    changes: list[str] = []
+
+    option_map = interface.get("option")
+    if not isinstance(option_map, dict):
+        return changes
+
+    legacy_checkbox_name = "5星料理开关"
+    producer_option_name = "利润料理-制作"
+
+    if legacy_checkbox_name in option_map:
+        producer_option = option_map.get(producer_option_name)
+        if isinstance(producer_option, dict):
+            for case in producer_option.get("cases", []):
+                if not isinstance(case, dict):
+                    continue
+                case_options = case.get("option")
+                if isinstance(case_options, list) and legacy_checkbox_name in case_options:
+                    case["option"] = [item for item in case_options if item != legacy_checkbox_name]
+                    changes.append(f"removed reference: {producer_option_name} -> {legacy_checkbox_name}")
+                    break
+
+        del option_map[legacy_checkbox_name]
+        changes.append(f"removed unsupported checkbox option: {legacy_checkbox_name}")
+
+    return changes
+
+def apply_install_pipeline_compat(pipeline_dir: Path) -> list[str]:
+    """对 install/resource/pipeline 做最小兼容修正，兼容旧版 parser 的 anchor 写法。"""
+    changes: list[str] = []
+
+    if not pipeline_dir.exists():
+        return changes
+
+    for json_path in sorted(pipeline_dir.rglob("*.json")):
+        with open(json_path, "r", encoding="utf-8") as f:
+            data = jsonc.load(f)
+
+        file_changes: list[str] = []
+
+        def walk(node, path_tokens: list[str]) -> None:
+            if isinstance(node, dict):
+                anchor = node.get("anchor")
+                if isinstance(anchor, dict):
+                    anchor_values = [value for value in anchor.values() if isinstance(value, str) and value]
+                    if anchor_values:
+                        node["anchor"] = anchor_values
+                        file_changes.append(
+                            f"{json_path.relative_to(install_path)}:{'.'.join(path_tokens + ['anchor'])} dict->list({len(anchor_values)})"
+                        )
+                    else:
+                        node.pop("anchor", None)
+                        file_changes.append(
+                            f"{json_path.relative_to(install_path)}:{'.'.join(path_tokens + ['anchor'])} removed empty dict anchor"
+                        )
+
+                for key, value in list(node.items()):
+                    walk(value, path_tokens + [str(key)])
+            elif isinstance(node, list):
+                for index, item in enumerate(node):
+                    walk(item, path_tokens + [str(index)])
+
+        walk(data, [])
+
+        if file_changes:
+            with open(json_path, "w", encoding="utf-8") as f:
+                jsonc.dump(data, f, ensure_ascii=False, indent=4)
+            changes.extend(file_changes)
+
+    return changes
+
 def install_resource():
     configure_ocr_model()
 
@@ -102,8 +174,15 @@ def install_resource():
     layout_src = working_dir / "assets" / "mfa_layout.json"
     if layout_src.exists():
         print(f"📦 检测到自定义布局，正在注入: {layout_src}")
-        shutil.copy2(layout_src, install_path / "resource" / "mfa_layout.json")
+    shutil.copy2(layout_src, install_path / "resource" / "mfa_layout.json")
     # ================= [预配置写入结束] =================
+
+    pipeline_compat_changes = apply_install_pipeline_compat(install_path / "resource" / "pipeline")
+    pipeline_compat_changes.extend(
+        apply_install_pipeline_compat(install_path / "resource" / "PC" / "pipeline")
+    )
+    for change in pipeline_compat_changes:
+        print(f"Pipeline兼容修正: {change}")
 
     # 分别处理 MD 和 JSON 文件换行符
     all_success = True
@@ -157,6 +236,10 @@ def install_resource():
             interface["title"]
         )
         interface["title"] = new_title
+
+    compat_changes = apply_install_interface_compat(interface)
+    for change in compat_changes:
+        print(f"兼容修正: {change}")
 
     with open(install_path / "interface.json", "w", encoding="utf-8") as f:
         jsonc.dump(interface, f, ensure_ascii=False, indent=4)

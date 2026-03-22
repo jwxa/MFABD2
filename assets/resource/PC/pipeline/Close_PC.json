@@ -1,0 +1,6 @@
+{
+  "Close_HomePage": {
+    "action": "StopTask",
+    "doc": "PC override: cannot use StopApp (ADB). Simply stop the task. User should close the PC client manually."
+  }
+}

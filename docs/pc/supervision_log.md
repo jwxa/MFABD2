@@ -1,0 +1,375 @@
+# PC 适配监督日志
+
+> 由 Claude Code 自动监督记录，供用户醒后 review
+
+## 背景
+
+用户于 2026-03-21 晚间发起 Codex 任务：为 MFABD2（棕色尘埃2自动化助手）进行 PC 端适配。
+Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`，建立了文档框架和任务清单。
+用户随后委托 Claude Code 持续监督推进。
+
+## Codex P0 完成状态（已确认）
+
+- 分支：`feature/pc_bd2` 已创建
+- 文档：`docs/pc/README.md` + `docs/pc/任务清单与进度.md` 已建立
+- PC 覆盖资源：
+  - `assets/resource/PC/pipeline/StartGame_PC.json` — 启动/登录覆盖
+  - `assets/resource/PC/pipeline/PCLoginTouchTest.json` — 登录冒烟测试
+- 工具：`scripts/pc_capture.py` — PC 截图工具
+- `assets/interface.json` 已修改，新增测试任务入口
+- 以上文件均未 commit
+
+## 监督决策记录
+
+### 决策 1：Codex 任务已完成，无法非交互式 resume
+
+- **时间**：2026-03-21
+- **现象**：Codex 会话日志最后事件为 `task_complete`，表示任务已结束
+- **分析**：`codex resume` 是交互式 TUI 工具，无法通过管道/脚本自动驱动
+- **决策**：由 Claude Code 直接接管后续推进工作，不再尝试与 Codex 对话
+- **影响**：后续 P1-P6 的实际代码/配置工作由 Claude Code 完成
+
+### 决策 2：P1 验证阶段的处理策略
+
+- **问题**：P1 需要 PC 客户端实际运行冒烟验证，但用户已入睡，无法手动启动游戏
+- **分析**：
+  - PC 冒烟验证需要游戏客户端实际运行，需要截图/日志证据
+  - 当前环境下无法确认游戏是否在运行
+  - 即使游戏在运行，也需要 Win32 截图权限
+- **决策**：跳过 P1 的实机验证部分，先推进 P2（通用 UI 差异层）的代码准备工作
+- **原因**：P2 的代码/配置工作可以离线完成，不需要游戏运行
+
+### 决策 3：推进策略
+
+- **计划**：
+  1. 审查现有安卓 pipeline 资源，识别 PC 差异点
+  2. 为 P2 通用 UI 差异层准备 PC 覆盖节点框架
+  3. 分析 P3 领奖任务的 pipeline，标注需要 PC 适配的节点
+  4. 整理发现写入文档
+- **原因**：这些分析工作不需要实机验证，可以提前完成，大幅加速后续实际适配进度
+
+### 决策 4：Pipeline 全量扫描与 ADB 节点覆盖
+
+- **时间**：2026-03-21
+- **操作**：
+  1. 扫描全部 29 个 pipeline JSON 文件，查找 `StartApp`/`StopApp`/`Shell` 动作
+  2. 发现 6 个 ADB 专属节点（分布在 `StartGame.json` 和 `Close.json`）
+  3. **修复 Codex 遗留问题**：`StartGame_PC.json` 中 `StartGame_Start` 丢失了 `Env_AccountSave_Switch`（存档切换入口），已补回
+  4. 新增 `StartGame_Check_App_Alive` 的 PC 覆盖（DoNothing，跳过进程检查）
+  5. 新增 `StartGame_RunApp` 的 PC 覆盖（enabled: false）
+  6. 创建 `Close_PC.json`（将 StopApp 替换为 StopTask）
+- **验证**：所有 PC pipeline JSON 均通过 `json.load()` 验证
+- **产出**：
+  - 修改 `assets/resource/PC/pipeline/StartGame_PC.json` — 增加 3 个覆盖节点
+  - 新建 `assets/resource/PC/pipeline/Close_PC.json` — 1 个覆盖节点
+  - 新建 `docs/pc/pipeline_diff_analysis.md` — 全量差异分析文档
+
+### 决策 5：PC 差异分析结论
+
+- **低风险（大概率可以直接复用安卓模板）**：
+  - OCR 文字识别（如"抽抽乐"、"确认"等游戏内中文文字）
+  - ColorMatch 颜色匹配（720p 缩放后一致）
+  - 返回按钮、加载画面等通用 UI 元素
+- **中风险（需要实机截图对比验证）**：
+  - 主页右上角 Home 图标（`MainHomeIceGE.png`）
+  - 底部栏图标（工会、任务等）
+  - 邮件红点图标
+- **高风险（PC 可能需要专用模板）**：
+  - PC 界面中带快捷键字母的图标（如 `H`、`B` 叠加）
+  - 底部导航栏布局可能不同
+- **阻塞项**：以上中/高风险项均需要 PC 客户端实际截图对比才能确认。建议用户醒后优先运行 `python scripts/pc_capture.py` 截取主页截图
+
+## 当前工作区状态
+
+### PC pipeline 覆盖文件清单
+
+| 文件 | 节点数 | 状态 |
+|---|---|---|
+| `assets/resource/PC/pipeline/StartGame_PC.json` | 9 | 已修改(Codex创建+Claude修复) |
+| `assets/resource/PC/pipeline/PCLoginTouchTest.json` | 4 | Codex 创建 |
+| `assets/resource/PC/pipeline/Fishing.json` | 19 | 已存在(仓库原有) |
+| `assets/resource/PC/pipeline/Close_PC.json` | 1 | Claude 新建 |
+
+### 文档清单
+
+| 文件 | 状态 |
+|---|---|
+| `docs/pc/README.md` | Codex 创建 |
+| `docs/pc/任务清单与进度.md` | Codex 创建 |
+| `docs/pc/pipeline_diff_analysis.md` | Claude 新建 |
+| `docs/pc/supervision_log.md` | Claude 新建(本文件) |
+
+## 用户醒后建议操作
+
+1. **审查本文件**所有决策记录
+2. **审查 `docs/pc/pipeline_diff_analysis.md`** 中的差异分析
+3. **启动 PC 游戏客户端**，运行 `python scripts/pc_capture.py` 截取主页面截图
+4. **对比截图与安卓模板**，确认哪些模板需要制作 PC 专用版
+5. **运行冒烟测试** `[测试-PC]登录页TOUCH进入广场`，验证登录流程
+6. 决定是否提交当前更改（建议先验证通过再提交）
+
+## 后续同步记录
+
+### 2026-03-21 / Codex 文档回写同步
+
+- Codex 已复核本监督日志与 `pipeline_diff_analysis.md`
+- 主文档 `docs/pc/README.md` 与 `docs/pc/任务清单与进度.md` 已同步最新离线分析结果
+- 当前结论未变化：**下一阻塞点仍是用户本机 PC 实机截图与冒烟验证**
+
+### 2026-03-21 / Codex 启动 P1
+
+- Codex 已再次复核 P1 前置项，结论为：**离线前置项已完成**
+- `PCLoginTouchTest.json` 已补齐统一落点判定：
+  - 先识别主页“抽抽乐”
+  - 若存在右上 Home 按钮，则点击后再次确认主页
+- `StartGame_PC.json` 已恢复 `StartGame_TouchStart` 的主要 `next` 链，避免与安卓基线脱节
+- 当前 P1 已正式进入“待实机执行”的状态
+
+### 2026-03-21 / Codex 完成首轮实机截图
+
+- Codex 检测到当前游戏窗口：
+  - 标题：`BrownDust II`
+  - 类名：`UnityWndClass`
+  - 进程：`D:\Neowiz\Browndust2\Browndust2_10000001\BrownDust II.exe`
+- 截图前发现窗口处于最小化状态；已通过脚本自动恢复后再截图
+- 已输出：
+  - raw / scaled 截图
+  - manifest
+  - 常用 ROI 裁剪图
+  - PC crop 与手机端模板的对照图
+- 当前新结论：
+  - P1 已拿到第一批实机截图证据
+  - 下一阻塞点从“缺截图”收敛为“缺自动化任务执行日志”
+
+### 2026-03-21 / Codex 增强截图脚本为强制 720p
+
+- 应用户要求，截图脚本已支持通过 `--force-720p` 主动把游戏 client 区域校准到 `1280x720`
+- 已对当前游戏进程 `pid=54776` 实测：
+  - 调整前：`1282 x 721`
+  - 调整后：`1280 x 720`
+- 当前结论：
+  - P1 后续验证建议统一基于强制 720p client 条件进行
+
+### 2026-03-21 / P1 点击探针脚本与结论补记
+
+- 已新增 `scripts/pc_click.py`
+  - 支持 `--pid`
+  - 支持 `--force-720p`
+  - 支持 `--preset`
+  - 支持 `--mode post|send|post_cursor|send_cursor|real`
+- 已同步增强：
+  - `scripts/pc_capture.py` / `scripts/pc_click.py` 在操作前主动激活目标窗口，减少前台遮挡干扰
+- 关键探针结论：
+  - 历史登录页样本上，`login_touch + real` 明显强于 `login_touch + post`
+    - `post`: `diff mean ≈ 3.34`，`changed ≈ 36,754 / 921,600`
+    - `real`: `diff mean ≈ 7.11`，`changed ≈ 317,221 / 921,600`
+  - `back_button + send/real`：无明显变化
+  - `home_button + send/real`：无明显变化（更像当前已在主页或无返回收益）
+- 当前监督判断：
+  - P1 的主要技术风险已从“不会截图”转为“**Win32 默认 mouse 模式是否足够可靠**”
+  - `assets/interface.json` 当前 `mouse = PostMessageWithWindowPos`，后续优先验证 `SendMessageWithCursorPos` / `PostMessageWithCursorPos`
+
+### 2026-03-21 / 启动器异常与直接拉起补记
+
+- 为了回到更干净的早期界面，本轮尝试重启 PC 客户端
+- 结果：
+  - 启动 `C:\ProgramData\Neowiz\Browndust2Starter\Browndust2Starter.exe` 后，出现信息框：
+    - 标题：`Browndust2 Starter Information`
+    - 文本：`No execution information available.`
+  - 启动器未能继续拉起游戏
+- 降级策略：
+  - 直接启动 `D:\Neowiz\Browndust2\Browndust2_10000001\BrownDust II.exe`
+  - 重新拿到游戏窗口与新进程（本轮示例 PID：`54564`）
+- 补充观察：
+  - 在这次“直接拉起”的早期界面上，`login_touch + post` 触发了更大的画面变化：
+    - `diff mean ≈ 57.67`
+    - `changed ≈ 390,777 / 921,600`
+  - 说明点击探针已能介入更早的启动阶段
+  - 但由于依旧缺少正式任务执行日志，尚不能据此认定已经稳定落到主页
+
+### 2026-03-21 / DPI 缩放问题定位与修复
+
+- 本轮继续 P1 时发现一个更底层的问题：
+  - `UnityWndClass` 的 Win32 坐标最初拿到的是**逻辑坐标**
+  - `ImageGrab` / 鼠标 / 屏幕像素使用的是**物理坐标**
+  - 结果是：看似已经“校准到 1280x720”，但截图里实际游戏画面只占一小块，ROI 与点击都会偏掉
+- 修复动作：
+  - `scripts/pc_capture.py` / `scripts/pc_click.py` 启动时主动启用 `PerMonitorV2`
+  - 修复后重新读取到的实际 client 一度为 `2241 x 1263`
+  - 再执行 `--force-720p` 后，截图终于能与实际游戏画面一一对应
+- 监督判断：
+  - 之前不少“点击弱响应”的结论需要降级为**参考**，不能再把它们当作最终定论
+  - 从这一刻起，P1 的有效证据应优先采用 **DPI 修正后的新截图与新探针**
+
+### 2026-03-21 / DPI 修正后 Home 按钮输入模式验证
+
+- 修复 DPI 后，当前游戏处于箱庭/地图界面，右上 `home_button` 可见，适合作为新的输入模式样本
+- 实测结果：
+  - `home_button + post`：未观察到有效切页
+  - `home_button + send`：未观察到有效切页
+  - `home_button + post_cursor`：**成功切到主页，并弹出“登录1000Days通行证”弹窗**
+    - 证据：`docs/pc/screenshots/p1_home_post_cursor_after_20260321-220507_raw.png`
+    - 差分：`diff mean ≈ 76.47`
+    - 变化像素：`≈ 921,550 / 921,600`
+- 决策：
+  - 将当前分支 `assets/interface.json` 中 `PC客户端.win32.mouse` 暂时改为 `PostMessageWithCursorPos`
+- 原因：
+  - 这是目前在 **DPI 修正后** 唯一已拿到明确正样本的 Win32 模式
+  - 比继续保留 `PostMessageWithWindowPos` 更符合当前证据
+
+### 2026-03-21 / P1 阶段收敛与后台截图优化记账
+
+- 本轮继续在 DPI 修正后的真实启动链路上推进 P1：
+  - 已重新抓到 `TOUCH TO START` 界面
+  - `login_touch + PostMessageWithCursorPos` 成功进入地图
+  - `home_button + PostMessageWithCursorPos` 成功回到主页/弹窗栈
+  - `x=58,y=32 + SendMessageWithCursorPos` 成功继续清理弹窗
+- 监督判断：
+  - **P1 已不再卡在“是否能完成登录页点击”**
+  - 当前 P1 所处阶段应更新为：**已拿到实机正样本，待正式任务入口与日志闭环**
+- 另记一项后续优化：
+  - 当前临时验证脚本 `pc_capture.py` 仍基于桌面截图，会主动激活窗口，影响日常使用
+- 但正式 `Win32` 控制器已配置 `FramePool`，后台截图在框架层理论上可行
+- 因此将“后台截图 / 无抢前台探针”列为 **后续优化项，非最高优先级**
+
+### 2026-03-21 / 用户确认正式进游戏 + P2 首页差异落点
+
+- 本轮补抓了首页截图：
+  - 首页：`p2_home_template_probe_clear2_20260321-234317_raw.png`
+- 监督结论更新：
+  - **P1 当前阶段**：已拿到实机点击正样本，待正式日志闭环
+  - **P2 当前阶段**：已拿到首页公共节点首轮实测结论
+- P2 首轮结论：
+  - `BackButGe*` / `MailAtMainRedGe`：ROI 仍能覆盖目标，优先判定为**模板差异**
+  - `MissionsGE` / `MainBotmUnion*`：当前 PC 首页布局与安卓存在位移，属于**ROI 差异优先**
+- 日志侧补充：
+  - `install/debug/maa.log` 最新写入仍停留在 `2026-03-21 22:14:30`
+  - 目前看到的仍是 `install/interface.json` 的 `error_key=option` 解析失败，尚无新的正式任务成功日志
+  - 后续只读排查已进一步收敛：最可疑根因是 `option["5星料理开关"]` 使用了 `type = checkbox` + 数组型 `default_case`，而当前本地 `MaaPiCli/Parser` 版本大概率还不兼容
+- 后续修正：
+  - `p1_user_confirmed_ingame*` 系列文件已被用户明确判定为错误证据，后续监督记录中不再将其视为有效样本
+
+### 2026-03-22 / 用户人工确认图标与首批 P2 素材
+
+- 用户已明确确认以下标注均正确：
+  - 返回按钮
+  - 工会按钮
+  - 邮件红点
+  - 任务按钮
+  - 地图/箱庭页 Home 按钮
+- 用户另补充：`Home` / `工会` / `任务` / `邮箱` 的右上角均带红点；其语义为“有新内容待查看”，属于安卓/PC 共通设计，不是 PC 独有特征
+- 本轮据此落地了首批 PC 资源草案：
+  - `assets/resource/PC/image/BackButGe*.png`
+  - `assets/resource/PC/image/MainHome*.png`
+  - `assets/resource/PC/image/MainBotmUnion*.png`
+  - `assets/resource/PC/image/MailAtMainRedGe.png`
+  - `assets/resource/PC/image/MissionsGE.png`
+  - `assets/resource/PC/image/ActiveGe.png`
+  - `assets/resource/PC/pipeline/Daily_PC.json`
+  - `assets/resource/PC/pipeline/Mail_PC.json`
+  - `assets/resource/PC/pipeline/Activities_PC.json`
+  - `assets/resource/PC/pipeline/QuestList_PC.json`
+- 监督判断：
+  - P2 已从“只做差异分析”推进到“开始落首批 PC 模板/ROI 覆盖”
+  - 这些资源仍是草案，需要继续用实机页面验证命中率与误判率
+
+### 2026-03-22 / Home 按钮误判复核与修正
+
+- 用户明确指出：执行 `p2_continue_20260322_20260322-023547*` 时，当前页面并不存在右上 Home 按钮
+- 复核结论：
+  - 先前“当前页存在 Home 按钮”的判断应判定为**人工误判**
+  - `p2_continue_20260322*` 与 `p2_after_home_click_20260322*` 只能作为“同一 ROI 截图/点击实验”记录，**不能**作为 Home 按钮正样本
+  - 当前仍有效的 Home 正样本应继续以地图/箱庭页截图为准，例如：
+    - `docs/pc/screenshots/p1_post_login_map_before_home_20260321-225045_raw.png`
+- 修正动作：
+  - `PCLoginTouchTest_HomeButton` 改为与安卓一致：先识别 `pin/run`，再点击固定 Home 入口
+  - 新增 `assets/resource/PC/pipeline/Global_PC.json`，收紧 `Global_OnceHomeButton` 为 `threshold: 0.9`
+  - `scripts/pc_capture.py` 中 `home_button` 预设说明已改为“仅地图/箱庭页适用”
+- 当前监督判断：
+  - P1 的既有正样本未被推翻；被推翻的是我对 `p2_continue_20260322*` 这组截图的解释
+  - 后续若要再次确认 Home 模板，只能在**明确处于地图/箱庭页**时验证
+
+### 2026-03-22 / 无弹窗主页复核 + Daily_Busin / Weekly_Arcade 首轮覆盖
+
+- 本轮先手动关闭了首页经营弹窗，重新抓到无弹窗主页：
+  - `docs/pc/screenshots/p2_after_cancel_20260322-034109_raw.png`
+  - 同时补了一张叠框复核图：
+    - `docs/pc/screenshots/p2_after_cancel_20260322-034109_annotated_boxes.png`
+- 基于这批截图，监督结论继续收敛：
+  - `Daily_Busin_Claim` 的安卓 OCR ROI 已明显偏到“计时/互动按钮”区域，PC 下不能直接复用
+  - `Daily_Busin_Claim` 的安卓模板 ROI 也只覆盖到经营管理图标局部，需要单独补 PC 资源
+  - `Weekly_Arcade_GoIn` 的安卓 OCR ROI 在 PC 首页会切掉“街机游戏”文本左侧，存在漏识别风险
+  - `Weekly_VisitCabin_GoIn` 当前安卓大 ROI 仍能覆盖“我的小屋”，因此继续按“暂不改流程、先不补 override”处理
+- 本轮已落实的代码/资源动作：
+  - `assets/resource/PC/image/MainBotmBusinGE.png`
+  - `assets/resource/PC/image/MainBotmBusin_F_GE.png`
+  - `assets/resource/PC/pipeline/Daily_PC.json` 新增 `Daily_Busin_Claim`
+  - 新建 `assets/resource/PC/pipeline/Weekly_PC.json`，补 `Weekly_Arcade_GoIn`
+  - `scripts/pc_capture.py` 新增 `busin_button` / `arcade_button` 预设
+- 监督判断：
+  - P2 已从“首页公共按钮模板/ROI 首批草案”继续推进到“**开始覆盖 Daily / Weekly 的首页入口节点**”
+  - P3/P4 虽然仍未完成正式任务链验证，但已不再是纯空白状态
+- 额外工程化记录：
+  - 本轮曾再次遇到一个现象：即使已经按 BrownDust hwnd 定位窗口，只要有其他窗口实际覆盖其显示区域，`pc_capture.py` 仍可能截到覆盖窗口内容
+  - 这进一步证明“后台截图 / 无抢前台探针”不是伪需求，而是后续确实值得收敛的工程项；但当前仍保持**非最高优先级**
+
+### 2026-03-22 / VisitCabin 实机点击修正
+
+- 本轮继续在游戏内做了 `VisitCabin` 链的实机验证：
+  1. 从首页进入 `我的小屋`
+     - `docs/pc/screenshots/p2_visit_cabin_try_20260322-040904_raw.png`
+  2. 直接按安卓 `Weekly_VisitCabin_TabChg.target=[136,200]` 点击
+     - 结果：未切到参观页
+     - 证据：`docs/pc/screenshots/p2_visit_cabin_tabchg_try_20260322-041628_raw.png`
+  3. 改为点击 PC 实际“参观”入口（约 `[114,167]`）
+     - 结果：成功切入参观页
+     - 证据：`docs/pc/screenshots/p2_visit_cabin_bike_try_20260322-042602_raw.png`
+  4. 在参观页继续验证 `Weekly_VisitCabin_ModChg`
+     - 安卓 `target=[212,175]` 在 PC 上会偏到“好友”
+     - 改为约 `[176,145]` 后，成功切到“随机”
+     - 证据：`docs/pc/screenshots/p2_visit_cabin_random_try_20260322-044840_raw.png`
+- 已据此更新：
+  - `assets/resource/PC/pipeline/Weekly_PC.json`
+    - `Weekly_VisitCabin_TabChg.target=[114,167]`
+    - `Weekly_VisitCabin_ModChg.target=[176,145]`
+- 监督判断：
+  - `VisitCabin` 这条链目前已经从“只有首页入口推测”推进到“**拿到小屋内页 target 失效/修正的实机证据**”
+  - 这说明 PC 端并非只有模板/ROI 差异，**固定 target 也可能在内页发生系统性偏移**
+  - 但本轮仍然遵守了最小改动原则：仅在安卓 target 被实机证明确实失效后，才做 PC target override
+
+### 2026-03-22 / VisitCabin 点赞链实机修正
+
+- 本轮继续把 `VisitCabin` 的点赞/再次探查链跑到了更后面：
+  - 先清理了主页广告/公告弹窗栈，回到可操作主页：
+    - `docs/pc/screenshots/p2_home_cleaned_20260322-110233_raw.png`
+    - `docs/pc/screenshots/p2_home_cleaned2_20260322-110351_raw.png`
+  - 重新进入 `我的小屋 -> 参观 -> 随机`：
+    - `docs/pc/screenshots/p2_like_chain_house_20260322-110822_raw.png`
+    - `docs/pc/screenshots/p2_like_chain_visit_20260322-110943_raw.png`
+    - `docs/pc/screenshots/p2_like_chain_random_20260322-111113_raw.png`
+- 实机结果继续收敛：
+  - 顶部点赞点 `target=[1144,94]` 在 PC 参观页仍然有效
+    - 连续验证到 `Like1 ~ Like4`
+    - 证据：
+      - `docs/pc/screenshots/p2_like_chain_after_like1_20260322-111252_raw.png`
+      - `docs/pc/screenshots/p2_like_chain_after_like2_20260322-111734_raw.png`
+      - `docs/pc/screenshots/p2_like_chain_after_like3_20260322-112233_raw.png`
+      - `docs/pc/screenshots/p2_like_chain_after_like4_20260322-112651_raw.png`
+  - 底部“再次探查”按钮的安卓 target `=[850,658]` 在 PC 上无效
+    - 证据：`docs/pc/screenshots/p2_like_chain_after_reexplore1_20260322-111439_raw.png`
+  - 改为点击约 `[1115,666]` 后，连续 3 次均成功切到下一个参观目标
+    - 证据：
+      - `docs/pc/screenshots/p2_like_chain_after_reexplore1_fix_20260322-111605_raw.png`
+      - `docs/pc/screenshots/p2_like_chain_after_reexplore2_20260322-111942_raw.png`
+      - `docs/pc/screenshots/p2_like_chain_after_reexplore3_20260322-112442_raw.png`
+- 已据此更新：
+  - `assets/resource/PC/pipeline/Weekly_PC.json`
+    - `Weekly_VisitCabin_Like1Chg.target=[1115,666]`
+    - `Weekly_VisitCabin_Like2Chg.target=[1115,666]`
+    - `Weekly_VisitCabin_Like3Chg.target=[1115,666]`
+- 监督判断：
+  - `VisitCabin` 链当前已经不只是“入口与 tab 修正”，而是拿到了**连续点赞 + 连续再次探查**的实机证据
+  - 目前最合理的结论是：
+    - PC 与安卓在 `VisitCabin` 页面的 OCR 文案基本一致
+    - 主要差异集中在底部按钮和部分左侧菜单的固定点击点
+  - 这使得 `Weekly_Start` 的 PC 适配信心明显提升

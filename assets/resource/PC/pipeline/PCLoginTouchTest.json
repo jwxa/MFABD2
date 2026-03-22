@@ -1,0 +1,119 @@
+{
+  "PCLoginTouchTest_Start": {
+    "action": "DoNothing",
+    "next": [
+      "PCLoginTouchTest_HomePage",
+      "PCLoginTouchTest_HomeButton",
+      "PCLoginTouchTest_Touch"
+    ],
+    "timeout": 60000,
+    "doc": "PC login test dispatcher: if already at home page -> done; else if a map/sandbox Home button exists click it; otherwise click TOUCH and re-check."
+  },
+  "PCLoginTouchTest_HomePage": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          98,
+          656,
+          66,
+          32
+        ],
+        "expected": [
+          "抽抽乐"
+        ]
+      },
+      {
+        "recognition": "ColorMatch",
+        "roi": [
+          104,
+          664,
+          51,
+          17
+        ],
+        "method": 40,
+        "lower": [
+          0,
+          0,
+          218
+        ],
+        "upper": [
+          149,
+          5,
+          255
+        ],
+        "count": 150
+      }
+    ],
+    "next": [
+      "PCLoginTouchTest_Done"
+    ],
+    "doc": "Unified landing-state detection: home page is confirmed by the left-bottom 抽抽乐 text and highlight color."
+  },
+  "PCLoginTouchTest_HomeButton": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1122,
+          646,
+          40,
+          38
+        ],
+        "template": [
+          "pin.png"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1047,
+          516,
+          107,
+          110
+        ],
+        "template": [
+          "Run.png"
+        ],
+        "green_mask": true
+      }
+    ],
+    "action": "Click",
+    "target": [
+      1186,
+      46
+    ],
+    "post_delay": 2000,
+    "next": [
+      "PCLoginTouchTest_HomePage",
+      "PCLoginTouchTest_Start"
+    ],
+    "doc": "Android-aligned rule: only after pin/run confirms a map or sandbox scene, click the fixed top-right Home entry and then re-check whether the flow has landed on the home page."
+  },
+  "PCLoginTouchTest_Touch": {
+    "recognition": "OCR",
+    "action": "Click",
+    "roi": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "expected": [
+      "TOUCH TO START",
+      "TOUCH",
+      "OUCH"
+    ],
+    "post_delay": 8000,
+    "next": [
+      "PCLoginTouchTest_Start"
+    ],
+    "doc": "Click TOUCH TO START on the login screen (full-screen OCR, click on recognized box)."
+  },
+  "PCLoginTouchTest_Done": {
+    "action": "StopTask",
+    "doc": "Done."
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "RewardsDaily_InIndex": {
+    "roi": [
+      425,
+      610,
+      85,
+      80
+    ],
+    "threshold": 0.5,
+    "doc": "PC override: mission button reward marker is shifted left on the home page; ROI aligned to the confirmed PC task icon + text + red dot."
+  }
+}

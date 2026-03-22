@@ -1,0 +1,21 @@
+{
+  "Global_OnceHomeButton": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      1132,
+      4,
+      122,
+      77
+    ],
+    "green_mask": true,
+    "template": [
+      "MainHomeIceGE.png",
+      "MainHomeRIceGE.png"
+    ],
+    "threshold": 0.9,
+    "action": "Click",
+    "post_delay": 2000,
+    "focus": "G.点击一次主页面图标",
+    "doc": "PC override: tighten top-right Home button matching. This node is only valid for map/sandbox scenes, not home/popup pages."
+  }
+}

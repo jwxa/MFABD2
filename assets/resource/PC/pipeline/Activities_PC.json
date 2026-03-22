@@ -1,0 +1,21 @@
+{
+  "Activities_Call_Mail_Start": {
+    "roi": [
+      1044,
+      6,
+      54,
+      44
+    ],
+    "doc": "PC override: mail icon is shifted right on the home page; ROI aligned to the confirmed envelope + red dot."
+  },
+  "Activities_InIndex": {
+    "roi": [
+      568,
+      618,
+      57,
+      56
+    ],
+    "threshold": 0.5,
+    "doc": "PC override: activities button is shifted left on the home page; ROI aligned to the confirmed 活动 icon + red dot."
+  }
+}

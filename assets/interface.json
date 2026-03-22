@@ -13,7 +13,7 @@
             "win32": {
                 "class_regex": "UnityWndClass",
                 "screencap": "FramePool",
-                "mouse": "PostMessageWithWindowPos",
+                "mouse": "PostMessageWithCursorPos",
                 "keyboard": "PostMessageWithWindowPos"
             },
             "permission_required": true,
@@ -218,6 +218,12 @@
                 "半自动末日之书(从‘去战斗’页面开始)"
             ],
             "description": "**半自动操作：日常关闭。**使用时注意启动页面。<br>（未来计划...）作为小工具在其他页面打开，∞拖延。 "
+        },
+        {
+            "name": "[测试-PC]登录页TOUCH进入广场",
+            "entry": "PCLoginTouchTest_Start",
+            "default_check": false,
+            "description": "仅用于 `PC客户端` 控制器的冒烟验证：从已打开的棕色尘埃2 PC 客户端登录页开始，识别并点击 `TOUCH TO START`，验证能否落到广场/主页。"
         }
     ],
     "option": {

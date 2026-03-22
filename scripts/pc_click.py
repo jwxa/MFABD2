@@ -1,0 +1,216 @@
+import argparse
+import time
+import ctypes
+from ctypes import wintypes
+
+from pc_capture import (
+    PRESETS,
+    _activate_window,
+    _enable_dpi_awareness,
+    _find_window,
+    _get_client_size,
+    _is_window_minimized,
+    _resize_window_client,
+    _restore_window,
+)
+
+
+def _message_click(hwnd: int, x: int, y: int, use_send: bool) -> None:
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    fn = user32.SendMessageW if use_send else user32.PostMessageW
+    fn.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    fn.restype = wintypes.LPARAM if use_send else wintypes.BOOL
+
+    WM_MOUSEMOVE = 0x0200
+    WM_LBUTTONDOWN = 0x0201
+    WM_LBUTTONUP = 0x0202
+    MK_LBUTTON = 0x0001
+    lparam = (y << 16) | (x & 0xFFFF)
+
+    if use_send:
+        fn(hwnd, WM_MOUSEMOVE, 0, lparam)
+        fn(hwnd, WM_LBUTTONDOWN, MK_LBUTTON, lparam)
+        fn(hwnd, WM_LBUTTONUP, 0, lparam)
+    else:
+        if not fn(hwnd, WM_MOUSEMOVE, 0, lparam):
+            raise ctypes.WinError(ctypes.get_last_error())
+        if not fn(hwnd, WM_LBUTTONDOWN, MK_LBUTTON, lparam):
+            raise ctypes.WinError(ctypes.get_last_error())
+        if not fn(hwnd, WM_LBUTTONUP, 0, lparam):
+            raise ctypes.WinError(ctypes.get_last_error())
+
+
+def _client_to_screen(hwnd: int, x: int, y: int) -> tuple[int, int]:
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    ClientToScreen = user32.ClientToScreen
+    ClientToScreen.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.POINT)]
+    ClientToScreen.restype = wintypes.BOOL
+    pt = wintypes.POINT(x, y)
+    if not ClientToScreen(hwnd, ctypes.byref(pt)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    return int(pt.x), int(pt.y)
+
+
+def _real_click(hwnd: int, x: int, y: int) -> None:
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    SetForegroundWindow = user32.SetForegroundWindow
+    SetForegroundWindow.argtypes = [wintypes.HWND]
+    SetForegroundWindow.restype = wintypes.BOOL
+    SetCursorPos = user32.SetCursorPos
+    SetCursorPos.argtypes = [ctypes.c_int, ctypes.c_int]
+    SetCursorPos.restype = wintypes.BOOL
+    GetCursorPos = user32.GetCursorPos
+    GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
+    GetCursorPos.restype = wintypes.BOOL
+    mouse_event = user32.mouse_event
+    mouse_event.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD, ctypes.c_size_t]
+    mouse_event.restype = None
+
+    MOUSEEVENTF_LEFTDOWN = 0x0002
+    MOUSEEVENTF_LEFTUP = 0x0004
+
+    prev = wintypes.POINT()
+    if not GetCursorPos(ctypes.byref(prev)):
+        raise ctypes.WinError(ctypes.get_last_error())
+
+    screen_x, screen_y = _client_to_screen(hwnd, x, y)
+    SetForegroundWindow(hwnd)
+    time.sleep(0.1)
+    if not SetCursorPos(screen_x, screen_y):
+        raise ctypes.WinError(ctypes.get_last_error())
+    time.sleep(0.05)
+    mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0)
+    time.sleep(0.03)
+    mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0)
+    time.sleep(0.05)
+    SetCursorPos(prev.x, prev.y)
+
+
+def _cursor_message_click(hwnd: int, x: int, y: int, use_send: bool) -> None:
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    SetCursorPos = user32.SetCursorPos
+    SetCursorPos.argtypes = [ctypes.c_int, ctypes.c_int]
+    SetCursorPos.restype = wintypes.BOOL
+    GetCursorPos = user32.GetCursorPos
+    GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
+    GetCursorPos.restype = wintypes.BOOL
+
+    prev = wintypes.POINT()
+    if not GetCursorPos(ctypes.byref(prev)):
+        raise ctypes.WinError(ctypes.get_last_error())
+
+    screen_x, screen_y = _client_to_screen(hwnd, x, y)
+    if not SetCursorPos(screen_x, screen_y):
+        raise ctypes.WinError(ctypes.get_last_error())
+
+    try:
+        time.sleep(0.03)
+        _message_click(hwnd, x, y, use_send=use_send)
+        time.sleep(0.03)
+    finally:
+        SetCursorPos(prev.x, prev.y)
+
+
+def _scaled_to_client(x: int, y: int, client_width: int, client_height: int) -> tuple[int, int]:
+    client_x = round(x * client_width / 1280)
+    client_y = round(y * client_height / 720)
+    return client_x, client_y
+
+
+def main() -> None:
+    dpi_mode = _enable_dpi_awareness()
+
+    ap = argparse.ArgumentParser(description="Click BrownDust II PC window in 1280x720 coordinate space.")
+    ap.add_argument("--class", dest="class_name", default="UnityWndClass")
+    ap.add_argument("--title", dest="window_title", default="BrownDust II")
+    ap.add_argument("--title-contains", default="")
+    ap.add_argument("--pid", type=int, default=None)
+    ap.add_argument("--force-720p", action="store_true", help="Resize the game window client area to 1280x720 before clicking.")
+    ap.add_argument("--force-client-size", nargs=2, type=int, metavar=("WIDTH", "HEIGHT"))
+    ap.add_argument("--preset", choices=list(PRESETS.keys()))
+    ap.add_argument("--x", type=int)
+    ap.add_argument("--y", type=int)
+    ap.add_argument("--repeat", type=int, default=1)
+    ap.add_argument("--interval", type=float, default=0.2, help="Seconds between repeated clicks.")
+    ap.add_argument("--wait-after", type=float, default=0.0, help="Seconds to wait after the last click.")
+    ap.add_argument(
+        "--mode",
+        choices=["post", "send", "post_cursor", "send_cursor", "real"],
+        default="post",
+        help="Click implementation.",
+    )
+    args = ap.parse_args()
+
+    if args.preset is None and (args.x is None or args.y is None):
+        raise SystemExit("Either --preset or both --x/--y must be provided.")
+
+    window = _find_window(
+        class_name=args.class_name,
+        window_title=args.window_title,
+        title_contains=args.title_contains,
+        pid=args.pid,
+    )
+
+    if _is_window_minimized(window.hwnd):
+        print("window is minimized; restoring it before click...")
+        _restore_window(window.hwnd)
+
+    requested_client_size: tuple[int, int] | None = None
+    if args.force_client_size:
+        requested_client_size = (args.force_client_size[0], args.force_client_size[1])
+    elif args.force_720p:
+        requested_client_size = (1280, 720)
+
+    if requested_client_size is not None:
+        before_size = _get_client_size(window.hwnd)
+        after_size = _resize_window_client(window.hwnd, requested_client_size[0], requested_client_size[1])
+        print(
+            "client resize: "
+            f"before={before_size[0]}x{before_size[1]} "
+            f"requested={requested_client_size[0]}x{requested_client_size[1]} "
+            f"after={after_size[0]}x{after_size[1]}"
+        )
+
+    _activate_window(window.hwnd)
+
+    client_width, client_height = _get_client_size(window.hwnd)
+    if args.preset:
+        preset = PRESETS[args.preset]
+        scaled_x = preset.roi[0] + preset.roi[2] // 2
+        scaled_y = preset.roi[1] + preset.roi[3] // 2
+        source = f"preset={args.preset}"
+    else:
+        scaled_x = args.x
+        scaled_y = args.y
+        source = "manual"
+
+    client_x, client_y = _scaled_to_client(scaled_x, scaled_y, client_width, client_height)
+    print(
+        f"window hwnd={window.hwnd} pid={window.pid} title={window.title!r} "
+        f"client={client_width}x{client_height} dpi_awareness={dpi_mode}"
+    )
+    print(
+        f"click source={source} scaled=({scaled_x},{scaled_y}) "
+        f"client=({client_x},{client_y}) repeat={args.repeat} mode={args.mode}"
+    )
+
+    for i in range(args.repeat):
+        if args.mode == "real":
+            _real_click(window.hwnd, client_x, client_y)
+        elif args.mode == "send_cursor":
+            _cursor_message_click(window.hwnd, client_x, client_y, use_send=True)
+        elif args.mode == "post_cursor":
+            _cursor_message_click(window.hwnd, client_x, client_y, use_send=False)
+        else:
+            _message_click(window.hwnd, client_x, client_y, use_send=args.mode == "send")
+        print(f"clicked {i + 1}/{args.repeat}")
+        if i + 1 < args.repeat:
+            time.sleep(args.interval)
+
+    if args.wait_after > 0:
+        print(f"waiting {args.wait_after:.1f}s after click...")
+        time.sleep(args.wait_after)
+
+
+if __name__ == "__main__":
+    main()
