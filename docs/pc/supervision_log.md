@@ -580,3 +580,21 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
 - 最新监督判断更新：
   - `RewardsDaily_Start` 已和 `Activities_Start` 一样，完成了 debug 模式下的正式业务闭环。
   - P3 里“任务页每日/每周领奖”这一项现在不再是阻塞，优先级可以继续后移给 `Daily_HomePage` 与 `Weekly_Start`。
+
+### 2026-03-23 / Daily_HomePage: debug 成功验证
+
+- 之前对 `Daily_HomePage` 的监督结论是：
+  - safe/default 下首页入口按钮的纯后台 Win32 点击不响应，导致它不能进入可生产化状态。
+- 在当前已登录 PC 客户端上的新复跑：
+  - 执行：`python scripts/pc_run_task.py Daily_HomePage --input-profile debug`
+  - 成功 run：`debug_pyapi/daily_homepage_20260323-023417`
+  - CLI 收尾：`timed_out=false`、`job_status.succeeded=true`、`latest_node=Daily_Busin_DecorCoin_PickUp`
+- 关键证据：
+  - `agent_stdout.log` 中多次出现 `SmartClick succeeded via controller_post_cursor`
+  - 后续还出现 `SmartClick verified via controller_post_cursor`
+  - `UI_Cabin_Visit` 冷却检查按预期 `跳过`
+  - 这说明 `Daily_EnterUnion_img` / `Daily_Busin_Claim` 已不再停留在“识别到了但点不动”的旧状态
+- 最新监督判断更新：
+  - `Daily_HomePage` 在 debug 模式下已不再是 P3 阻塞项。
+  - 旧结论只继续适用于 safe/default 输入模式；如果接受 intrusive debug 输入作为当前 PC 生产替代，则 `Daily_HomePage` 的业务链已经成立。
+  - P3 当前更值得继续推进的未完成部分，重新回到 `Pass_HomePage` / `Mail_HomePage` 以及“是否把 debug 输入配置提升为 PC 默认模式”的生产化决策。
