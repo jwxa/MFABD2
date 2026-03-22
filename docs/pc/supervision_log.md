@@ -479,3 +479,66 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
     - 活动遮罩的“语义偏差”已纠正
     - 新的高优阻塞是首页入口按钮与活动列表滚动都缺少可靠纯后台路径
   - 若坚持“零打扰”为生产默认值，下一阶段就不该继续在现有 `PostMessage/SendMessage/postthread` 族里反复试错，而应转向更换输入范式的 PoC
+
+### 2026-03-23 / Debug 模式推进到 Activities 正文
+
+- 先用后台截图重新校验了当前真实页面：
+  - `docs/pc/screenshots/current_state_20260322_20260323-000854_scaled_720.png`
+  - 结论：当时页面实际停在 `Glupy` 餐厅内页，不是主页；此前 `Activities_HomePageHub` 命中属于模板误判，而不是活动入口真的存在
+- 据此先做了入口层修正：
+  - 新增 `assets/resource/PC/image/ActivitiesHomePC.png`
+  - `Activities_HomePageHub` / `Activities_BackHomePage` / `Activities_InIndex` 全部改为完整“活动图标 + 文字”模板，避免小图标在餐厅内页误命中
+  - 同步把对应阈值收敛到 `0.65`
+- 随后继续收敛 `Glupy` 回主页能力：
+  - 用当前实机截图刷新 `GlupyDinerInnerHomePC.png`
+  - 将 `Global_ToHomePage_GlupyInnerHome_PC` / `Global_ToHomePage_HomeButton` / `Global_OnceHomeButton` 阈值统一下调到 `0.6`
+  - 单跑验证结果：
+    - `debug_pyapi/global_tohomepage_20260323-002652`
+    - 成功从餐厅内页点右上 `Home` 回到 `Glupy` 预览主页
+- 在这两个前置收敛后，`Activities_Start` 的 debug 正式链首次推进到活动正文：
+  - 关键 run：`debug_pyapi/activities_start_20260323-003031`
+  - 关键过程：
+    - `Activities_Start` 不再在餐厅内页误判主页
+    - 能先经 `Global_ToHomePage` 回到 `Glupy` 预览主页
+    - `Activities_HomePageHub` 识别命中并进入活动页
+    - `Activities_Index` 已能在正文页直接命中 `Activities_GetAll`
+    - `Activities_GetAll` 成功点击 `全部领取`
+- 额外顺手修了脚本层误报：
+  - `scripts/pc_run_task.py`
+  - 现在区分：
+    - `wait_timeout`: 等待阶段是否超时
+    - `timed_out`: 最终是否真的没有完成
+  - 这避免了此前“MAA 任务主体成功，但 summary 仍标 `timed_out=true`”的误读
+  - 短链路复测：
+    - `debug_pyapi/global_tohomepage_20260323-003531`
+    - 输出已正确带出 `wait_timeout=false` / `timed_out=false`
+- 当前监督判断更新：
+  - debug 模式已经从“概念可用”推进到“可回主页、可进活动正文、可执行领取”
+  - `Activities` 当前主阻塞不再是入口层，而是后续“领取后继续补漏 / 完整闭环”的稳定性
+  - 这比此前的判断更进一步：`Activities` 已经比 `Daily` 更接近可直接升格为 PC 生产配置
+
+### 2026-03-23 / Debug 模式闭环：Activities_Start 正常完成
+
+- 用户补充了一个关键事实：`全部领取` 在“已领过”场景下依然可以点击，只是不会再有任何页面反馈。
+- 这直接推翻了“继续区分按钮是否禁用”的主假设；真正需要修的是链路语义，而不是点击能力本身。
+- 据此落地了两项最小必要改动：
+  - `Activities_GetAll` / `Activities_GetAllRe` / `Activities_GetPinTu` / `Activities_GetBingo` 不再回 `Activities_Index` 重进同一正文面板，而是转为 `FindActive -> Slip`，把“一次尝试后继续扫列表”固定下来。
+  - `Activities_FindActive` 回归更接近安卓的判定：
+    - 模板恢复为 `ActivePeerGe.png + ActiveGe.png`
+    - 恢复 `green_mask: true`
+    - 阈值从 `0.6` 收紧回 `0.8`
+- 这轮修正前的关键失败 run：
+  - `debug_pyapi/activities_start_20260323-005005`
+  - 节点序列只在 `Activities_FindActive / Activities_GetAll / Activities_GetPinTu` 之间循环
+  - 复盘截图后确认：`FindActive` 命中的不是红点，而是活动卡右侧静态高光边缘；假阳性分数约 `0.64~0.74`
+- 修正后的正式成功 run：
+  - `debug_pyapi/activities_start_20260323-005549`
+  - `wait_timeout=false`
+  - `timed_out=false`
+  - `latest_node=Global_ToHomePage_Enter`
+  - 闭环节点序列：
+    - `Activities_Start -> Activities_ResetTop -> Activities_Index -> Activities_GetAll -> Activities_Slip -> Activities_FindActive -> Activities_GetAll -> Activities_FindActive -> Activities_NoFindAndInEnd -> Activities_Fin -> Activities_BackHomePage -> Global_ToHomePage_Enter`
+- 当前监督判断更新：
+  - `Activities_Start` 已完成 debug 模式正式闭环，不再只是“能进正文”。
+  - 当前 `Activities` 剩余问题已收敛为“safe/default 输入模式”和“完全不抢前台鼠标的纯后台滚动”这两个生产化问题，而不是业务链本身。
+  - 下一条最值得推进的正式链路应转向 `Weekly_Start`，再回到 `Daily_HomePage`。

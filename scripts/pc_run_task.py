@@ -29,12 +29,21 @@ from maa.resource import Resource
 from maa.tasker import Tasker
 from maa.toolkit import Toolkit
 
-from pc_capture import _is_window_minimized, _restore_window
+from pc_capture import (
+    _enable_dpi_awareness,
+    _get_client_size,
+    _is_window_minimized,
+    _resize_window_client,
+    _restore_window,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_INSTALL_DIR = REPO_ROOT / "install"
 DEFAULT_AGENT_CONNECT_TIMEOUT = 15.0
+AGENT_ALLOW_INTRUSIVE_ENV = "MFABD2_PC_ALLOW_INTRUSIVE_INPUT"
+AGENT_PREFER_INTRUSIVE_ENV = "MFABD2_PC_PREFER_INTRUSIVE_INPUT"
+AGENT_LENIENT_VERIFY_ENV = "MFABD2_PC_LENIENT_VERIFY"
 
 
 SCREENCAP_METHODS = {
@@ -53,6 +62,22 @@ INPUT_METHODS = {
 }
 
 INTRUSIVE_INPUT_METHODS = {"seize", "send_cursor", "post_cursor"}
+INPUT_PROFILE_DEFAULTS = {
+    "safe": {
+        "mouse": "post",
+        "keyboard": "post",
+        "allow_intrusive": False,
+        "prefer_intrusive": False,
+        "lenient_verify": False,
+    },
+    "debug": {
+        "mouse": "post_cursor",
+        "keyboard": "post",
+        "allow_intrusive": True,
+        "prefer_intrusive": True,
+        "lenient_verify": True,
+    },
+}
 
 
 def parse_args() -> argparse.Namespace:
@@ -83,16 +108,20 @@ def parse_args() -> argparse.Namespace:
         help="Win32 screencap backend",
     )
     parser.add_argument(
+        "--input-profile",
+        choices=sorted(INPUT_PROFILE_DEFAULTS),
+        default="safe",
+        help="PC input profile: safe keeps background-safe defaults, debug prefers intrusive cursor-based delivery.",
+    )
+    parser.add_argument(
         "--mouse",
         choices=sorted(INPUT_METHODS),
-        default="post",
-        help="Win32 mouse input backend (default: background-safe post)",
+        help="Win32 mouse input backend override (defaults: safe=post, debug=post_cursor)",
     )
     parser.add_argument(
         "--keyboard",
         choices=sorted(INPUT_METHODS),
-        default="post",
-        help="Win32 keyboard input backend",
+        help="Win32 keyboard input backend override (defaults: safe=post, debug=post)",
     )
     parser.add_argument(
         "--short-side",
@@ -139,6 +168,26 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Allow cursor-moving / focus-grabbing input methods such as seize/*_cursor.",
     )
+    parser.add_argument(
+        "--force-720p",
+        dest="force_720p",
+        action="store_true",
+        default=True,
+        help="Resize the game client area to 1280x720 before task execution (default: enabled).",
+    )
+    parser.add_argument(
+        "--no-force-720p",
+        dest="force_720p",
+        action="store_false",
+        help="Disable the default 1280x720 client resize before task execution.",
+    )
+    parser.add_argument(
+        "--force-client-size",
+        nargs=2,
+        type=int,
+        metavar=("WIDTH", "HEIGHT"),
+        help="Resize the game client area to an explicit size before task execution.",
+    )
     return parser.parse_args()
 
 
@@ -151,6 +200,25 @@ def make_run_dir(log_root: Path, entry: str) -> Path:
     run_dir = log_root / f"{slugify(entry)}_{stamp}"
     run_dir.mkdir(parents=True, exist_ok=False)
     return run_dir
+
+
+def resolve_input_config(args: argparse.Namespace) -> dict[str, Any]:
+    profile_defaults = INPUT_PROFILE_DEFAULTS[args.input_profile]
+    mouse = args.mouse or profile_defaults["mouse"]
+    keyboard = args.keyboard or profile_defaults["keyboard"]
+    allow_intrusive = bool(
+        args.allow_intrusive_input or profile_defaults["allow_intrusive"]
+    )
+    prefer_intrusive = bool(profile_defaults["prefer_intrusive"] and allow_intrusive)
+    lenient_verify = bool(profile_defaults["lenient_verify"])
+    return {
+        "profile": args.input_profile,
+        "mouse": mouse,
+        "keyboard": keyboard,
+        "allow_intrusive_input": allow_intrusive,
+        "prefer_intrusive_input": prefer_intrusive,
+        "lenient_verify": lenient_verify,
+    }
 
 
 def set_global_option_api() -> None:
@@ -274,18 +342,22 @@ def dump_summary(
     run_dir: Path,
     entry: str,
     window: Any,
+    input_config: dict[str, Any],
     task_detail: Any,
+    wait_timeout: bool,
     timed_out: bool,
 ) -> None:
     latest_node = task_detail.nodes[-1] if task_detail and task_detail.nodes else None
     summary = {
         "entry": entry,
+        "wait_timeout": wait_timeout,
         "timed_out": timed_out,
         "window": {
             "hwnd": int(window.hwnd),
             "class_name": window.class_name,
             "window_name": window.window_name,
         },
+        "input_config": input_config,
         "task_detail": to_jsonable(task_detail),
         "latest_node": to_jsonable(latest_node),
     }
@@ -322,6 +394,7 @@ def spawn_agent_process(
     install_dir: Path,
     run_dir: Path,
     identifier: str,
+    env_overrides: dict[str, str] | None = None,
 ) -> tuple[subprocess.Popen[str], Path, Path]:
     agent_config = load_interface_agent_config(install_dir)
     child_exec = agent_config.get("child_exec")
@@ -340,6 +413,8 @@ def spawn_agent_process(
     env = os.environ.copy()
     env.setdefault("PYTHONUTF8", "1")
     env.setdefault("PYTHONIOENCODING", "utf-8")
+    if env_overrides:
+        env.update(env_overrides)
     try:
         process = subprocess.Popen(
             cmd,
@@ -389,16 +464,23 @@ def stop_agent_process(process: subprocess.Popen[str] | None, timeout_seconds: f
 
 def main() -> int:
     args = parse_args()
+    dpi_mode = _enable_dpi_awareness()
     install_dir = args.install_dir.resolve()
     if not install_dir.exists():
         raise FileNotFoundError(f"Install dir does not exist: {install_dir}")
 
+    input_config = resolve_input_config(args)
+    resolved_mouse = str(input_config["mouse"])
+    resolved_keyboard = str(input_config["keyboard"])
+    allow_intrusive_input = bool(input_config["allow_intrusive_input"])
+    prefer_intrusive_input = bool(input_config["prefer_intrusive_input"])
+
     intrusive_choices = [
         name
-        for name in (args.mouse, args.keyboard)
+        for name in (resolved_mouse, resolved_keyboard)
         if name in INTRUSIVE_INPUT_METHODS
     ]
-    if intrusive_choices and not args.allow_intrusive_input:
+    if intrusive_choices and not allow_intrusive_input:
         joined = ", ".join(intrusive_choices)
         raise SystemExit(
             "Refusing intrusive input methods "
@@ -417,11 +499,33 @@ def main() -> int:
         print("window is minimized; restoring it before task run...")
         _restore_window(int(target_window.hwnd), activate=False)
 
+    requested_client_size: tuple[int, int] | None = None
+    if args.force_client_size:
+        requested_client_size = (args.force_client_size[0], args.force_client_size[1])
+    elif args.force_720p:
+        requested_client_size = (1280, 720)
+
+    if requested_client_size is not None:
+        before_size = _get_client_size(int(target_window.hwnd))
+        after_size = _resize_window_client(
+            int(target_window.hwnd),
+            requested_client_size[0],
+            requested_client_size[1],
+            activate_on_restore=False,
+        )
+        print(
+            "client resize: "
+            f"before={before_size[0]}x{before_size[1]} "
+            f"requested={requested_client_size[0]}x{requested_client_size[1]} "
+            f"after={after_size[0]}x{after_size[1]} "
+            f"dpi_awareness={dpi_mode}"
+        )
+
     controller = Win32Controller(
         target_window.hwnd,
         int(SCREENCAP_METHODS[args.screencap]),
-        int(INPUT_METHODS[args.mouse]),
-        int(INPUT_METHODS[args.keyboard]),
+        int(INPUT_METHODS[resolved_mouse]),
+        int(INPUT_METHODS[resolved_keyboard]),
     )
     controller.set_screenshot_target_short_side(args.short_side)
     connect_job = controller.post_connection()
@@ -457,6 +561,11 @@ def main() -> int:
             install_dir=install_dir,
             run_dir=run_dir,
             identifier=identifier,
+            env_overrides={
+                AGENT_ALLOW_INTRUSIVE_ENV: "1" if allow_intrusive_input else "0",
+                AGENT_PREFER_INTRUSIVE_ENV: "1" if prefer_intrusive_input else "0",
+                AGENT_LENIENT_VERIFY_ENV: "1" if input_config["lenient_verify"] else "0",
+            },
         )
         if not agent_client.bind(resource):
             raise RuntimeError("Failed to bind AgentClient to resource")
@@ -470,13 +579,22 @@ def main() -> int:
     try:
         job = tasker.post_task(args.entry)
         finished = wait_job(job, args.timeout)
-        timed_out = not finished
-        if timed_out:
+        wait_timeout = not finished
+        if wait_timeout:
             tasker.post_stop().wait()
-            wait_job(job, 10)
+            finished = wait_job(job, 10)
+        timed_out = not finished
 
         task_detail = job.get()
-        dump_summary(run_dir, args.entry, target_window, task_detail, timed_out)
+        dump_summary(
+            run_dir,
+            args.entry,
+            target_window,
+            input_config,
+            task_detail,
+            wait_timeout,
+            timed_out,
+        )
 
         latest_node = task_detail.nodes[-1] if task_detail and task_detail.nodes else None
         print(
@@ -484,12 +602,14 @@ def main() -> int:
                 {
                     "run_dir": str(run_dir),
                     "entry": args.entry,
+                    "wait_timeout": wait_timeout,
                     "timed_out": timed_out,
                     "job_status": {
                         "done": job.done,
                         "succeeded": job.succeeded,
                         "failed": job.failed,
                     },
+                    "input_config": input_config,
                     "latest_node": {
                         "name": getattr(latest_node, "name", None),
                         "completed": getattr(latest_node, "completed", None),

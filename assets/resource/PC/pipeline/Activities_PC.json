@@ -13,8 +13,8 @@
     "custom_action": "SmartClick",
     "custom_action_param": {
       "target": [
-        598,
-        653
+        593,
+        635
       ],
       "detect_roi": [
         140,
@@ -41,40 +41,38 @@
       ]
     },
     "roi": [
-      568,
-      618,
-      57,
-      56
+      548,
+      608,
+      92,
+      88
     ],
     "template": [
-      "ActiveGe.png"
+      "ActivitiesHomePC.png"
     ],
-    "threshold": 0.5,
-    "green_mask": true,
+    "threshold": 0.65,
     "next": [
       "Activities_ResetTop",
       "Activities_Index"
     ],
-    "doc": "PC override: the bottom-left 抽抽乐 label is frequently obscured by the PC jukebox overlay, so the home-page gate falls back to the confirmed 活动 bottom-bar icon instead."
+    "doc": "PC override: the original tiny ActiveGe icon template was too weak and could false-hit Glupy inner pages. Match the full bottom-bar 活动 icon + label instead, then click the icon center rather than the lower label area."
   },
   "Activities_BackHomePage": {
     "recognition": "TemplateMatch",
     "roi": [
-      568,
-      618,
-      57,
-      56
+      548,
+      608,
+      92,
+      88
     ],
     "template": [
-      "ActiveGe.png"
+      "ActivitiesHomePC.png"
     ],
-    "threshold": 0.5,
-    "green_mask": true,
+    "threshold": 0.65,
     "next": [
       "Activities_InIndex",
       "Global_ToHomePage_Enter"
     ],
-    "doc": "PC override: reuse the confirmed 活动 bottom-bar icon as the PC home-page settle signal because the OCR-only 抽抽乐 label can be hidden by the jukebox overlay."
+    "doc": "PC override: reuse the stronger full 活动 icon + label template as the PC home-page settle signal. This avoids tiny-icon false positives on Glupy inner pages while keeping the same Android-style homepage semantics."
   },
   "Activities_Call_Mail_Start": {
     "roi": [
@@ -91,14 +89,17 @@
       "Activities_InIndex"
     ],
     "roi": [
-      568,
-      618,
-      57,
-      56
+      548,
+      608,
+      92,
+      88
     ],
     "post_delay": 2500,
-    "threshold": 0.5,
-    "doc": "PC override: activities button is shifted left on the home page; ROI aligned to the confirmed 活动 icon + red dot. Add a longer settle delay because the PC activity overlay/page opens slower than Android, then always rewind the remembered list position back to the top once."
+    "template": [
+      "ActivitiesHomePC.png"
+    ],
+    "threshold": 0.65,
+    "doc": "PC override: use the full 活动 icon + label template for home-page entry. The older tiny icon ROI could misrecognize Glupy inner pages; this stronger template keeps the same flow while making homepage detection specific enough for debug runs."
   },
   "Activities_FindActive": {
     "roi": [
@@ -108,7 +109,8 @@
       220
     ],
     "template": [
-      "ActivePeerGe.png"
+      "ActivePeerGe.png",
+      "ActiveGe.png"
     ],
     "target_offset": [
       -80,
@@ -116,7 +118,8 @@
       0,
       0
     ],
-    "threshold": 0.6,
+    "threshold": 0.8,
+    "green_mask": true,
     "order_by": "Vertical",
     "doc": "PC override: the activity marker sits on the right edge of the PC activity cards, so shift the search ROI right and scan the upper/middle visible slots first. Click well inside the card body on PC; the right-edge marker itself is not a reliable hit target. This avoids bottom 登录活动 stealing the click before the currently visible higher-priority cards are checked.",
     "next": [
@@ -133,54 +136,72 @@
     ]
   },
   "Activities_GetAllDisabled": {
-    "recognition": "And",
-    "all_of": [
+    "recognition": "Or",
+    "any_of": [
       {
-        "recognition": "OCR",
+        "recognition": "TemplateMatch",
         "roi": [
-          905,
-          191,
-          75,
-          40
+          915,
+          496,
+          150,
+          42
         ],
-        "expected": [
-          "0\\s*/\\s*1"
-        ]
+        "template": [
+          "ActivitiesGetAllDisabledPC.png"
+        ],
+        "threshold": 0.88
       },
       {
-        "recognition": "OCR",
-        "roi": [
-          905,
-          265,
-          75,
-          40
-        ],
-        "expected": [
-          "0\\s*/\\s*2"
-        ]
-      },
-      {
-        "recognition": "OCR",
-        "roi": [
-          905,
-          336,
-          75,
-          40
-        ],
-        "expected": [
-          "0\\s*/\\s*3"
-        ]
-      },
-      {
-        "recognition": "OCR",
-        "roi": [
-          905,
-          409,
-          75,
-          40
-        ],
-        "expected": [
-          "0\\s*/\\s*4"
+        "recognition": "And",
+        "all_of": [
+          {
+            "recognition": "OCR",
+            "roi": [
+              905,
+              191,
+              75,
+              40
+            ],
+            "expected": [
+              "0\\s*/\\s*1"
+            ]
+          },
+          {
+            "recognition": "OCR",
+            "roi": [
+              905,
+              265,
+              75,
+              40
+            ],
+            "expected": [
+              "0\\s*/\\s*2"
+            ]
+          },
+          {
+            "recognition": "OCR",
+            "roi": [
+              905,
+              336,
+              75,
+              40
+            ],
+            "expected": [
+              "0\\s*/\\s*3"
+            ]
+          },
+          {
+            "recognition": "OCR",
+            "roi": [
+              905,
+              409,
+              75,
+              40
+            ],
+            "expected": [
+              "0\\s*/\\s*4"
+            ]
+          }
         ]
       }
     ],
@@ -188,12 +209,13 @@
       "Activities_FindActive",
       "Activities_Slip"
     ],
-    "doc": "PC override: treat the helper-task footer as disabled when all four visible task counters are still 0/N. That prevents the static claim-all footer from sending the pipeline back into GetAll when nothing is actually claimable."
+    "doc": "PC override: treat the helper-task footer as disabled either when the PC greyed-out 全部领取 button matches directly or when all four visible task counters are still 0/N. This keeps the Android-style skip semantics while preventing the static disabled footer from looping back into GetAll on PC."
   },
   "Activities_GetAll": {
     "next": [
       "Activities_GetAllRe",
-      "Activities_Index"
+      "Activities_FindActive",
+      "Activities_Slip"
     ],
     "roi": [
       905,
@@ -203,10 +225,18 @@
     ],
     "doc": "PC override: move the claim-button OCR ROI upward onto the actual 全部领取 button on the activity task board. After handling the current panel, return to Activities_Index for unified dispatch instead of jumping straight into another list click."
   },
+  "Activities_GetAllRe": {
+    "next": [
+      "Activities_GetAllRe",
+      "Activities_FindActive",
+      "Activities_Slip"
+    ]
+  },
   "Activities_GetPinTu": {
     "next": [
       "Activities_GetAllRe",
-      "Activities_Index"
+      "Activities_FindActive",
+      "Activities_Slip"
     ],
     "roi": [
       930,
@@ -219,7 +249,8 @@
   "Activities_GetBingo": {
     "next": [
       "Activities_GetAllRe",
-      "Activities_Index"
+      "Activities_FindActive",
+      "Activities_Slip"
     ],
     "roi": [
       930,

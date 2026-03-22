@@ -140,7 +140,7 @@
     "template": [
       "GlupyDinerInnerHomePC.png"
     ],
-    "threshold": 0.9,
+    "threshold": 0.6,
     "action": "Custom",
     "custom_action": "SmartClick",
     "custom_action_param": {
@@ -180,7 +180,7 @@
       "Global_ToHomePage_GlupyInnerHome_PC"
     ],
     "focus": "PC Glupy inner home",
-    "doc": "PC override: the Glupy Diner inner page has a clearer top-right Home icon than the generic mobile template. Use a dedicated template here, then verify that the click lands on either the Glupy preview variant or a normal homepage state."
+    "doc": "PC override: use the refreshed Glupy inner-page Home sample taken from the real PC client and keep a slightly looser threshold than the generic icon-only matcher. This node should absorb the current restaurant inner-page variant before falling back to the shared HomeButton step."
   },
   "Global_ToHomePage_HomeButton": {
     "recognition": "TemplateMatch",
@@ -195,7 +195,7 @@
       "MainHomeIceGE.png",
       "MainHomeRIceGE.png"
     ],
-    "threshold": 0.9,
+    "threshold": 0.6,
     "action": "Custom",
     "custom_action": "SmartClick",
     "custom_action_param": {
@@ -245,7 +245,7 @@
       "MainHomeIceGE.png",
       "MainHomeRIceGE.png"
     ],
-    "threshold": 0.9,
+    "threshold": 0.6,
     "action": "Custom",
     "custom_action": "SmartClick",
     "custom_action_param": {
