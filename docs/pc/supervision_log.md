@@ -619,3 +619,26 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
 - 最新监督判断更新：
   - `Mail_HomePage` 已和 `Daily_HomePage` / `RewardsDaily_Start` 一样，在 debug 模式下完成了正式业务闭环。
   - P3 当前未完成的重点，进一步收缩到 `Pass_HomePage` 与“是否把 debug 输入配置提升为 PC 默认模式”的生产化决策。
+
+### 2026-03-23 / Pass_HomePage: debug 闭环完成
+
+- 本轮先重新定性 `Pass_HomePage` 的真实阻塞：
+  - `Pass_SelectPassTask1` 的识别本身是正常命中的，失败点不在 ROI，也不在 `MISSION` 标签坐标。
+  - 真正问题是 `SmartClick` 的页面变化验证过于严格；当 `MISSION` 已经选中，或者点击后页面变化很小，它会把业务上可接受的点击误判为失败。
+- 本轮采取的最小修正：
+  - 保留 `Pass_InToPass`、`Pass_Back` 等真正依赖页面变化确认的 `SmartClick`
+  - 仅将 `Pass_SelectPassTask1` 降级为普通 `Click`，并固定到已验证的 PC 点位 `target=[1059,459]`
+  - 同时保留此前已验证的 PC 入口/返回修正：
+    - 通行证入口改为 `[1098,176]`
+    - 左上返回箭头改为 `[82,33]`
+    - “全部获得”按钮 ROI 收紧到实际按钮本体
+- 关键运行结果：
+  - 页内闭环成功：`debug_pyapi/pass_homepage_20260323-034137`
+    - 已在通行证页内跑通 `Pass_SelectPassTask1 -> Pass_GetAll -> Pass_Back`
+  - 首页态重跑成功：`debug_pyapi/pass_homepage_20260323-034250`
+    - 节点序列已明确包含 `Pass_InToPass -> Pass_EnterPass -> Pass_SelectPassTask1 -> Pass_GetAll -> Pass_Back -> Global_ToHomePage_GlupyPreview_PC`
+  - 收尾状态截图：
+    - `docs/pc/screenshots/pass_after_debug_success_20260323-034239_raw.png`
+- 最新监督判断更新：
+  - `Pass_HomePage` 已和 `Daily_HomePage` / `RewardsDaily_Start` / `Activities_Start` / `Mail_HomePage` 一样，在 debug 模式下完成正式业务闭环。
+  - P3 这批核心领奖任务的 debug 验证已全部完成；当前更值得继续推进的工作，已经转为“是否将 debug 输入配置提升为 PC 默认模式”的生产化决策，以及 P4 `Weekly_Start` 的实质阻塞。
