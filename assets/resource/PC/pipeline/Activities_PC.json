@@ -1,4 +1,46 @@
 {
+  "Activities_Start": {
+    "next": [
+      "Activities_Index",
+      "Activities_HomePageHub",
+      "[JumpBack]Global_ToHomePage"
+    ],
+    "doc": "PC override: if the 活动 page is already open, continue from Activities_Index instead of re-clicking the home-page 活动入口."
+  },
+  "Activities_HomePageHub": {
+    "recognition": "OCR",
+    "roi": [
+      98,
+      656,
+      66,
+      32
+    ],
+    "expected": [
+      ".*抽.*乐"
+    ],
+    "next": [
+      "Activities_InIndex",
+      "Global_ToSandBox"
+    ],
+    "doc": "PC override: homepage gate uses OCR-only bottom-left label matching; Activities_Start now checks Activities_Index first for the overlay case."
+  },
+  "Activities_BackHomePage": {
+    "recognition": "OCR",
+    "roi": [
+      98,
+      656,
+      66,
+      32
+    ],
+    "expected": [
+      ".*抽.*乐"
+    ],
+    "next": [
+      "Activities_InIndex",
+      "Global_ToHomePage_Enter"
+    ],
+    "doc": "PC override: keep the OCR-only home/overlay settle check, while the start node already handles the already-in-活动 page case."
+  },
   "Activities_Call_Mail_Start": {
     "roi": [
       1044,
@@ -15,7 +57,102 @@
       57,
       56
     ],
+    "post_delay": 2500,
     "threshold": 0.5,
-    "doc": "PC override: activities button is shifted left on the home page; ROI aligned to the confirmed 活动 icon + red dot."
+    "doc": "PC override: activities button is shifted left on the home page; ROI aligned to the confirmed 活动 icon + red dot. Add a longer settle delay because the PC activity overlay/page opens slower than Android."
+  },
+  "Activities_FindActive": {
+    "roi": [
+      300,
+      131,
+      60,
+      472
+    ],
+    "template": [
+      "ActivePeerGe.png"
+    ],
+    "target_offset": [
+      -35,
+      5,
+      0,
+      0
+    ],
+    "threshold": 0.7,
+    "doc": "PC override: the activity marker sits on the right edge of the PC activity cards, so shift the search ROI right, use a PC-specific list-marker template only, and click further inside the card body."
+  },
+  "Activities_GetAll": {
+    "next": [
+      "Activities_GetAllRe",
+      "Activities_Index"
+    ],
+    "roi": [
+      905,
+      497,
+      180,
+      44
+    ],
+    "doc": "PC override: move the claim-button OCR ROI upward onto the actual 全部领取 button on the activity task board. After handling the current panel, return to Activities_Index for unified dispatch instead of jumping straight into another list click."
+  },
+  "Activities_GetPinTu": {
+    "next": [
+      "Activities_GetAllRe",
+      "Activities_Index"
+    ],
+    "roi": [
+      930,
+      488,
+      150,
+      42
+    ],
+    "doc": "PC override: align the 拼图活动 全部解锁 button ROI with the PC panel footer. After handling the current panel, return to Activities_Index for unified dispatch instead of jumping straight into another list click."
+  },
+  "Activities_GetBingo": {
+    "next": [
+      "Activities_GetAllRe",
+      "Activities_Index"
+    ],
+    "roi": [
+      930,
+      488,
+      150,
+      42
+    ],
+    "doc": "PC override: align the Bingo-style 全部解锁 button ROI with the PC panel footer. After handling the current panel, return to Activities_Index for unified dispatch instead of jumping straight into another list click."
+  },
+  "Activities_NoFindAndInEnd": {
+    "roi": [
+      205,
+      478,
+      130,
+      128
+    ],
+    "doc": "PC override: restrict the end-of-list sentinel to the bottom-most activity slots so a mid-list 登录活动 card does not prematurely terminate the run."
+  },
+  "Activities_Slip": {
+    "begin": [
+      260,
+      300
+    ],
+    "end": [
+      260,
+      100
+    ],
+    "doc": "PC override: drag from further inside the left activity-card list. The Android x=210 start is too close to the outer margin on PC and may miss the draggable card area."
+  },
+  "Activities_Index": {
+    "next": [
+      "Activities_GetBorn",
+      "Activities_GetRoll",
+      "Activities_GetPinTu",
+      "Activities_GetBingo",
+      "Activities_Roulette",
+      "Activities_Roulette_Pay_CkIn",
+      "Activities_FreeClothing",
+      "Activities_GetAll",
+      "Activities_FindActive",
+      "Activities_GetAllRe",
+      "Activities_Slip"
+    ],
+    "doc": "PC override: first process the currently opened activity panel, then search the left activity list, and only scroll after visible entries are exhausted. This avoids pushing the next red-dot activity out of position before it is checked."
   }
 }
