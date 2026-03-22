@@ -542,3 +542,24 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
   - `Activities_Start` 已完成 debug 模式正式闭环，不再只是“能进正文”。
   - 当前 `Activities` 剩余问题已收敛为“safe/default 输入模式”和“完全不抢前台鼠标的纯后台滚动”这两个生产化问题，而不是业务链本身。
   - 下一条最值得推进的正式链路应转向 `Weekly_Start`，再回到 `Daily_HomePage`。
+
+### 2026-03-23 / Weekly_Start: LastNight 阻塞重新定性
+
+- `Weekly_LastNight` 的入口层已不再是主问题：
+  - 主页入口已从安卓章节按钮改到主页右下 `LAST NIGHT` 预览卡。
+  - 珍藏集页 `混战` 卡位 ROI 已改到 PC 实际中间行区域。
+  - `Weekly_LastNight_Move` 也已从安卓缺失的 `pin.png` 前置切到 PC 实际可见的 `最高伤害 / 战斗分布` HUD。
+- 这使得 `Weekly_Start` 已能稳定推进到 `LastNight` 地图页，而不是停在主页或珍藏集页：
+  - `debug_pyapi/weekly_start_20260323-012413`
+  - `debug_pyapi/weekly_lastnight_homepage_20260323-015219`
+- 最新判断不是“OCR 还没补完”，而是“地图页交互目标尚未识别”：
+  - `Weekly_LastNight_Move` 之后，画面稳定停在地图 HUD，NPC 头顶气泡与右下 `F` 提示可见，但 `Weekly_LastNight_MenuPage` 一直识别不到 `末日之书`。
+  - 额外做过的探针包括：
+    - 背景点击 NPC 气泡/交互提示
+    - 前台真实点击 NPC 气泡/交互提示
+    - `MAA post/seize`、`WScript.SendKeys`、`user32.keybd_event` 发送 `F`
+  - 上述探针都没有把页面推进到 `末日之书` 菜单。
+- 因而当前最合理的监督结论是：
+  - `Weekly_LastNight_Move -> Weekly_LastNight_MenuPage` 的阻塞并不是“只差一个更强的点击模式”。
+  - 需要先确认 PC 端此页真正的交互对象是 NPC、桌面物件、其他热键，还是另一处地图目标。
+- 这轮的价值在于，它把 Weekly 的未完成部分压缩到了一个明确的最小问题，而不是整个 `Weekly_Start` 都不通。
