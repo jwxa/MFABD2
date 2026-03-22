@@ -1,4 +1,201 @@
 {
+  "Global_ToHomePage": {
+    "next": [
+      "Global_ToHomePage_ActivityOverlay",
+      "Global_ToHomePage_GlupyPreview_PC",
+      "Global_ToHomePage_Enter",
+      "Global_ToHomePage_GlupyInnerHome_PC",
+      "Global_ToHomePage_HomeButton",
+      "Global_ToHomePage_Reset"
+    ],
+    "doc": "PC override: treat the confirmed Glupy Diner preview page as a usable homepage variant, and add a dedicated inner-page Home recovery step before falling back to the shared Android-style home/back reset chain."
+  },
+  "Global_ToHomePage_BgmOverlayGuard_PC": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      960,
+      620,
+      250,
+      75
+    ],
+    "template": [
+      "GlupyDinerReturnPC.png"
+    ],
+    "threshold": 0.72,
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        104,
+        40
+      ],
+      "detect_roi": [
+        960,
+        620,
+        250,
+        75
+      ],
+      "settle_delay": 1200,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "controller_postthread",
+        "controller_post",
+        "controller_post_cursor"
+      ]
+    },
+    "next": [
+      "Global_ToHomePage"
+    ],
+    "on_error": [
+      "Global_ToHomePage_Reset"
+    ],
+    "doc": "PC parked override: reserved for future dedicated Glupy Diner preview cleanup. It is intentionally not referenced by Global_ToHomePage because the PC preview arrow currently leads into the event pack rather than acting as a safe generic home reset."
+  },
+  "Global_ToHomePage_ActivityOverlay": {
+    "recognition": "OCR",
+    "roi": [
+      110,
+      0,
+      160,
+      70
+    ],
+    "expected": [
+      "娲诲姩"
+    ],
+    "next": [
+      "Global_ToHomePage_Reset"
+    ],
+    "doc": "PC override: when the semi-transparent activity overlay is still open, do not treat the page as home; go straight to the back-button reset step."
+  },
+  "Global_ToHomePage_GlupyPreview_PC": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      960,
+      620,
+      250,
+      75
+    ],
+    "template": [
+      "GlupyDinerReturnPC.png"
+    ],
+    "threshold": 0.68,
+    "doc": "PC override: the confirmed Glupy Diner preview banner is treated as a usable homepage variant. Stop the generic reset chain here instead of clicking the preview page's top-left arrow, because that arrow enters the event pack on PC."
+  },
+  "Global_ToHomePage_Enter": {
+    "recognition": "OCR",
+    "roi": [
+      98,
+      656,
+      66,
+      32
+    ],
+    "expected": [
+      ".*(抽|鎶|娊|鑷).*(乐|涔).*"
+    ],
+    "doc": "PC override: accept shorter PC OCR results such as 鎶戒箰/鑷娊涔? for the left-bottom home label."
+  },
+  "Global_ToHomePage_GlupyInnerHome_PC": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      1132,
+      4,
+      122,
+      77
+    ],
+    "template": [
+      "GlupyDinerInnerHomePC.png"
+    ],
+    "threshold": 0.9,
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        1186,
+        46
+      ],
+      "detect_roi": [
+        960,
+        0,
+        320,
+        120
+      ],
+      "settle_delay": 1800,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "verify_hit_any": [
+        "Global_ToHomePage_GlupyPreview_PC",
+        "Global_ToHomePage_Enter"
+      ],
+      "require_verify": true,
+      "strategies": [
+        "message_post",
+        "controller_postthread",
+        "controller_post",
+        "controller_post_cursor"
+      ],
+      "assume_success_after_cursor": true
+    },
+    "post_delay": 2500,
+    "next": [
+      "Global_ToHomePage_GlupyPreview_PC",
+      "Global_ToHomePage_Enter",
+      "Global_ToHomePage_GlupyInnerHome_PC"
+    ],
+    "focus": "PC Glupy inner home",
+    "doc": "PC override: the Glupy Diner inner page has a clearer top-right Home icon than the generic mobile template. Use a dedicated template here, then verify that the click lands on either the Glupy preview variant or a normal homepage state."
+  },
+  "Global_ToHomePage_HomeButton": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      1132,
+      4,
+      122,
+      77
+    ],
+    "green_mask": true,
+    "template": [
+      "MainHomeIceGE.png",
+      "MainHomeRIceGE.png"
+    ],
+    "threshold": 0.9,
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        1186,
+        46
+      ],
+      "detect_roi": [
+        1160,
+        8,
+        80,
+        80
+      ],
+      "settle_delay": 1500,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "controller_postthread",
+        "controller_post",
+        "controller_post_cursor"
+      ],
+      "assume_success_after_cursor": true
+    },
+    "post_delay": 3000,
+    "next": [
+      "Global_ToHomePage_GlupyPreview_PC",
+      "Global_ToHomePage_Enter",
+      "Global_ToHomePage_HomeButton"
+    ],
+    "focus": "PC home button",
+    "doc": "PC override: keep the Android-style home-button reset step, but use a layered click backend so a few stubborn PC scenes can still return home without globally switching away from background-safe PostMessage."
+  },
   "Global_OnceHomeButton": {
     "recognition": "TemplateMatch",
     "roi": [
@@ -13,9 +210,82 @@
       "MainHomeRIceGE.png"
     ],
     "threshold": 0.9,
-    "action": "Click",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        1186,
+        46
+      ],
+      "detect_roi": [
+        1160,
+        8,
+        80,
+        80
+      ],
+      "settle_delay": 1200,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "controller_postthread",
+        "controller_post",
+        "controller_post_cursor"
+      ],
+      "assume_success_after_cursor": true
+    },
     "post_delay": 2000,
-    "focus": "G.点击一次主页面图标",
-    "doc": "PC override: tighten top-right Home button matching. This node is only valid for map/sandbox scenes, not home/popup pages."
+    "focus": "PC single home click",
+    "doc": "PC override: tighten top-right Home button matching and reuse the layered SmartClick backend so special PC scenes can still return home while the default controller stays background-safe."
+  },
+  "Global_ToHomePage_Reset": {
+    "recognition": "TemplateMatch",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        104,
+        40
+      ],
+      "detect_roi": [
+        0,
+        0,
+        240,
+        120
+      ],
+      "settle_delay": 1200,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "controller_postthread",
+        "controller_post",
+        "controller_post_cursor"
+      ],
+      "assume_success_after_cursor": true
+    },
+    "next": [
+      "Global_ToHomePage_GlupyPreview_PC",
+      "Global_ToHomePage_Enter",
+      "Global_ToHomePage_HomeButton",
+      "Global_ToHomePage_Reset",
+      "[JumpBack]Global_WaitingForLoading"
+    ],
+    "post_delay": 3000,
+    "focus": "PC top-left back reset",
+    "roi": [
+      1,
+      1,
+      231,
+      124
+    ],
+    "template": [
+      "BackButGe.png",
+      "BackButGe2.png"
+    ],
+    "green_mask": true,
+    "doc": "PC override: keep the Android generic back-page reset semantics, but use a layered SmartClick backend because some PC scenes ignore plain background PostMessage clicks on the top-left return arrow."
   }
 }

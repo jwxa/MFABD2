@@ -373,3 +373,30 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
     - PC 与安卓在 `VisitCabin` 页面的 OCR 文案基本一致
     - 主要差异集中在底部按钮和部分左侧菜单的固定点击点
   - 这使得 `Weekly_Start` 的 PC 适配信心明显提升
+
+### 2026-03-22 / Glupy 餐厅内页 Home 分流与后台输入结论
+- 继续复盘 `Activities_Start` 从 `Glupy Diner` 起跑失败的两类页面：
+  - 预览主页变体：底栏完整、右下角存在 `Glupy Diner / 返回战场` banner，可直接作为“可用主页变体”
+  - 餐厅内页：左侧餐厅功能入口可见、右上存在 `Home` 图标，但不属于普通主页
+- 结合 `debug_pyapi/activities_start_20260322-191517/maa.log` 收敛出新的直接根因：
+  - `Global_ToHomePage` 之前只是“文档上认为可把预览页当主页”，但 pipeline 本身并没有真的把预览页识别成成功态
+  - 餐厅内页右上 `Home` 用通用 `MainHome*` 模板时，最好得分仅约 `0.8286`，低于现有 `0.9` 阈值，因此根本进不了点击步骤
+- 本轮据此落地两项修正：
+  - 在 `assets/resource/PC/pipeline/Global_PC.json` 新增 `Global_ToHomePage_GlupyPreview_PC`
+    - 直接把 `GlupyDinerReturnPC.png` 识别到的预览页视为成功态
+    - 明确不再自动点预览页左上箭头，因为它在 PC 上会进入活动包内页
+  - 在 `assets/resource/PC/pipeline/Global_PC.json` 新增 `Global_ToHomePage_GlupyInnerHome_PC`
+    - 使用当前实机截图裁出的 `assets/resource/PC/image/GlupyDinerInnerHomePC.png`
+    - 先尝试背景安全点击，再保留 `controller_post_cursor` 作为顽固页兜底
+    - 点击后显式校验是否落到 `Global_ToHomePage_GlupyPreview_PC` 或 `Global_ToHomePage_Enter`
+- 同步结论：
+  - `install/resource/PC/pipeline/Global_PC.json`
+  - `install/resource/PC/image/GlupyDinerInnerHomePC.png`
+- 同时补记“完全后台点击”的最新实测结论：
+  - 当前餐厅内页右上 `Home` 已逐项验证 `post` / `send` / `postthread`
+  - 结果都是**控制器调用成功，但页面无切换**
+  - 额外试探了未暴露的 Win32 输入枚举值 `128/256`，底层直接返回 `Unknown input method`
+  - 这说明在当前 MAA Win32 控制单元与 Python 绑定下，至少对这类顽固 PC 场景，**还没有现成的完全后台、零鼠标瞬移方案**
+- 监督判断：
+  - “不要抢前台 / 不要真实鼠标瞬移”仍然是最高优先级体验目标，但现阶段需要从“默认安全、按需兜底”来推进，而不是假设底层已经支持 `WithWindowPos`
+  - P1/P3 当前已经不是缺少方向，而是进入“把顽固页与普通页拆开收敛”的阶段
