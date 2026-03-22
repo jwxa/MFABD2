@@ -1,4 +1,11 @@
 {
+  "RewardsDaily_Start": {
+    "next": [
+      "RewardsDaily_InIndex",
+      "[JumpBack]Global_ToHomePage"
+    ],
+    "doc": "PC override: skip the Android OCR gate on the home-page 任务 label. On PC the bottom-bar text is frequently OCRed as garbage, while the next node's template match is already aligned to the confirmed task icon area."
+  },
   "RewardsDaily_InIndex": {
     "roi": [
       425,
@@ -8,5 +15,11 @@
     ],
     "threshold": 0.5,
     "doc": "PC override: mission button reward marker is shifted left on the home page; ROI aligned to the confirmed PC task icon + text + red dot."
+  },
+  "RewardsDaily_GetDailyReward": {
+    "expected": [
+      ".*日任务"
+    ],
+    "doc": "PC override: the task-page title often loses the leading 每 during OCR on PC 720p. Accept the stable suffix 日任务 so the flow can advance once the mission page is already open."
   }
 }

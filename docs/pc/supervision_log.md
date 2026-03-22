@@ -563,3 +563,20 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
   - `Weekly_LastNight_Move -> Weekly_LastNight_MenuPage` 的阻塞并不是“只差一个更强的点击模式”。
   - 需要先确认 PC 端此页真正的交互对象是 NPC、桌面物件、其他热键，还是另一处地图目标。
 - 这轮的价值在于，它把 Weekly 的未完成部分压缩到了一个明确的最小问题，而不是整个 `Weekly_Start` 都不通。
+
+### 2026-03-23 / RewardsDaily_Start: debug 闭环完成
+
+- `RewardsDaily_Start` 的 PC 适配先后暴露了两个 OCR 收缩问题：
+  - 首页底栏 `任务` 文案在 PC 720p 下会被 OCR 成乱码，导致安卓原始 `RewardsDaily_DailyReward` 门槛失效。
+  - 进入任务页后，标题 `每日任务` 又会被 OCR 成 `日任务`，导致 `RewardsDaily_GetDailyReward` 不放行。
+- 因此采取了两个最小必要 override：
+  - `RewardsDaily_Start.next` 直接改为先尝试 `RewardsDaily_InIndex`，绕过不稳定的首页 OCR 门槛。
+  - `RewardsDaily_GetDailyReward.expected` 放宽为 `.*日任务`，接受 PC OCR 缺首字的稳定结果。
+- 结果：
+  - 中间验证 run：`debug_pyapi/rewardsdaily_inindex_20260323-022327`
+    - 已能进入任务页，日志里能看到 `RewardsDaily_GetDailyReward` OCR 到 `日任务`
+  - 正式成功 run：`debug_pyapi/rewardsdaily_start_20260323-022532`
+    - 节点序列已完整经过 `RewardsDaily_InIndex -> RewardsDaily_GetDailyReward -> RewardsDaily_Get -> RewardsDaily_GetDailyRewardBack -> Global_ToHomePage`
+- 最新监督判断更新：
+  - `RewardsDaily_Start` 已和 `Activities_Start` 一样，完成了 debug 模式下的正式业务闭环。
+  - P3 里“任务页每日/每周领奖”这一项现在不再是阻塞，优先级可以继续后移给 `Daily_HomePage` 与 `Weekly_Start`。
