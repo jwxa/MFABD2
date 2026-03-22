@@ -1,4 +1,22 @@
 {
+  "Mail_GoinMail": {
+    "expected": [
+      ".*抽乐"
+    ],
+    "doc": "PC override: the home-page label 抽抽乐 is commonly OCRed as shorter variants like 自抽乐/抽乐 on 720p. Accept the stable suffix 抽乐 so the mail-entry click can fire."
+  },
+  "Mail_NormalEnd": {
+    "next": [
+      "Global_ToHomePage"
+    ],
+    "doc": "PC override: after mail claim/back on the PC client, the scene recovery is more stable through Global_ToHomePage than the Android Global_ToSandBox branch."
+  },
+  "Mail_ERRlEnd": {
+    "next": [
+      "Global_ToHomePage"
+    ],
+    "doc": "PC override: keep abnormal mail-exit recovery aligned with the more reliable PC home-page reset path."
+  },
   "Mail_NewRed": {
     "roi": [
       1044,

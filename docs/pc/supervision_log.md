@@ -597,4 +597,25 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
 - 最新监督判断更新：
   - `Daily_HomePage` 在 debug 模式下已不再是 P3 阻塞项。
   - 旧结论只继续适用于 safe/default 输入模式；如果接受 intrusive debug 输入作为当前 PC 生产替代，则 `Daily_HomePage` 的业务链已经成立。
-  - P3 当前更值得继续推进的未完成部分，重新回到 `Pass_HomePage` / `Mail_HomePage` 以及“是否把 debug 输入配置提升为 PC 默认模式”的生产化决策。
+  - P3 当前更值得继续推进的未完成部分，重新回到 `Pass_HomePage` 以及“是否把 debug 输入配置提升为 PC 默认模式”的生产化决策。
+
+### 2026-03-23 / Mail_HomePage: debug 闭环完成
+
+- `Mail_HomePage` 的 PC 适配先后暴露了两个最小问题：
+  - 首页底栏 `抽抽乐` 在 PC 720p 下会被 OCR 成 `自抽乐/抽乐`，导致 `Mail_GoinMail` 不放行。
+  - 入口放行后，领取邮件的业务链本身可以继续，但收尾若仍走安卓 `Global_ToSandBox`，会在 PC 上掉进 `Global_ToSandBox_Reset` 超时。
+- 因此采取了三处最小必要 override：
+  - `Mail_GoinMail.expected` 放宽为 `.*抽乐`
+  - `Mail_NormalEnd.next = [Global_ToHomePage]`
+  - `Mail_ERRlEnd.next = [Global_ToHomePage]`
+- 关键运行结果：
+  - 中间失败 run：`debug_pyapi/mail_homepage_20260323-024717`
+    - 已能命中 `Mail_GoinMail -> Mail_NewRed -> Mail_Check_MailPage -> Mail_GetAll -> Mail_GetAllBack`
+    - 但最终仍失败在 `Global_ToSandBox_Reset`
+  - 正式成功 run：`debug_pyapi/mail_homepage_20260323-024930`
+    - `timed_out=false`
+    - `job_status.succeeded=true`
+    - `latest_node=Global_ToHomePage_GlupyPreview_PC`
+- 最新监督判断更新：
+  - `Mail_HomePage` 已和 `Daily_HomePage` / `RewardsDaily_Start` 一样，在 debug 模式下完成了正式业务闭环。
+  - P3 当前未完成的重点，进一步收缩到 `Pass_HomePage` 与“是否把 debug 输入配置提升为 PC 默认模式”的生产化决策。
