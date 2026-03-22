@@ -354,14 +354,16 @@ python scripts/pc_capture.py --pid 54776 --force-720p --tag p1_force720_exact --
 
 当前 P1 的核心风险仍然是：
 
-- 旧样本里的 `real` 探针仍有参考意义，但在 **DPI 修正后**，最有说服力的新证据已经转向 `PostMessageWithCursorPos`
-- 当前分支已把 `assets/interface.json` 中 `PC客户端.win32.mouse` 暂时切换为 `PostMessageWithCursorPos`
+- 历史样本表明 `PostMessageWithCursorPos` / `SendMessageWithCursorPos` 在部分页面确实更容易命中，但它们会带来肉眼可见的鼠标瞬移
+- 当前分支已把 `assets/interface.json` 中 `PC客户端.win32.mouse` 回退为 **后台安全默认值** `PostMessage`
+- `scripts/pc_run_task.py` / `scripts/pc_click.py` 现已默认拒绝 `*_cursor` / `seize` / `real` 这类会抢光标或焦点的模式，除非显式传入允许参数
+- `scripts/pc_capture.py` 现也默认只允许 MAA 后台截图；若要退回桌面前台截图，必须显式允许
 - 后续仍需继续验证：
-  - 该模式在登录早期界面是否同样稳定
-  - `SendMessageWithCursorPos` 虽已拿到弹窗栈正样本，但是否能在命名 ROI 上稳定优于 `post_cursor` 仍待继续确认
+  - 纯后台 `PostMessage` 在登录早期界面的稳定性
+  - 若某些极早期界面确实只能靠 `*_cursor` 命中，是否值得只做“显式调试兜底”而不是恢复为默认行为
 - 下一步优先候选应为：
-  - `SendMessageWithCursorPos`
   - 对正式任务入口 `PCLoginTouchTest_Start` 做日志级闭环验证
+  - 继续补 Activities / Daily / Weekly 的纯后台链路验证
 
 ## 约束
 

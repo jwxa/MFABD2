@@ -64,21 +64,22 @@
   "Activities_FindActive": {
     "roi": [
       300,
-      131,
+      220,
       60,
-      472
+      220
     ],
     "template": [
       "ActivePeerGe.png"
     ],
     "target_offset": [
-      -35,
+      -80,
       5,
       0,
       0
     ],
-    "threshold": 0.7,
-    "doc": "PC override: the activity marker sits on the right edge of the PC activity cards, so shift the search ROI right, use a PC-specific list-marker template only, and click further inside the card body."
+    "threshold": 0.6,
+    "order_by": "Vertical",
+    "doc": "PC override: the activity marker sits on the right edge of the PC activity cards, so shift the search ROI right and scan the upper/middle visible slots first. Click well inside the card body on PC; the right-edge marker itself is not a reliable hit target. This avoids bottom 登录活动 stealing the click before the currently visible higher-priority cards are checked."
   },
   "Activities_GetAll": {
     "next": [

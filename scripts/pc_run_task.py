@@ -1,0 +1,522 @@
+from __future__ import annotations
+
+import argparse
+import ctypes
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from dataclasses import asdict, is_dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from maa.agent_client import AgentClient
+from maa.controller import Win32Controller
+from maa.define import (
+    LoggingLevelEnum,
+    MaaBool,
+    MaaGlobalOption,
+    MaaGlobalOptionEnum,
+    MaaOptionValueSize,
+    MaaWin32InputMethodEnum,
+    MaaWin32ScreencapMethodEnum,
+)
+from maa.library import Library
+from maa.resource import Resource
+from maa.tasker import Tasker
+from maa.toolkit import Toolkit
+
+from pc_capture import _is_window_minimized, _restore_window
+
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_INSTALL_DIR = REPO_ROOT / "install"
+DEFAULT_AGENT_CONNECT_TIMEOUT = 15.0
+
+
+SCREENCAP_METHODS = {
+    "framepool": MaaWin32ScreencapMethodEnum.FramePool,
+    "gdi": MaaWin32ScreencapMethodEnum.GDI,
+    "printwindow": MaaWin32ScreencapMethodEnum.PrintWindow,
+    "screendc": MaaWin32ScreencapMethodEnum.ScreenDC,
+}
+
+INPUT_METHODS = {
+    "seize": MaaWin32InputMethodEnum.Seize,
+    "send": MaaWin32InputMethodEnum.SendMessage,
+    "post": MaaWin32InputMethodEnum.PostMessage,
+    "send_cursor": MaaWin32InputMethodEnum.SendMessageWithCursorPos,
+    "post_cursor": MaaWin32InputMethodEnum.PostMessageWithCursorPos,
+}
+
+INTRUSIVE_INPUT_METHODS = {"seize", "send_cursor", "post_cursor"}
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Run a BrownDust2 PC task through MaaFramework Python API."
+    )
+    parser.add_argument("entry", help="Pipeline entry node, e.g. Weekly_Start")
+    parser.add_argument(
+        "--install-dir",
+        type=Path,
+        default=DEFAULT_INSTALL_DIR,
+        help="Install directory that contains interface.json/resource/agent",
+    )
+    parser.add_argument(
+        "--title-regex",
+        default=r"BrownDust II",
+        help="Regex used to select the game window title",
+    )
+    parser.add_argument(
+        "--class-regex",
+        default=r"UnityWndClass",
+        help="Regex used to select the game window class",
+    )
+    parser.add_argument(
+        "--screencap",
+        choices=sorted(SCREENCAP_METHODS),
+        default="framepool",
+        help="Win32 screencap backend",
+    )
+    parser.add_argument(
+        "--mouse",
+        choices=sorted(INPUT_METHODS),
+        default="post",
+        help="Win32 mouse input backend (default: background-safe post)",
+    )
+    parser.add_argument(
+        "--keyboard",
+        choices=sorted(INPUT_METHODS),
+        default="post",
+        help="Win32 keyboard input backend",
+    )
+    parser.add_argument(
+        "--short-side",
+        type=int,
+        default=720,
+        help="Scaled screenshot short side",
+    )
+    parser.add_argument(
+        "--timeout",
+        type=int,
+        default=120,
+        help="Task timeout in seconds",
+    )
+    parser.add_argument(
+        "--log-root",
+        type=Path,
+        default=REPO_ROOT / "debug_pyapi",
+        help="Parent directory for per-run logs",
+    )
+    parser.add_argument(
+        "--stdout-level",
+        choices=["error", "warn", "info", "debug", "trace"],
+        default="info",
+        help="Framework stdout log level",
+    )
+    parser.add_argument(
+        "--save-on-error",
+        action="store_true",
+        default=True,
+        help="Save error screenshots into the run directory",
+    )
+    parser.add_argument(
+        "--save-draw",
+        action="store_true",
+        help="Dump hit-draw images for debug",
+    )
+    parser.add_argument(
+        "--list-windows",
+        action="store_true",
+        help="List candidate windows and exit",
+    )
+    parser.add_argument(
+        "--allow-intrusive-input",
+        action="store_true",
+        help="Allow cursor-moving / focus-grabbing input methods such as seize/*_cursor.",
+    )
+    return parser.parse_args()
+
+
+def slugify(text: str) -> str:
+    return re.sub(r"[^a-zA-Z0-9._-]+", "_", text).strip("_").lower() or "task"
+
+
+def make_run_dir(log_root: Path, entry: str) -> Path:
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    run_dir = log_root / f"{slugify(entry)}_{stamp}"
+    run_dir.mkdir(parents=True, exist_ok=False)
+    return run_dir
+
+
+def set_global_option_api() -> None:
+    framework = Library.framework()
+    framework.MaaGlobalSetOption.restype = MaaBool
+    framework.MaaGlobalSetOption.argtypes = [
+        MaaGlobalOption,
+        ctypes.c_void_p,
+        MaaOptionValueSize,
+    ]
+
+
+def set_global_str(option: MaaGlobalOptionEnum, value: str) -> None:
+    buf = ctypes.create_string_buffer(value.encode("utf-8"))
+    ok = Library.framework().MaaGlobalSetOption(
+        MaaGlobalOption(option),
+        ctypes.cast(buf, ctypes.c_void_p),
+        len(value.encode("utf-8")),
+    )
+    if not ok:
+        raise RuntimeError(f"Failed to set global string option {option}")
+
+
+def set_global_bool(option: MaaGlobalOptionEnum, value: bool) -> None:
+    c_value = MaaBool(1 if value else 0)
+    ok = Library.framework().MaaGlobalSetOption(
+        MaaGlobalOption(option),
+        ctypes.cast(ctypes.pointer(c_value), ctypes.c_void_p),
+        ctypes.sizeof(MaaBool),
+    )
+    if not ok:
+        raise RuntimeError(f"Failed to set global bool option {option}")
+
+
+def set_global_int(option: MaaGlobalOptionEnum, value: int) -> None:
+    c_value = ctypes.c_int32(value)
+    ok = Library.framework().MaaGlobalSetOption(
+        MaaGlobalOption(option),
+        ctypes.cast(ctypes.pointer(c_value), ctypes.c_void_p),
+        ctypes.sizeof(ctypes.c_int32),
+    )
+    if not ok:
+        raise RuntimeError(f"Failed to set global int option {option}")
+
+
+def configure_logging(run_dir: Path, stdout_level: str, save_draw: bool, save_on_error: bool) -> None:
+    level_map = {
+        "error": LoggingLevelEnum.Error,
+        "warn": LoggingLevelEnum.Warn,
+        "info": LoggingLevelEnum.Info,
+        "debug": LoggingLevelEnum.Debug,
+        "trace": LoggingLevelEnum.Trace,
+    }
+    set_global_option_api()
+    set_global_str(MaaGlobalOptionEnum.LogDir, str(run_dir))
+    set_global_bool(MaaGlobalOptionEnum.SaveDraw, save_draw)
+    set_global_bool(MaaGlobalOptionEnum.SaveOnError, save_on_error)
+    set_global_int(MaaGlobalOptionEnum.StdoutLevel, int(level_map[stdout_level]))
+
+
+def find_target_window(title_regex: str, class_regex: str, list_only: bool) -> Any:
+    windows = Toolkit.find_desktop_windows()
+    if list_only:
+        for window in windows:
+            print(
+                json.dumps(
+                    {
+                        "hwnd": int(window.hwnd),
+                        "class_name": window.class_name,
+                        "window_name": window.window_name,
+                    },
+                    ensure_ascii=False,
+                )
+            )
+        raise SystemExit(0)
+
+    title_re = re.compile(title_regex)
+    class_re = re.compile(class_regex)
+    matches = [
+        window
+        for window in windows
+        if title_re.search(window.window_name) and class_re.search(window.class_name)
+    ]
+    if not matches:
+        raise RuntimeError(
+            f"No window matched title={title_regex!r}, class={class_regex!r}"
+        )
+    return matches[0]
+
+
+def wait_job(job: Any, timeout_seconds: int) -> bool:
+    deadline = time.monotonic() + timeout_seconds
+    while time.monotonic() < deadline:
+        if job.done:
+            return True
+        time.sleep(0.5)
+    return job.done
+
+
+def to_jsonable(value: Any) -> Any:
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    if is_dataclass(value):
+        return {key: to_jsonable(val) for key, val in asdict(value).items()}
+    if isinstance(value, Path):
+        return str(value)
+    if isinstance(value, (list, tuple)):
+        return [to_jsonable(item) for item in value]
+    if isinstance(value, dict):
+        return {str(key): to_jsonable(val) for key, val in value.items()}
+    if hasattr(value, "__dict__"):
+        return {
+            key: to_jsonable(val)
+            for key, val in vars(value).items()
+            if not key.startswith("_")
+        }
+    return repr(value)
+
+
+def dump_summary(
+    run_dir: Path,
+    entry: str,
+    window: Any,
+    task_detail: Any,
+    timed_out: bool,
+) -> None:
+    latest_node = task_detail.nodes[-1] if task_detail and task_detail.nodes else None
+    summary = {
+        "entry": entry,
+        "timed_out": timed_out,
+        "window": {
+            "hwnd": int(window.hwnd),
+            "class_name": window.class_name,
+            "window_name": window.window_name,
+        },
+        "task_detail": to_jsonable(task_detail),
+        "latest_node": to_jsonable(latest_node),
+    }
+    (run_dir / "summary.json").write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+
+def load_interface_agent_config(install_dir: Path) -> dict[str, Any]:
+    interface_path = install_dir / "interface.json"
+    if not interface_path.exists():
+        return {}
+    try:
+        data = json.loads(interface_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return {}
+    agent = data.get("agent")
+    return agent if isinstance(agent, dict) else {}
+
+
+def resolve_project_token(value: str, install_dir: Path) -> str:
+    return value.replace("{PROJECT_DIR}", str(install_dir))
+
+
+def normalize_exec_path(value: str, install_dir: Path) -> str:
+    resolved = Path(resolve_project_token(value, install_dir))
+    if resolved.is_absolute():
+        return str(resolved)
+    return str((install_dir / resolved).resolve())
+
+
+def spawn_agent_process(
+    install_dir: Path,
+    run_dir: Path,
+    identifier: str,
+) -> tuple[subprocess.Popen[str], Path, Path]:
+    agent_config = load_interface_agent_config(install_dir)
+    child_exec = agent_config.get("child_exec")
+    child_args = agent_config.get("child_args")
+    if not child_exec or not isinstance(child_args, list):
+        raise RuntimeError("interface.json is missing agent.child_exec or agent.child_args")
+
+    exec_path = normalize_exec_path(str(child_exec), install_dir)
+    args = [resolve_project_token(str(item), install_dir) for item in child_args]
+    cmd = [exec_path, *args, identifier]
+
+    stdout_path = run_dir / "agent_stdout.log"
+    stderr_path = run_dir / "agent_stderr.log"
+    stdout_handle = stdout_path.open("w", encoding="utf-8", errors="replace")
+    stderr_handle = stderr_path.open("w", encoding="utf-8", errors="replace")
+    env = os.environ.copy()
+    env.setdefault("PYTHONUTF8", "1")
+    env.setdefault("PYTHONIOENCODING", "utf-8")
+    try:
+        process = subprocess.Popen(
+            cmd,
+            cwd=str(install_dir),
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=stdout_handle,
+            stderr=stderr_handle,
+            text=True,
+        )
+    except Exception:
+        stdout_handle.close()
+        stderr_handle.close()
+        raise
+    stdout_handle.close()
+    stderr_handle.close()
+    return process, stdout_path, stderr_path
+
+
+def wait_agent_connected(client: AgentClient, process: subprocess.Popen[str], timeout_seconds: float) -> None:
+    deadline = time.monotonic() + timeout_seconds
+    last_error: Exception | None = None
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise RuntimeError(f"Agent process exited early with code {process.returncode}")
+        try:
+            if client.connect():
+                return
+        except Exception as exc:
+            last_error = exc
+        time.sleep(0.3)
+    if last_error is not None:
+        raise RuntimeError(f"Timed out waiting for agent connection: {last_error}") from last_error
+    raise RuntimeError("Timed out waiting for agent connection")
+
+
+def stop_agent_process(process: subprocess.Popen[str] | None, timeout_seconds: float = 5.0) -> None:
+    if process is None or process.poll() is not None:
+        return
+    process.terminate()
+    try:
+        process.wait(timeout=timeout_seconds)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=timeout_seconds)
+
+
+def main() -> int:
+    args = parse_args()
+    install_dir = args.install_dir.resolve()
+    if not install_dir.exists():
+        raise FileNotFoundError(f"Install dir does not exist: {install_dir}")
+
+    intrusive_choices = [
+        name
+        for name in (args.mouse, args.keyboard)
+        if name in INTRUSIVE_INPUT_METHODS
+    ]
+    if intrusive_choices and not args.allow_intrusive_input:
+        joined = ", ".join(intrusive_choices)
+        raise SystemExit(
+            "Refusing intrusive input methods "
+            f"({joined}) because they may move the cursor or seize the window. "
+            "Use background-safe --mouse post/--keyboard post, or pass "
+            "--allow-intrusive-input if you explicitly want that behavior."
+        )
+
+    Toolkit.init_option(str(install_dir))
+    target_window = find_target_window(args.title_regex, args.class_regex, args.list_windows)
+
+    run_dir = make_run_dir(args.log_root.resolve(), args.entry)
+    configure_logging(run_dir, args.stdout_level, args.save_draw, args.save_on_error)
+
+    if _is_window_minimized(int(target_window.hwnd)):
+        print("window is minimized; restoring it before task run...")
+        _restore_window(int(target_window.hwnd), activate=False)
+
+    controller = Win32Controller(
+        target_window.hwnd,
+        int(SCREENCAP_METHODS[args.screencap]),
+        int(INPUT_METHODS[args.mouse]),
+        int(INPUT_METHODS[args.keyboard]),
+    )
+    controller.set_screenshot_target_short_side(args.short_side)
+    connect_job = controller.post_connection()
+    connect_job.wait()
+    if not connect_job.succeeded:
+        raise RuntimeError("Controller connection failed")
+
+    resource = Resource()
+    base_job = resource.post_bundle(install_dir / "resource")
+    base_job.wait()
+    if not base_job.succeeded:
+        raise RuntimeError("Base resource bundle load failed")
+
+    pc_job = resource.post_bundle(install_dir / "resource" / "PC")
+    pc_job.wait()
+    if not pc_job.succeeded:
+        raise RuntimeError("PC resource bundle load failed")
+
+    tasker = Tasker()
+    if not tasker.bind(resource, controller):
+        raise RuntimeError("Failed to bind tasker to resource/controller")
+
+    agent_client: AgentClient | None = None
+    agent_process: subprocess.Popen[str] | None = None
+    agent_stdout_path: Path | None = None
+    agent_stderr_path: Path | None = None
+    try:
+        agent_client = AgentClient()
+        identifier = agent_client.identifier
+        if not identifier:
+            raise RuntimeError("AgentClient did not return an identifier")
+        agent_process, agent_stdout_path, agent_stderr_path = spawn_agent_process(
+            install_dir=install_dir,
+            run_dir=run_dir,
+            identifier=identifier,
+        )
+        if not agent_client.bind(resource):
+            raise RuntimeError("Failed to bind AgentClient to resource")
+        if not agent_client.register_sink(resource, controller, tasker):
+            raise RuntimeError("Failed to register AgentClient sinks")
+        wait_agent_connected(agent_client, agent_process, DEFAULT_AGENT_CONNECT_TIMEOUT)
+    except Exception:
+        stop_agent_process(agent_process)
+        raise
+
+    try:
+        job = tasker.post_task(args.entry)
+        finished = wait_job(job, args.timeout)
+        timed_out = not finished
+        if timed_out:
+            tasker.post_stop().wait()
+            wait_job(job, 10)
+
+        task_detail = job.get()
+        dump_summary(run_dir, args.entry, target_window, task_detail, timed_out)
+
+        latest_node = task_detail.nodes[-1] if task_detail and task_detail.nodes else None
+        print(
+            json.dumps(
+                {
+                    "run_dir": str(run_dir),
+                    "entry": args.entry,
+                    "timed_out": timed_out,
+                    "job_status": {
+                        "done": job.done,
+                        "succeeded": job.succeeded,
+                        "failed": job.failed,
+                    },
+                    "latest_node": {
+                        "name": getattr(latest_node, "name", None),
+                        "completed": getattr(latest_node, "completed", None),
+                    },
+                    "agent": {
+                        "connected": bool(agent_client and agent_client.connected),
+                        "stdout_log": str(agent_stdout_path) if agent_stdout_path else None,
+                        "stderr_log": str(agent_stderr_path) if agent_stderr_path else None,
+                    },
+                },
+                ensure_ascii=False,
+            )
+        )
+        return 0 if job.succeeded and not timed_out else 1
+    finally:
+        if agent_client is not None:
+            try:
+                if agent_client.connected:
+                    agent_client.disconnect()
+            except Exception:
+                pass
+        stop_agent_process(agent_process)
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except Exception as exc:
+        print(f"pc_run_task failed: {exc}", file=sys.stderr)
+        raise

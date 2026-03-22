@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageGrab
+from maa.controller import Win32Controller
+from maa.define import MaaWin32InputMethodEnum, MaaWin32ScreencapMethodEnum
 
 
 def _enable_dpi_awareness() -> str:
@@ -126,6 +128,14 @@ PRESETS: dict[str, CropPreset] = {
         roi=(782, 397, 394, 179),
         note="登录页 TOUCH TO START 识别区域。",
     ),
+}
+
+
+MAA_SCREENCAP_METHODS = {
+    "framepool": MaaWin32ScreencapMethodEnum.FramePool,
+    "gdi": MaaWin32ScreencapMethodEnum.GDI,
+    "printwindow": MaaWin32ScreencapMethodEnum.PrintWindow,
+    "screendc": MaaWin32ScreencapMethodEnum.ScreenDC,
 }
 
 
@@ -305,7 +315,7 @@ def _is_window_maximized(hwnd: int) -> bool:
     return bool(IsZoomed(hwnd))
 
 
-def _restore_window(hwnd: int) -> None:
+def _restore_window(hwnd: int, activate: bool = True) -> None:
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     ShowWindow = user32.ShowWindow
     ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
@@ -313,7 +323,10 @@ def _restore_window(hwnd: int) -> None:
 
     SW_RESTORE = 9
     ShowWindow(hwnd, SW_RESTORE)
-    _activate_window(hwnd, delay=0.8)
+    if activate:
+        _activate_window(hwnd, delay=0.8)
+    else:
+        time.sleep(0.8)
 
 
 def _activate_window(hwnd: int, delay: float = 0.3) -> None:
@@ -389,7 +402,12 @@ def _activate_window(hwnd: int, delay: float = 0.3) -> None:
     time.sleep(delay)
 
 
-def _resize_window_client(hwnd: int, client_width: int, client_height: int) -> tuple[int, int]:
+def _resize_window_client(
+    hwnd: int,
+    client_width: int,
+    client_height: int,
+    activate_on_restore: bool = True,
+) -> tuple[int, int]:
     user32 = ctypes.WinDLL("user32", use_last_error=True)
 
     GetWindowLongW = user32.GetWindowLongW
@@ -418,7 +436,7 @@ def _resize_window_client(hwnd: int, client_width: int, client_height: int) -> t
     SetWindowPos.restype = wintypes.BOOL
 
     if _is_window_minimized(hwnd) or _is_window_maximized(hwnd):
-        _restore_window(hwnd)
+        _restore_window(hwnd, activate=activate_on_restore)
 
     left, top, right, bottom = _get_window_rect(hwnd)
     style = GetWindowLongW(hwnd, -16)  # GWL_STYLE
@@ -448,6 +466,39 @@ def _resize_window_client(hwnd: int, client_width: int, client_height: int) -> t
         outer_height += delta_height
 
     return _get_client_size(hwnd)
+
+
+def _capture_with_desktop(hwnd: int) -> Image.Image:
+    _activate_window(hwnd)
+    bbox = _get_client_bbox(hwnd)
+    img = ImageGrab.grab(bbox=bbox)
+    if img.width <= 0 or img.height <= 0:
+        raise RuntimeError(
+            f"Capture failed: client area is empty. bbox={bbox}. "
+            "Please ensure the game window is visible and not minimized."
+        )
+    return img
+
+
+def _capture_with_maa(hwnd: int, short_side: int, screencap_method: str) -> Image.Image:
+    controller = Win32Controller(
+        hwnd,
+        int(MAA_SCREENCAP_METHODS[screencap_method]),
+        int(MaaWin32InputMethodEnum.PostMessage),
+        int(MaaWin32InputMethodEnum.PostMessage),
+    )
+    controller.set_screenshot_target_short_side(short_side)
+    connect_job = controller.post_connection()
+    connect_job.wait()
+    if not connect_job.succeeded:
+        raise RuntimeError("MAA controller connection failed")
+
+    shot_job = controller.post_screencap()
+    shot_job.wait()
+    if not shot_job.succeeded:
+        raise RuntimeError("MAA background screencap failed")
+
+    return Image.fromarray(shot_job.get())
 
 
 def _scale_to_short_side(img: Image.Image, short_side: int) -> Image.Image:
@@ -559,6 +610,18 @@ def main() -> None:
     ap.add_argument("--list-windows", action="store_true")
     ap.add_argument("--out-dir", default=str(Path("docs/pc/screenshots")))
     ap.add_argument("--scale-short-side", type=int, default=720)
+    ap.add_argument(
+        "--backend",
+        choices=["auto", "maa", "desktop"],
+        default="auto",
+        help="Capture backend: auto prefers Maa Win32 background screencap; desktop / desktop fallback require --allow-foreground.",
+    )
+    ap.add_argument(
+        "--maa-screencap",
+        choices=sorted(MAA_SCREENCAP_METHODS),
+        default="framepool",
+        help="Win32 screencap backend used when --backend is auto/maa.",
+    )
     ap.add_argument("--force-720p", action="store_true", help="Resize the game window client area to 1280x720 before capture.")
     ap.add_argument("--force-client-size", nargs=2, type=int, metavar=("WIDTH", "HEIGHT"))
     ap.add_argument("--tag", default="")
@@ -567,6 +630,11 @@ def main() -> None:
     ap.add_argument("--preset", action="append", choices=["all", *PRESETS.keys()])
     ap.add_argument("--template-dir", default=str(Path("assets/resource/image")))
     ap.add_argument("--compare-templates", action="store_true")
+    ap.add_argument(
+        "--allow-foreground",
+        action="store_true",
+        help="Allow foreground activation / desktop fallback. By default, only background MAA capture is permitted.",
+    )
     args = ap.parse_args()
 
     if args.list_windows:
@@ -585,19 +653,33 @@ def main() -> None:
         pid=args.pid,
     )
 
-    if _is_window_minimized(window.hwnd):
-        print("window is minimized; restoring it before capture...")
-        _restore_window(window.hwnd)
-
     requested_client_size: tuple[int, int] | None = None
     if args.force_client_size:
         requested_client_size = (args.force_client_size[0], args.force_client_size[1])
     elif args.force_720p:
         requested_client_size = (1280, 720)
 
+    effective_backend = args.backend
+    if effective_backend == "auto":
+        effective_backend = "maa"
+    if effective_backend == "desktop" and not args.allow_foreground:
+        raise SystemExit(
+            "Desktop capture activates the game window. "
+            "Use the default background MAA backend, or pass --allow-foreground if you explicitly want desktop capture."
+        )
+
+    if _is_window_minimized(window.hwnd):
+        print("window is minimized; restoring it before capture...")
+        _restore_window(window.hwnd, activate=effective_backend == "desktop")
+
     if requested_client_size is not None:
         before_size = _get_client_size(window.hwnd)
-        after_size = _resize_window_client(window.hwnd, requested_client_size[0], requested_client_size[1])
+        after_size = _resize_window_client(
+            window.hwnd,
+            requested_client_size[0],
+            requested_client_size[1],
+            activate_on_restore=effective_backend == "desktop",
+        )
         print(
             "client resize: "
             f"before={before_size[0]}x{before_size[1]} "
@@ -605,15 +687,23 @@ def main() -> None:
             f"after={after_size[0]}x{after_size[1]}"
         )
 
-    _activate_window(window.hwnd)
-
-    bbox = _get_client_bbox(window.hwnd)
-    img = ImageGrab.grab(bbox=bbox)
-    if img.width <= 0 or img.height <= 0:
-        raise SystemExit(
-            f"Capture failed: client area is empty. bbox={bbox}. "
-            "Please ensure the game window is visible and not minimized."
-        )
+    capture_backend = effective_backend
+    try:
+        if effective_backend == "maa":
+            img = _capture_with_maa(window.hwnd, args.scale_short_side, args.maa_screencap)
+        else:
+            img = _capture_with_desktop(window.hwnd)
+    except Exception as exc:
+        if args.backend != "auto":
+            raise
+        if not args.allow_foreground:
+            raise RuntimeError(
+                "MAA background capture unavailable and desktop fallback is disabled "
+                "to avoid foreground activation."
+            ) from exc
+        print(f"maa backend unavailable, fallback to desktop capture: {exc}")
+        capture_backend = "desktop"
+        img = _capture_with_desktop(window.hwnd)
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -623,7 +713,7 @@ def main() -> None:
     raw_path = out_dir / f"{prefix}_raw.png"
     img.save(raw_path)
 
-    scaled = _scale_to_short_side(img, args.scale_short_side)
+    scaled = img if capture_backend == "maa" else _scale_to_short_side(img, args.scale_short_side)
     scaled_path = out_dir / f"{prefix}_scaled_{args.scale_short_side}.png"
     scaled.save(scaled_path)
 
@@ -645,8 +735,10 @@ def main() -> None:
             "process_path": window.process_path,
         },
         "capture": {
+            "backend": capture_backend,
+            "maa_screencap": args.maa_screencap if capture_backend == "maa" else "",
             "dpi_awareness": dpi_mode,
-            "bbox": list(bbox),
+            "bbox": list(_get_client_bbox(window.hwnd)),
             "raw_size": list(img.size),
             "scaled_size": list(scaled.size),
             "scale_short_side": args.scale_short_side,

@@ -3,6 +3,8 @@ import time
 import ctypes
 from ctypes import wintypes
 
+from maa.controller import Win32Controller
+from maa.define import MaaWin32InputMethodEnum, MaaWin32ScreencapMethodEnum
 from pc_capture import (
     PRESETS,
     _activate_window,
@@ -13,6 +15,16 @@ from pc_capture import (
     _resize_window_client,
     _restore_window,
 )
+
+
+MAA_CLICK_METHODS = {
+    "post": MaaWin32InputMethodEnum.PostMessage,
+    "send": MaaWin32InputMethodEnum.SendMessage,
+    "post_cursor": MaaWin32InputMethodEnum.PostMessageWithCursorPos,
+    "send_cursor": MaaWin32InputMethodEnum.SendMessageWithCursorPos,
+}
+
+INTRUSIVE_CLICK_MODES = {"post_cursor", "send_cursor", "real"}
 
 
 def _message_click(hwnd: int, x: int, y: int, use_send: bool) -> None:
@@ -117,6 +129,29 @@ def _scaled_to_client(x: int, y: int, client_width: int, client_height: int) -> 
     return client_x, client_y
 
 
+def _maa_click(hwnd: int, x: int, y: int, mode: str, repeat: int, interval: float) -> None:
+    controller = Win32Controller(
+        hwnd,
+        int(MaaWin32ScreencapMethodEnum.FramePool),
+        int(MAA_CLICK_METHODS[mode]),
+        int(MaaWin32InputMethodEnum.PostMessage),
+    )
+    controller.set_screenshot_target_short_side(720)
+    connect_job = controller.post_connection()
+    connect_job.wait()
+    if not connect_job.succeeded:
+        raise RuntimeError("MAA controller connection failed")
+
+    for i in range(repeat):
+        click_job = controller.post_click(x, y)
+        click_job.wait()
+        if not click_job.succeeded:
+            raise RuntimeError(f"MAA click failed at {i + 1}/{repeat}")
+        print(f"clicked {i + 1}/{repeat}")
+        if i + 1 < repeat:
+            time.sleep(interval)
+
+
 def main() -> None:
     dpi_mode = _enable_dpi_awareness()
 
@@ -134,10 +169,21 @@ def main() -> None:
     ap.add_argument("--interval", type=float, default=0.2, help="Seconds between repeated clicks.")
     ap.add_argument("--wait-after", type=float, default=0.0, help="Seconds to wait after the last click.")
     ap.add_argument(
+        "--backend",
+        choices=["auto", "maa", "legacy"],
+        default="auto",
+        help="Click backend: auto prefers Maa Win32 background input; legacy uses the original foreground debug implementation.",
+    )
+    ap.add_argument(
         "--mode",
         choices=["post", "send", "post_cursor", "send_cursor", "real"],
         default="post",
         help="Click implementation.",
+    )
+    ap.add_argument(
+        "--allow-intrusive-input",
+        action="store_true",
+        help="Allow cursor-moving / foreground click implementations.",
     )
     args = ap.parse_args()
 
@@ -151,27 +197,42 @@ def main() -> None:
         pid=args.pid,
     )
 
-    if _is_window_minimized(window.hwnd):
-        print("window is minimized; restoring it before click...")
-        _restore_window(window.hwnd)
-
     requested_client_size: tuple[int, int] | None = None
     if args.force_client_size:
         requested_client_size = (args.force_client_size[0], args.force_client_size[1])
     elif args.force_720p:
         requested_client_size = (1280, 720)
 
+    backend = args.backend
+    if backend == "auto":
+        backend = "legacy" if args.mode == "real" else "maa"
+
+    if args.mode == "real" and backend == "maa":
+        raise SystemExit("mode=real is only supported with --backend legacy")
+    if (backend == "legacy" or args.mode in INTRUSIVE_CLICK_MODES) and not args.allow_intrusive_input:
+        raise SystemExit(
+            "Refusing intrusive click mode because it may activate the window or move the cursor. "
+            "Use the default background-safe maa/post mode, or pass --allow-intrusive-input if you explicitly want that behavior."
+        )
+
+    if _is_window_minimized(window.hwnd):
+        print("window is minimized; restoring it before click...")
+        _restore_window(window.hwnd, activate=backend == "legacy")
+
     if requested_client_size is not None:
         before_size = _get_client_size(window.hwnd)
-        after_size = _resize_window_client(window.hwnd, requested_client_size[0], requested_client_size[1])
+        after_size = _resize_window_client(
+            window.hwnd,
+            requested_client_size[0],
+            requested_client_size[1],
+            activate_on_restore=backend == "legacy",
+        )
         print(
             "client resize: "
             f"before={before_size[0]}x{before_size[1]} "
             f"requested={requested_client_size[0]}x{requested_client_size[1]} "
             f"after={after_size[0]}x{after_size[1]}"
         )
-
-    _activate_window(window.hwnd)
 
     client_width, client_height = _get_client_size(window.hwnd)
     if args.preset:
@@ -187,25 +248,29 @@ def main() -> None:
     client_x, client_y = _scaled_to_client(scaled_x, scaled_y, client_width, client_height)
     print(
         f"window hwnd={window.hwnd} pid={window.pid} title={window.title!r} "
-        f"client={client_width}x{client_height} dpi_awareness={dpi_mode}"
+        f"client={client_width}x{client_height} dpi_awareness={dpi_mode} backend={backend}"
     )
     print(
         f"click source={source} scaled=({scaled_x},{scaled_y}) "
         f"client=({client_x},{client_y}) repeat={args.repeat} mode={args.mode}"
     )
 
-    for i in range(args.repeat):
-        if args.mode == "real":
-            _real_click(window.hwnd, client_x, client_y)
-        elif args.mode == "send_cursor":
-            _cursor_message_click(window.hwnd, client_x, client_y, use_send=True)
-        elif args.mode == "post_cursor":
-            _cursor_message_click(window.hwnd, client_x, client_y, use_send=False)
-        else:
-            _message_click(window.hwnd, client_x, client_y, use_send=args.mode == "send")
-        print(f"clicked {i + 1}/{args.repeat}")
-        if i + 1 < args.repeat:
-            time.sleep(args.interval)
+    if backend == "maa":
+        _maa_click(window.hwnd, scaled_x, scaled_y, args.mode, args.repeat, args.interval)
+    else:
+        _activate_window(window.hwnd)
+        for i in range(args.repeat):
+            if args.mode == "real":
+                _real_click(window.hwnd, client_x, client_y)
+            elif args.mode == "send_cursor":
+                _cursor_message_click(window.hwnd, client_x, client_y, use_send=True)
+            elif args.mode == "post_cursor":
+                _cursor_message_click(window.hwnd, client_x, client_y, use_send=False)
+            else:
+                _message_click(window.hwnd, client_x, client_y, use_send=args.mode == "send")
+            print(f"clicked {i + 1}/{args.repeat}")
+            if i + 1 < args.repeat:
+                time.sleep(args.interval)
 
     if args.wait_after > 0:
         print(f"waiting {args.wait_after:.1f}s after click...")
