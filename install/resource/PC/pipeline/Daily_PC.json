@@ -1,0 +1,276 @@
+{
+  "Daily_Union_Hub": {
+    "next": [
+      "Daily_Union_ActivityOverlayGuard",
+      "Daily_Union_Hub_Post",
+      "[JumpBack]Global_ToHomePage"
+    ],
+    "max_hit": 1,
+    "doc": "PC override: guard against the 活动 overlay before treating the current page as home."
+  },
+  "Daily_Union_ActivityOverlayGuard": {
+    "recognition": "OCR",
+    "roi": [
+      110,
+      0,
+      160,
+      70
+    ],
+    "expected": [
+      ".*活动"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        82,
+        33
+      ],
+      "detect_roi": [
+        180,
+        150,
+        900,
+        420
+      ],
+      "settle_delay": 1800,
+      "retry_times": 0,
+      "threshold": 18.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor"
+      ]
+    },
+    "next": [
+      "Daily_Union_ActivityOverlayGuard",
+      "Daily_Union_Hub_Post",
+      "[JumpBack]Global_ToHomePage"
+    ],
+    "doc": "PC override: if Daily starts while the 活动 overlay/page is still open, close the overlay in-place, then continue the union home-entry chain. Re-check the same guard first so failed clicks retry before falling through."
+  },
+  "Daily_Union_Hub_Post": {
+    "recognition": "OCR",
+    "roi": [
+      98,
+      656,
+      66,
+      32
+    ],
+    "expected": [
+      ".*抽.*乐"
+    ],
+    "next": [
+      "Daily_EnterUnion_img",
+      "Daily_EnterUnion"
+    ],
+    "timeout": 5000,
+    "doc": "PC override: accept shorter PC OCR results such as 抽乐/自抽乐 for the left-bottom home label."
+  },
+  "Daily_Busin_Hub": {
+    "next": [
+      "Daily_Busin_ActivityOverlayGuard",
+      "Daily_Busin_Hub_Post",
+      "[JumpBack]Global_ToHomePage"
+    ],
+    "max_hit": 1,
+    "doc": "PC override: guard against the 活动 overlay before running business-claim home logic."
+  },
+  "Daily_Busin_ActivityOverlayGuard": {
+    "recognition": "OCR",
+    "roi": [
+      110,
+      0,
+      160,
+      70
+    ],
+    "expected": [
+      ".*活动"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        82,
+        33
+      ],
+      "detect_roi": [
+        180,
+        150,
+        900,
+        420
+      ],
+      "settle_delay": 1800,
+      "retry_times": 0,
+      "threshold": 18.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor"
+      ]
+    },
+    "next": [
+      "Daily_Busin_ActivityOverlayGuard",
+      "Daily_Busin_Hub_Post",
+      "[JumpBack]Global_ToHomePage"
+    ],
+    "doc": "PC override: if the 活动 overlay/page is still open, close the overlay in-place, then continue the business-claim home-entry chain. Re-check the same guard first so failed clicks retry before falling through."
+  },
+  "Daily_Busin_Hub_Post": {
+    "recognition": "OCR",
+    "roi": [
+      98,
+      656,
+      66,
+      32
+    ],
+    "expected": [
+      ".*抽.*乐"
+    ],
+    "next": [
+      "Daily_Busin_Claim"
+    ],
+    "focus": "GOM.餐厅日结组件",
+    "doc": "PC override: accept shorter PC OCR results such as 抽乐/自抽乐 for the left-bottom home label."
+  },
+  "Daily_EnterUnion": {
+    "roi": [
+      200,
+      70,
+      105,
+      81
+    ],
+    "doc": "PC override: union button is shifted left/up on the home page; ROI aligned to the confirmed PC icon + text + red dot."
+  },
+  "Daily_EnterUnion_img": {
+    "roi": [
+      200,
+      70,
+      105,
+      81
+    ],
+    "doc": "PC override: union button is shifted left/up on the home page; ROI aligned to the confirmed PC icon + text + red dot."
+  },
+  "Daily_Busin_Claim": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          36,
+          190,
+          96,
+          28
+        ],
+        "target_offset": [
+          0,
+          -5,
+          1,
+          1
+        ],
+        "expected": [
+          "经营管理"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          32,
+          136,
+          108,
+          86
+        ],
+        "template": [
+          "MainBotmBusinGE.png",
+          "MainBotmBusin_F_GE.png"
+        ]
+      }
+    ],
+    "action": "Click",
+    "post_delay": 500,
+    "post_wait_freezes": 1000,
+    "next": [
+      "Daily_Busin_SubMenu",
+      "Daily_Busin_Claim"
+    ],
+    "focus": "GOM.餐馆结算(COR)-主界面",
+    "doc": "PC override: business label/icon shifts into the top-left homepage icon cluster; keep Android Or-branch logic and only retune OCR/template ROIs.",
+    "max_hit": 10
+  },
+  "Daily_Busin_DecorCoin_PickUp": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "TemplateMatch",
+        "template": "UI_BusinCoin.png",
+        "roi": [
+          353,
+          98,
+          911,
+          449
+        ],
+        "green_mask": true,
+        "threshold": 0.45
+      },
+      {
+        "recognition": "TemplateMatch",
+        "template": "UI_BusinCoin.png",
+        "roi": [
+          273,
+          509,
+          683,
+          200
+        ],
+        "green_mask": true,
+        "threshold": 0.45
+      },
+      {
+        "recognition": "TemplateMatch",
+        "template": "UI_BusinCoin.png",
+        "roi": [
+          88,
+          360,
+          266,
+          230
+        ],
+        "green_mask": true,
+        "threshold": 0.45
+      }
+    ],
+    "action": "Click",
+    "focus": "拾取装饰币",
+    "post_delay": 1500,
+    "next": [
+      "Daily_Busin_DecorCoin_IsFull_Binary",
+      "Daily_Busin_DecorCoin_PickUp"
+    ],
+    "timeout": 6000,
+    "on_error": [
+      "Daily_Busin_DecorCoin_Move_1",
+      "Daily_Busin_DecorCoin_Move_2"
+    ],
+    "doc": "PC override: the in-restaurant decor-coin icon is dimmer/softer than Android; keep the same search areas, relax template thresholds to ~0.45, and fail fast so the daily chain can continue via the existing move/back fallback."
+  },
+  "Daily_Busin_DecorCoin_Hub": {
+    "enabled": true,
+    "focus": "装饰币拾取模块",
+    "next": [
+      "Daily_Busin_DecorCoin_IsFull_Binary",
+      "Daily_Busin_DecorCoin_PickUp"
+    ],
+    "timeout": 15000,
+    "on_error": [
+      "Daily_Busin_Quick_BackPVEPage_Str",
+      "Global_BackToPve2#"
+    ],
+    "max_hit": 1,
+    "doc": "PC override: keep decor-coin pickup as best effort, but shorten the overall wait so Daily can fall back to leaving the restaurant instead of stalling for 90s."
+  }
+}

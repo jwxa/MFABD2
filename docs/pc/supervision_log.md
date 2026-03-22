@@ -400,3 +400,38 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
 - 监督判断：
   - “不要抢前台 / 不要真实鼠标瞬移”仍然是最高优先级体验目标，但现阶段需要从“默认安全、按需兜底”来推进，而不是假设底层已经支持 `WithWindowPos`
   - P1/P3 当前已经不是缺少方向，而是进入“把顽固页与普通页拆开收敛”的阶段
+
+### 2026-03-22 / 安全闸落地与活动遮罩边界复测
+
+- 本轮先把“默认不抢鼠标”从脚本工具层推进到了正式任务链：
+  - `agent/action/smart_scroller.py`
+  - `install/agent/action/smart_scroller.py`
+  - 默认跳过 `controller_post_cursor` / `controller_send_cursor` / `cursor_*`
+  - 只有显式设置 `MFABD2_PC_ALLOW_INTRUSIVE_INPUT=1` 或节点参数 `allow_intrusive=true` 才会放开
+- 同步把活动遮罩/返回类节点热区统一修正到 `[82,33]`，并补齐后台策略序列：
+  - `assets/resource/PC/pipeline/Global_PC.json`
+  - `assets/resource/PC/pipeline/Daily_PC.json`
+  - `install/resource/PC/pipeline/Global_PC.json`
+  - `install/resource/PC/pipeline/Daily_PC.json`
+- 同步把 `Activities_HomePageHub` 补成完整安全策略链，并将 `Activities_ResetTop/Activities_Slip` 的 `controller_mode` 改为 `postthread`
+- 实机复测收敛：
+  1. `Activities_Start` 安全模式仍可推进到 `Activities_Index -> Activities_GetAll`
+     - 证据：`debug_pyapi/activities_start_20260322-210924`
+     - 结束截图：`docs/pc/screenshots/after_activities_start_safe_run2_20260322-211031_scaled_720.png`
+  2. `Global_ToHomePage_ActivityOverlay` 在安全模式下无法关闭活动遮罩
+     - 证据：`debug_pyapi/global_tohomepage_20260322-211104`
+     - 日志显示：
+       - `message_post` / `message_send` / `controller_postthread` / `controller_post` / `controller_send` 全部“no visual change”
+       - `controller_post_cursor` 已被安全闸明确跳过
+  3. 即使显式放开 intrusive，再跑一次活动遮罩关闭也仍失败
+     - 证据：`debug_pyapi/global_tohomepage_20260322-211220`
+     - 结论：当前剩余问题已不是“旧点位偏移”，而是该遮罩页对现有 Win32 注入链整体不响应
+  4. `Daily_HomePage` 安全模式复测仍未恢复到稳定主页入口
+     - 证据：`debug_pyapi/daily_homepage_20260322-211304`
+     - 结束截图：`docs/pc/screenshots/after_daily_homepage_safe_20260322-211504_scaled_720.png`
+- 监督判断：
+  - “默认不抢鼠标”的生产目标已经落实到正式任务链，不再只是 `pc_click.py` / `pc_run_task.py` 的外层保护
+  - 现阶段最真实的两项阻塞已经非常清楚：
+    - 活动遮罩退出没有可靠纯后台方案
+    - 活动列表滚动没有可靠纯后台方案
+  - 这两项阻塞会直接限制 `Activities` / `Daily` 继续闭环；后续如果要恢复自动化完备性，需要在“继续坚持零打扰”与“为顽固页增加显式兜底输入”之间做工程取舍

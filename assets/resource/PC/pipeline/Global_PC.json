@@ -26,8 +26,8 @@
     "custom_action": "SmartClick",
     "custom_action_param": {
       "target": [
-        104,
-        40
+        82,
+        33
       ],
       "detect_roi": [
         960,
@@ -41,8 +41,10 @@
       "short_side": 720,
       "strategies": [
         "message_post",
+        "message_send",
         "controller_postthread",
         "controller_post",
+        "controller_send",
         "controller_post_cursor"
       ]
     },
@@ -63,12 +65,43 @@
       70
     ],
     "expected": [
-      "娲诲姩"
+      ".*活动"
     ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        82,
+        33
+      ],
+      "detect_roi": [
+        180,
+        150,
+        900,
+        420
+      ],
+      "settle_delay": 1800,
+      "retry_times": 0,
+      "threshold": 18.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor"
+      ]
+    },
     "next": [
+      "Global_ToHomePage_ActivityOverlay",
+      "Global_ToHomePage_GlupyPreview_PC",
+      "Global_ToHomePage_Enter",
+      "Global_ToHomePage_GlupyInnerHome_PC",
+      "Global_ToHomePage_HomeButton",
       "Global_ToHomePage_Reset"
     ],
-    "doc": "PC override: when the semi-transparent activity overlay is still open, do not treat the page as home; go straight to the back-button reset step."
+    "doc": "PC override: when the semi-transparent activity overlay is still open, close the overlay first and only then accept the Glupy preview or a normal home state. Use a large center-panel diff ROI so button hover/press flashes do not masquerade as a successful page close."
   },
   "Global_ToHomePage_GlupyPreview_PC": {
     "recognition": "TemplateMatch",
@@ -133,8 +166,10 @@
       "require_verify": true,
       "strategies": [
         "message_post",
+        "message_send",
         "controller_postthread",
         "controller_post",
+        "controller_send",
         "controller_post_cursor"
       ],
       "assume_success_after_cursor": true
@@ -181,8 +216,10 @@
       "short_side": 720,
       "strategies": [
         "message_post",
+        "message_send",
         "controller_postthread",
         "controller_post",
+        "controller_send",
         "controller_post_cursor"
       ],
       "assume_success_after_cursor": true
@@ -229,8 +266,10 @@
       "short_side": 720,
       "strategies": [
         "message_post",
+        "message_send",
         "controller_postthread",
         "controller_post",
+        "controller_send",
         "controller_post_cursor"
       ],
       "assume_success_after_cursor": true
@@ -245,8 +284,8 @@
     "custom_action": "SmartClick",
     "custom_action_param": {
       "target": [
-        104,
-        40
+        82,
+        33
       ],
       "detect_roi": [
         0,
@@ -260,8 +299,10 @@
       "short_side": 720,
       "strategies": [
         "message_post",
+        "message_send",
         "controller_postthread",
         "controller_post",
+        "controller_send",
         "controller_post_cursor"
       ],
       "assume_success_after_cursor": true
