@@ -161,11 +161,14 @@ def apply_install_pipeline_compat(pipeline_dir: Path) -> list[str]:
 def install_resource():
     configure_ocr_model()
 
+    target_resource_dir = install_path / "resource"
+    if target_resource_dir.exists():
+        shutil.rmtree(target_resource_dir)
+
     # 复制整个 resource 目录
     shutil.copytree(
         working_dir / "assets" / "resource",
-        install_path / "resource",
-        dirs_exist_ok=True,
+        target_resource_dir,
     )
     
     # ================= [MFAA布局文件预配置写入开始] =================
@@ -174,12 +177,12 @@ def install_resource():
     layout_src = working_dir / "assets" / "mfa_layout.json"
     if layout_src.exists():
         print(f"📦 检测到自定义布局，正在注入: {layout_src}")
-    shutil.copy2(layout_src, install_path / "resource" / "mfa_layout.json")
+    shutil.copy2(layout_src, target_resource_dir / "mfa_layout.json")
     # ================= [预配置写入结束] =================
 
-    pipeline_compat_changes = apply_install_pipeline_compat(install_path / "resource" / "pipeline")
+    pipeline_compat_changes = apply_install_pipeline_compat(target_resource_dir / "pipeline")
     pipeline_compat_changes.extend(
-        apply_install_pipeline_compat(install_path / "resource" / "PC" / "pipeline")
+        apply_install_pipeline_compat(target_resource_dir / "PC" / "pipeline")
     )
     for change in pipeline_compat_changes:
         print(f"Pipeline兼容修正: {change}")
@@ -188,17 +191,17 @@ def install_resource():
     all_success = True
     
     # 1. 处理公告文件夹的 Markdown 文件
-    announcement_dir = install_path / "resource" / "Announcement"
+    announcement_dir = target_resource_dir / "Announcement"
     if not process_markdown_files(announcement_dir):
         all_success = False
     
     # 2. 处理 pipeline 文件夹的 JSON 文件
-    pipeline_dir = install_path / "resource" / "pipeline"
+    pipeline_dir = target_resource_dir / "pipeline"
     if not process_json_files(pipeline_dir):
         all_success = False
     
     # 3. 处理 Changelog.md 文件
-    changelog_path = install_path / "resource" / "Changelog.md"
+    changelog_path = target_resource_dir / "Changelog.md"
     if changelog_path.exists():
         print(f"处理更新日志文件: {changelog_path}")
         if not convert_line_endings(changelog_path):
@@ -250,6 +253,13 @@ def install_chores():
     shutil.copy2(working_dir / "LICENSE", install_path)
     shutil.copy2(working_dir / "LICENSE-APACHE", install_path)
     shutil.copy2(working_dir / "LICENSE-MIT", install_path)
+
+    runtimes_src = working_dir / "runtimes"
+    runtimes_dst = install_path / "runtimes"
+    if runtimes_src.exists():
+        if runtimes_dst.exists():
+            shutil.rmtree(runtimes_dst)
+        shutil.copytree(runtimes_src, runtimes_dst)
     
     # 2. Mac 专属脚本处理
     if "mac" in target_os or "osx" in target_os:
@@ -325,9 +335,13 @@ def install_agent(target_os):
 
         # ==================== [核心路径配置] ====================
         
-        # 1. Windows: 嵌入式 Python
+        # 1. Windows: 优先使用内置 Python，开发目录缺失时回落系统 Python
         if any(target_os.startswith(p) for p in ["win", "windows"]):
-            interface["agent"]["child_exec"] = r"{PROJECT_DIR}/python/python.exe"
+            embedded_python = install_path / "python" / "python.exe"
+            if embedded_python.exists():
+                interface["agent"]["child_exec"] = r"{PROJECT_DIR}/python/python.exe"
+            else:
+                interface["agent"]["child_exec"] = shutil.which("python") or sys.executable
             interface["agent"]["child_args"] = ["-u", "-X", "utf8=1", r"{PROJECT_DIR}/agent/main.py"]
         
         # 2. macOS: 智能判断 (有嵌入用嵌入，没嵌入用系统)

@@ -1,13 +1,63 @@
 {
   "Global_ToHomePage": {
     "next": [
+      "Global_ToHomePage_CardCollection_PC",
+      "Global_ToHomePage_ActivityOverlay",
       "Global_ToHomePage_GlupyPreview_PC",
       "Global_ToHomePage_Enter",
       "Global_ToHomePage_GlupyInnerHome_PC",
       "Global_ToHomePage_HomeButton",
       "Global_ToHomePage_Reset"
     ],
-    "doc": "PC override: treat the confirmed Glupy Diner preview page as a usable homepage variant, and add a dedicated inner-page Home recovery step before falling back to the shared Android-style home/back reset chain."
+    "doc": "PC override: close the known card-collection or activity overlay pages first, then treat the confirmed Glupy Diner preview page as a usable homepage variant, and add a dedicated inner-page Home recovery step before falling back to the shared Android-style home/back reset chain."
+  },
+  "Global_ToHomePage_CardCollection_PC": {
+    "recognition": "OCR",
+    "roi": [
+      110,
+      0,
+      240,
+      70
+    ],
+    "expected": [
+      ".*珍藏集"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        82,
+        33
+      ],
+      "detect_roi": [
+        180,
+        90,
+        920,
+        500
+      ],
+      "settle_delay": 1800,
+      "retry_times": 0,
+      "threshold": 18.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor"
+      ]
+    },
+    "next": [
+      "Global_ToHomePage_CardCollection_PC",
+      "Global_ToHomePage_ActivityOverlay",
+      "Global_ToHomePage_GlupyPreview_PC",
+      "Global_ToHomePage_Enter",
+      "Global_ToHomePage_GlupyInnerHome_PC",
+      "Global_ToHomePage_HomeButton",
+      "Global_ToHomePage_Reset"
+    ],
+    "doc": "PC override: the game-card collection page uses a dedicated top-left title instead of the normal home/button landmarks. Recognize the stable 珍藏集 title and use the generic back click to unwind this page before running the usual home reset chain."
   },
   "Global_ToHomePage_BgmOverlayGuard_PC": {
     "recognition": "TemplateMatch",

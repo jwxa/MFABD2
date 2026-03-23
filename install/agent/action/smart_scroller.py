@@ -78,6 +78,8 @@ _CLICK_INPUT_METHODS = {
 class _VisualDiffMixin:
     _HELPER_TIMEOUT_SECONDS = 15
     _ALLOW_INTRUSIVE_ENV = "MFABD2_PC_ALLOW_INTRUSIVE_INPUT"
+    _PREFER_INTRUSIVE_ENV = "MFABD2_PC_PREFER_INTRUSIVE_INPUT"
+    _LENIENT_VERIFY_ENV = "MFABD2_PC_LENIENT_VERIFY"
 
     def _load_params(self, argv: CustomAction.RunArg, action_name: str) -> dict:
         if not argv.custom_action_param:
@@ -116,11 +118,84 @@ class _VisualDiffMixin:
             return self._coerce_bool(params.get("allow_intrusive"), default=False)
         return self._coerce_bool(os.getenv(self._ALLOW_INTRUSIVE_ENV), default=False)
 
+    def _resolve_prefer_intrusive(self, params: dict | None = None) -> bool:
+        if isinstance(params, dict) and "prefer_intrusive" in params:
+            return self._coerce_bool(params.get("prefer_intrusive"), default=False)
+        return self._coerce_bool(os.getenv(self._PREFER_INTRUSIVE_ENV), default=False)
+
+    def _resolve_lenient_verify(self, params: dict | None = None) -> bool:
+        if isinstance(params, dict) and "lenient_verify" in params:
+            return self._coerce_bool(params.get("lenient_verify"), default=False)
+        return self._coerce_bool(os.getenv(self._LENIENT_VERIFY_ENV), default=False)
+
     def _is_intrusive_click_strategy(self, strategy: str) -> bool:
         return "cursor" in strategy or strategy in {"real", "seize"}
 
     def _is_intrusive_controller_mode(self, mode: str) -> bool:
         return "cursor" in mode or mode == "seize"
+
+    def _resolve_click_strategies(
+        self,
+        params: dict,
+        allow_intrusive: bool,
+        prefer_intrusive: bool,
+    ) -> list[str]:
+        strategies = params.get(
+            "strategies",
+            [
+                "message_post",
+                "controller_postthread",
+                "controller_post",
+                "controller_post_cursor",
+            ],
+        )
+        if not isinstance(strategies, (list, tuple)) or not strategies:
+            return []
+
+        resolved = [str(strategy) for strategy in strategies]
+        if not (allow_intrusive and prefer_intrusive):
+            return resolved
+
+        for strategy in [
+            "controller_post_cursor",
+            "controller_send_cursor",
+            "cursor_post",
+            "cursor_send",
+            "real",
+        ]:
+            if strategy not in resolved:
+                resolved.append(strategy)
+
+        intrusive = [
+            strategy for strategy in resolved if self._is_intrusive_click_strategy(strategy)
+        ]
+        safe = [
+            strategy for strategy in resolved if not self._is_intrusive_click_strategy(strategy)
+        ]
+        if intrusive and safe:
+            utils.mfaalog.info(
+                "[Py] SmartClick prefer_intrusive enabled; promoting intrusive strategies to the front"
+            )
+        return intrusive + safe
+
+    def _resolve_scroll_controller_mode(
+        self,
+        params: dict,
+        allow_intrusive: bool,
+        prefer_intrusive: bool,
+    ) -> str:
+        controller_mode = str(params.get("controller_mode", "post_cursor"))
+        if not (allow_intrusive and prefer_intrusive):
+            return controller_mode
+
+        intrusive_mode = str(params.get("intrusive_controller_mode", "post_cursor"))
+        if not self._is_intrusive_controller_mode(controller_mode):
+            utils.mfaalog.info(
+                "[Py] SmartScroll prefer_intrusive enabled; overriding controller_mode "
+                f"{controller_mode} -> {intrusive_mode}"
+            )
+            return intrusive_mode
+        return controller_mode
 
     def _recognition_hit(self, context: Context, node_name: str, screenshot) -> bool:
         try:
@@ -349,6 +424,70 @@ class _VisualDiffMixin:
             time.sleep(0.015)
             set_cursor_pos(previous.x, previous.y)
 
+    def _run_real_click(
+        self,
+        target,
+        short_side: int,
+    ) -> bool:
+        hwnd = self._resolve_pc_hwnd()
+        if hwnd is None:
+            return False
+
+        client_point = self._scaled_to_client_point(target, short_side)
+        if client_point is None:
+            return False
+
+        screen_point = self._client_to_screen(hwnd, client_point[0], client_point[1])
+        if screen_point is None:
+            return False
+
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        set_foreground_window = user32.SetForegroundWindow
+        set_foreground_window.argtypes = [wintypes.HWND]
+        set_foreground_window.restype = wintypes.BOOL
+        set_cursor_pos = user32.SetCursorPos
+        set_cursor_pos.argtypes = [ctypes.c_int, ctypes.c_int]
+        set_cursor_pos.restype = wintypes.BOOL
+        get_cursor_pos = user32.GetCursorPos
+        get_cursor_pos.argtypes = [ctypes.POINTER(wintypes.POINT)]
+        get_cursor_pos.restype = wintypes.BOOL
+        mouse_event = user32.mouse_event
+        mouse_event.argtypes = [
+            wintypes.DWORD,
+            wintypes.DWORD,
+            wintypes.DWORD,
+            wintypes.DWORD,
+            ctypes.c_size_t,
+        ]
+        mouse_event.restype = None
+
+        mouseeventf_leftdown = 0x0002
+        mouseeventf_leftup = 0x0004
+
+        previous = wintypes.POINT()
+        if not get_cursor_pos(ctypes.byref(previous)):
+            utils.mfaalog.warning("[Py] SmartClick failed to read current cursor position")
+            return False
+
+        set_foreground_window(hwnd)
+        time.sleep(0.08)
+        if not set_cursor_pos(screen_point[0], screen_point[1]):
+            utils.mfaalog.warning("[Py] SmartClick failed to move cursor for real click")
+            return False
+
+        try:
+            time.sleep(0.04)
+            mouse_event(mouseeventf_leftdown, 0, 0, 0, 0)
+            time.sleep(0.03)
+            mouse_event(mouseeventf_leftup, 0, 0, 0, 0)
+            time.sleep(0.05)
+            return True
+        except Exception as exc:
+            utils.mfaalog.warning(f"[Py] SmartClick real click failed: {exc}")
+            return False
+        finally:
+            set_cursor_pos(previous.x, previous.y)
+
     def _run_controller_click(
         self,
         target,
@@ -478,6 +617,8 @@ class _VisualDiffMixin:
             return self._run_controller_click(target=target, short_side=short_side, mode="post_cursor")
         if strategy == "controller_send_cursor":
             return self._run_controller_click(target=target, short_side=short_side, mode="send_cursor")
+        if strategy == "real":
+            return self._run_real_click(target=target, short_side=short_side)
 
         utils.mfaalog.error(f"[Py] SmartClick unknown strategy: {strategy}")
         return False
@@ -499,6 +640,7 @@ class _VisualDiffMixin:
         verify_miss_all=None,
         require_verify: bool = False,
         allow_intrusive: bool = False,
+        lenient_verify: bool = False,
     ) -> bool:
         total_attempts = 1 + max(0, retry_times)
         last_dispatched_strategy = None
@@ -544,8 +686,13 @@ class _VisualDiffMixin:
                     utils.mfaalog.info(f"[Py] {action_name} verified via {strategy}")
                     return True
                 if require_verify and verify_result is False:
-                    utils.mfaalog.warning(f"[Py] {action_name} verify failed via {strategy}")
-                    continue
+                    if not lenient_verify:
+                        utils.mfaalog.warning(f"[Py] {action_name} verify failed via {strategy}")
+                        continue
+                    utils.mfaalog.warning(
+                        f"[Py] {action_name} verify failed via {strategy}; "
+                        "lenient_verify enabled, falling back to visual diff"
+                    )
 
                 roi_after = self._crop_image(img_after, detect_roi)
                 diff = self._calc_diff_numpy(roi_before, roi_after)
@@ -747,14 +894,12 @@ class SmartClick(_VisualDiffMixin, CustomAction):
             verify_miss_all = params.get("verify_miss_all", [])
             require_verify = bool(params.get("require_verify", False))
             allow_intrusive = self._resolve_allow_intrusive(params)
-            strategies = params.get(
-                "strategies",
-                [
-                    "message_post",
-                    "controller_postthread",
-                    "controller_post",
-                    "controller_post_cursor",
-                ],
+            prefer_intrusive = self._resolve_prefer_intrusive(params)
+            lenient_verify = self._resolve_lenient_verify(params)
+            strategies = self._resolve_click_strategies(
+                params=params,
+                allow_intrusive=allow_intrusive,
+                prefer_intrusive=prefer_intrusive,
             )
             assume_success_after_cursor = bool(params.get("assume_success_after_cursor", False))
 
@@ -781,6 +926,7 @@ class SmartClick(_VisualDiffMixin, CustomAction):
                 verify_miss_all=verify_miss_all,
                 require_verify=require_verify,
                 allow_intrusive=allow_intrusive,
+                lenient_verify=lenient_verify,
             )
 
         except Exception as e:
@@ -812,8 +958,13 @@ class SmartScroll(_VisualDiffMixin, CustomAction):
                 return False
 
             if begin_area and end_area:
-                controller_mode = str(params.get("controller_mode", "post_cursor"))
                 allow_intrusive = self._resolve_allow_intrusive(params)
+                prefer_intrusive = self._resolve_prefer_intrusive(params)
+                controller_mode = self._resolve_scroll_controller_mode(
+                    params=params,
+                    allow_intrusive=allow_intrusive,
+                    prefer_intrusive=prefer_intrusive,
+                )
 
                 if self._is_intrusive_controller_mode(controller_mode) and not allow_intrusive:
                     utils.mfaalog.warning(

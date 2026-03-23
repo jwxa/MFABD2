@@ -1,4 +1,30 @@
 {
+  "Weekly_Start": {
+    "next": [
+      "[JumpBack]Weekly_Arcade_Hub",
+      "[JumpBack]Weekly_VisitCabin_Hub",
+      "[JumpBack]Weekly_LastNight_Hub"
+    ],
+    "doc": "PC override: keep the P4 weekly validation scope aligned with the currently adapted PC tasks only. Weekly fishing remains a separate P5 semi-auto module (`Fishing_Entry`), so excluding it here avoids the homepage loop caused by reusing an unfinished fishing entry flow inside the weekly umbrella task."
+  },
+  "Weekly_Arcade_HomePage": {
+    "roi": [
+      98,
+      656,
+      66,
+      32
+    ],
+    "expected": [
+      ".*抽.*乐"
+    ],
+    "doc": "PC override: homepage bottom-left label is often OCRed as 抽乐/自抽乐, so relax the Android exact gate before entering weekly arcade."
+  },
+  "Weekly_Arcade_Start": {
+    "on_error": [
+      "[JumpBack]Global_ToHomePage"
+    ],
+    "doc": "PC override: when the weekly arcade cooldown gate returns false, treat it as a skip and immediately normalize back to the home-page recovery chain before dispatching the next weekly branch."
+  },
   "Weekly_Arcade_GoIn": {
     "recognition": "OCR",
     "action": "Click",
@@ -23,6 +49,120 @@
       0
     ],
     "doc": "PC override: arcade label shifts left in the homepage icon cluster; keep Android OCR click logic and only retune ROI."
+  },
+  "Weekly_LastNight_HomePage": {
+    "roi": [
+      98,
+      656,
+      66,
+      32
+    ],
+    "target": [
+      1175,
+      652
+    ],
+    "expected": [
+      ".*抽.*乐"
+    ],
+    "doc": "PC override: relax the homepage OCR gate for the Last Night weekly task and retune the click target to the actual bottom-right LAST NIGHT preview card. The Android-style chapter-button target lands in the surrounding text area on PC and does not enter the collection page reliably."
+  },
+  "Weekly_LastNight_Start": {
+    "on_error": [
+      "[JumpBack]Global_ToHomePage"
+    ],
+    "doc": "PC override: if the Last Night cooldown gate short-circuits or the branch errors before entering the book page, normalize back to the shared home recovery chain instead of leaving the weekly runner on an arbitrary page."
+  },
+  "Weekly_MoreBook_LastNight": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "[JumpBack]Global_WaitingForLoading",
+      "Weekly_LastNight_Ind",
+      "Weekly_LastNight_Move",
+      "Weekly_MoreBook_LastNight"
+    ],
+    "post_delay": 8000,
+    "roi": [
+      630,
+      315,
+      220,
+      255
+    ],
+    "threshold": 0.9,
+    "expected": [
+      "混战"
+    ],
+    "target_offset": [
+      0,
+      -100,
+      0,
+      0
+    ],
+    "doc": "PC override: the Last Night card sits in the middle gameplay row on the 720p collection page, not in the far-right Android ROI. Keep the Android OCR click semantics, but retune the search window onto the confirmed 混战 label under the LAST NIGHT card."
+  },
+  "Weekly_LastNight_HomePageSwipe": {
+    "recognition": "OCR",
+    "action": "Custom",
+    "custom_action": "SmartScroll",
+    "custom_action_param": {
+      "begin": [
+        230,
+        610
+      ],
+      "end": [
+        230,
+        235
+      ],
+      "duration": 650,
+      "controller_mode": "postthread",
+      "intrusive_controller_mode": "send_cursor",
+      "short_side": 720,
+      "detect_roi": [
+        70,
+        135,
+        300,
+        470
+      ],
+      "settle_delay": 1200,
+      "retry_times": 1,
+      "threshold": 5.0
+    },
+    "on_error": [
+      "Weekly_MoreBook_LastNight"
+    ],
+    "doc": "PC override: drag inside the left book-grid body instead of Android's far-left gutter, then use SmartScroll visual diff to decide whether the collection page actually moved. In debug mode, prefer send_cursor for this page because the collection grid is less responsive to plain PostMessage-style swipes."
+  },
+  "Weekly_LastNight_Move": {
+    "recognition": "OCR",
+    "roi": [
+      221,
+      50,
+      212,
+      100
+    ],
+    "expected": [
+      "最高伤害",
+      "战斗分布"
+    ],
+    "doc": "PC override: the Last Night map lands directly on the stats/minimap scene and does not expose the Android bottom-right pin button. Keep the original long-press destination target, but gate it with the confirmed PC map HUD instead of the missing pin template."
+  },
+  "Weekly_VisitCabin_HomePage": {
+    "roi": [
+      98,
+      656,
+      66,
+      32
+    ],
+    "expected": [
+      ".*抽.*乐"
+    ],
+    "doc": "PC override: relax the homepage OCR gate before entering 我的小屋, matching the Android flow while accepting shorter PC OCR text."
+  },
+  "Weekly_VisitCabin_Start": {
+    "on_error": [
+      "[JumpBack]Global_ToHomePage"
+    ],
+    "doc": "PC override: when the visit-cabin cooldown gate skips the task, immediately recover to the shared home-page chain so later weekly branches do not inherit a stale non-home scene."
   },
   "Weekly_VisitCabin_TabChg": {
     "recognition": "OCR",

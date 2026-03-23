@@ -92,11 +92,13 @@ if current_mode == 'release':
     # 【发布模式】：必须手动指定 DLL 路径
     # 因为发布包里没有 pip 安装库，只有 runtimes 文件夹里的裸 DLL
     dll_path = project_root / "runtimes" / rid / "native"
-    mfaalog.info(f"发布模式: 强制注入 DLL 路径 -> {dll_path}")
-    
-    os.environ["MAAFW_BINARY_PATH"] = str(dll_path)
-    if system_name == 'windows':
-        os.environ["PATH"] = str(dll_path) + os.pathsep + os.environ["PATH"]
+    if dll_path.exists():
+        mfaalog.info(f"发布模式: 强制注入 DLL 路径 -> {dll_path}")
+        os.environ["MAAFW_BINARY_PATH"] = str(dll_path)
+        if system_name == 'windows':
+            os.environ["PATH"] = str(dll_path) + os.pathsep + os.environ["PATH"]
+    else:
+        mfaalog.warning(f"发布模式缺少 DLL 目录，回退到 Python 包自带 DLL -> {dll_path}")
 
 else:
     # 【开发模式】：绝对不要乱指路！

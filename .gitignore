@@ -1,6 +1,9 @@
 # docs
 docs/node_modules
 docs/.vuepress/.temp
+debug_pyapi*/
+.codex_maapicli_pid
+install_runpc/
 # Prerequisites
 *.d
 
