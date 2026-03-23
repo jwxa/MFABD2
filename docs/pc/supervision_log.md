@@ -564,6 +564,52 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
   - 需要先确认 PC 端此页真正的交互对象是 NPC、桌面物件、其他热键，还是另一处地图目标。
 - 这轮的价值在于，它把 Weekly 的未完成部分压缩到了一个明确的最小问题，而不是整个 `Weekly_Start` 都不通。
 
+### 2026-03-24 / Git checkpoint + 后台键盘探针补齐
+
+- 为了保证后续 P1 / Weekly 继续试错时可随时回滚，本轮先将当前 PC 适配脏改整理为新的 checkpoint：
+  - commit：`ae083ba`
+  - message：`feat(pc): checkpoint weekly debug groundwork`
+- 随后补充了一个最小的 Win32 后台键盘探针能力：
+  - `agent/pc_controller_helper.py`
+    - 新增 `key` 子命令
+    - 支持 `ENTER / SPACE / ESC / F1~F24 / 单字符 / 十六进制 VK` 等按键名解析
+  - `scripts/pc_key.py`
+    - 作为与 `pc_click.py` / `pc_capture.py` 对齐的直接探针入口
+- 当前监督判断：
+  - 这一步本身还没有解决 `Weekly_LastNight`，但它把“PC 地图页需要键盘交互时如何最小代价验证”沉淀成了可重复工具，而不必继续临时写一次性脚本。
+  - 若后续用户把客户端重新带回有效 in-game 状态，可直接复用这套工具重新验证 `F` 或其他按键。
+
+### 2026-03-24 / P1 复跑：当前 direct exe 启动态重新暴露更底层阻塞
+
+- 本轮先在当前客户端状态下复跑了三个关键入口：
+  - `debug_pyapi/global_tohomepage_20260324-055118`
+  - `debug_pyapi/pclogintouchtest_start_20260324-055150`
+  - `debug_pyapi/startgame_start_20260324-055404`
+- 这三条链得到了一致的新证据：
+  - 客户端当前稳定停在一个只读到版本号和 logo 的页面
+  - OCR 主要结果为：
+    - `V2.20.9(FHD-ion:e)`
+    - `WNDUSTII / NNDUSTII / VNDUSTI`
+  - 没有稳定读到 `TOUCH TO START`
+- 围绕这一页又补做了一轮交互探针：
+  - safe 点击：`p1_probe_before_safe_20260324-055321_*` → `p1_probe_after_safe_20260324-055329_*`
+  - intrusive `post_cursor`：`p1_probe_after_cursor_20260324-055349_*`
+  - intrusive `real`：`p1_probe_after_real_20260324-055522_*`
+  - 后台键盘：`p1_probe_after_enter_20260324-055539_*`、`p1_probe_after_space_20260324-055545_*`
+  - 多点位真实点击网格：`p1_grid_*_20260324-0556*.png`
+  - 重新直启后的 logo 点击：`p1_direct_restart_before_20260324-055922_*`、`p1_direct_after_logo_click_20260324-055946_*`
+- 结果收敛得非常明确：
+  - 各组 before/after 截图平均差分都很低，大约只在 `0.20 ~ 0.63`
+  - 这些变化量不足以说明页面被推进到了真正登录链，更像只发生了 hover / 点击闪烁 / 背景动画
+  - 换言之，当前失败已经不能再简单归因于“`TOUCH` OCR 阈值不对”
+- 监督结论更新：
+  - 当前通过直启 `D:\Neowiz\Browndust2\Browndust2_10000001\BrownDust II.exe` 落到的页面，更像静态标题页/无效启动态，而不是可交互的真实登录页。
+  - 因此 P1 当前最底层的 blocker 已从“识别不到 TOUCH”升级为“当前启动态本身不对”。
+  - 在这个状态下继续推进 `Weekly_Start` / `LastNight` 不划算，因为客户端并没有回到有效 in-game 状态。
+- 下一步建议：
+  - 等用户方便时，先把客户端重新带回真实登录页或游戏内主页。
+  - 回到有效态后，先复测 `PCLoginTouchTest_Start`，再继续 `Weekly_LastNight` 的 `末日之书` 交互识别。
+
 ### 2026-03-23 / RewardsDaily_Start: debug 闭环完成
 
 - `RewardsDaily_Start` 的 PC 适配先后暴露了两个 OCR 收缩问题：
