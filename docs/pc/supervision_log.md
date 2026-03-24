@@ -804,6 +804,8 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
     - `docs/pc/screenshots/lastnight_probe_dialog_advance_x6_20260324-115712_raw.png`
   - 摇杆左移能够把队伍完整拖离 NPC：
     - `docs/pc/screenshots/lastnight_probe_dpad_left_from_npc_20260324-120000_raw.png`
+  - 即使把队伍拖到桌面左侧，再直接点击桌面左半边，也没有切到 `末日之书`：
+    - `docs/pc/screenshots/lastnight_probe_table_click_from_tableleft_pos_20260324-121754_raw.png`
 - 监督结论更新：
   - `Weekly_LastNight_Move -> Weekly_LastNight_MenuPage` 的 blocker 继续收缩：
     - “如何在 PC 地图页移动”这一层已经不再是核心未知
