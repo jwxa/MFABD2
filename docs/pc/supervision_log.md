@@ -610,6 +610,46 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
   - 等用户方便时，先把客户端重新带回真实登录页或游戏内主页。
   - 回到有效态后，先复测 `PCLoginTouchTest_Start`，再继续 `Weekly_LastNight` 的 `末日之书` 交互识别。
 
+### 2026-03-24 / 用户决策：静态标题页 case 降级旁路
+
+- 用户已明确说明：
+  - “跳过这个登录页面卡住的case，属于网络不好时候才会遇到的”
+- 因此监督结论同步更新为：
+  - 上一条关于 `BrownDust II.exe` 直启后停在静态标题页的分析仍保留为异常 case 证据
+  - 但它不再作为当前 P1 主线 blocker，也不再阻断后续 `Weekly_Start` 的推进优先级
+- 当前主线重新聚焦到：
+  - `Weekly_LastNight_Move -> Weekly_LastNight_MenuPage`
+  - 以及为该链补充更低打扰的键盘/后台交互能力
+
+### 2026-03-24 / 为 Weekly 探索补充 pipeline 级按键动作
+
+- 在已有 `scripts/pc_key.py` / `agent/pc_controller_helper.py key` 的基础上，本轮继续下沉了一层可复用能力：
+  - 新增 `agent/action/pc_keyboard.py`
+  - 注册新的自定义动作：`PressKey`
+  - 通过 `agent/action/__init__.py` 接入 agent
+- 监督意义：
+  - 后续若 `Weekly_LastNight` 需要探索 `F`、`ENTER`、`SPACE` 或其他键盘交互，就不必只靠独立脚本手工探针
+  - 可以直接在 pipeline 中做最小一跳的 PC override 或探索节点
+- 当前仍保持克制：
+  - 还没有在 `Weekly_PC.json` 里贸然把 `F` 键写进正式主链
+  - 先把能力沉淀为可调用动作，待重新回到有效 in-game 状态后再做验证
+
+### 2026-03-24 / 为 LastNight 补单独 F 探索入口
+
+- 在不改动正式 `Weekly_Start` 主链的前提下，又补了一个仅供回到有效 in-game 状态后使用的探索节点：
+  - `assets/resource/PC/pipeline/Weekly_PC.json`
+  - 节点名：`Weekly_LastNight_KeyFProbe_PC`
+- 设计原则：
+  - 识别条件仍然沿用 `最高伤害 / 战斗分布` 的地图 HUD 门槛
+  - 动作为新引入的 `PressKey(key=F, mode=post)`
+  - `next` 只尝试：
+    - `Weekly_LastNight_MenuPage`
+    - `Weekly_LastNight_KeyFProbe_PC`
+  - 并通过 `max_hit=2` 把探针限制为一个很小的重试窗口
+- 监督结论：
+  - 这样做的收益是，等客户端重新回到正常 in-game 状态后，可以直接针对 `F` 做一次 pipeline 内验证
+  - 同时不污染当前已经收敛好的 `Weekly_Start` 正式链
+
 ### 2026-03-23 / RewardsDaily_Start: debug 闭环完成
 
 - `RewardsDaily_Start` 的 PC 适配先后暴露了两个 OCR 收缩问题：

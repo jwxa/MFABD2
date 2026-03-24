@@ -146,6 +146,33 @@
     ],
     "doc": "PC override: the Last Night map lands directly on the stats/minimap scene and does not expose the Android bottom-right pin button. Keep the original long-press destination target, but gate it with the confirmed PC map HUD instead of the missing pin template."
   },
+  "Weekly_LastNight_KeyFProbe_PC": {
+    "recognition": "OCR",
+    "action": "Custom",
+    "custom_action": "PressKey",
+    "custom_action_param": {
+      "key": "F",
+      "mode": "post",
+      "short_side": 720
+    },
+    "next": [
+      "Weekly_LastNight_MenuPage",
+      "Weekly_LastNight_KeyFProbe_PC"
+    ],
+    "post_delay": 1500,
+    "max_hit": 2,
+    "roi": [
+      221,
+      50,
+      212,
+      100
+    ],
+    "expected": [
+      "最高伤害",
+      "战斗分布"
+    ],
+    "doc": "PC exploratory node: when already on the Last Night map HUD, press background F via Win32 controller and re-check whether the menu page appears. This node is intentionally left unhooked from the formal weekly chain until the behavior is validated."
+  },
   "Weekly_VisitCabin_HomePage": {
     "roi": [
       98,
