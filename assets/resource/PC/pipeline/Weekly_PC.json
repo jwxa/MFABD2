@@ -176,30 +176,31 @@
     ],
     "duration": 1800,
     "end_hold": 400,
-    "doc": "PC exploratory node: drag the visible bottom-left d-pad upward from the Last Night HUD. This is the first confirmed PC-native movement semantic that actually moves the party toward the interactable area, so it is kept as an explicit probe until the correct formal target is identified."
+    "doc": "PC exploratory node: stage-1 movement from the far Last Night HUD into the NPC interaction area. User-confirmed screenshots now distinguish this far map page from the later clickable near-NPC state, so this node only owns the d-pad approach step."
   },
   "Weekly_LastNight_NearNpc_PC": {
-    "recognition": "OCR",
+    "recognition": "TemplateMatch",
     "next": [
-      "Weekly_LastNight_TalkButton_PC"
+      "Weekly_LastNight_NpcBubble_PC"
     ],
     "post_delay": 500,
     "roi": [
-      221,
-      50,
-      212,
-      100
+      650,
+      180,
+      230,
+      80
     ],
-    "expected": [
-      "最高伤害",
-      "战斗分布"
+    "template": [
+      "LastNightNearNpcLabelPC.png"
     ],
-    "doc": "PC exploratory node: keep the follow-up chain on the confirmed Last Night HUD instead of keying on 罗安 OCR directly. A direct 2026-03-24 validation run showed the in-game font is currently OCRed as garbled text (for example ЖдЛА), so the exploratory chain intentionally falls back to the stable HUD gate and relies on the preceding swipe to establish proximity."
+    "threshold": 0.72,
+    "doc": "PC exploratory node: stage-2 near-NPC state. After the d-pad swipe, the confirmed PC interaction-ready page is the black `... 罗安` label with the small `F` prompt on the left. This intentionally replaces the older HUD OCR gate, which could not distinguish the far page from the real clickable state."
   },
   "Weekly_LastNight_NpcBubble_PC": {
-    "recognition": "OCR",
+    "recognition": "TemplateMatch",
     "action": "Click",
     "next": [
+      "Weekly_LastNight_NpcOverlay_Confirmed_PC",
       "Weekly_LastNight_DialogueOverlay_PC",
       "Weekly_LastNight_MenuPage",
       "Weekly_LastNight_NpcBubble_PC"
@@ -207,29 +208,29 @@
     "post_delay": 1500,
     "max_hit": 2,
     "roi": [
-      221,
-      50,
-      212,
-      100
+      650,
+      180,
+      230,
+      80
     ],
-    "expected": [
-      "最高伤害",
-      "战斗分布"
+    "template": [
+      "LastNightNearNpcLabelPC.png"
     ],
+    "threshold": 0.72,
     "target": [
-      959,
-      186
+      725,
+      217
     ],
-    "doc": "PC exploratory node: user-confirmed manual interaction target for entering the 罗安 dialogue is the speech bubble above the NPC's head rather than the bottom-right talk shortcut. As of 2026-03-24, automation probes at this target with post_cursor/send_cursor/real still failed to advance the scene, so this node is kept standalone for future input-method isolation and is not wired into the formal weekly chain."
+    "doc": "PC exploratory node: stage-2 -> stage-3 transition. User-confirmed screenshots show the correct manual click target is the speech-bubble marker inside the black `... 罗安` label, not the far-page bubble guess and not the bottom-right shortcut. The node now uses the live 1280x720 bubble-icon center as the click hotspot while still gating on the stage-2 label template."
   },
   "Weekly_LastNight_NpcBubbleHover_PC": {
-    "recognition": "OCR",
+    "recognition": "TemplateMatch",
     "action": "Custom",
     "custom_action": "SmartClick",
     "custom_action_param": {
       "target": [
-        959,
-        186
+        725,
+        217
       ],
       "detect_roi": [
         0,
@@ -251,6 +252,7 @@
       "post_click_wait_ms": 500,
       "restore_cursor": false,
       "verify_hit_any": [
+        "Weekly_LastNight_NpcOverlay_Confirmed_PC",
         "Weekly_LastNight_DialogueOverlay_PC",
         "Weekly_LastNight_MenuPage"
       ],
@@ -263,19 +265,19 @@
     "post_delay": 500,
     "max_hit": 1,
     "roi": [
-      221,
-      50,
-      212,
-      100
+      650,
+      180,
+      230,
+      80
     ],
-    "expected": [
-      "最高伤害",
-      "战斗分布"
+    "template": [
+      "LastNightNearNpcLabelPC.png"
     ],
-    "doc": "PC exploratory node: isolate whether the user-confirmed NPC speech-bubble target only responds to a foreground hover-then-real-click sequence with a slightly longer dwell and press. This remains standalone and does not rewrite the formal weekly chain until verified."
+    "threshold": 0.72,
+    "doc": "PC exploratory node: isolate whether the corrected stage-2 bubble marker only responds to a foreground hover-then-real-click sequence with a slightly longer dwell and press. The probe target is now aligned to the live 1280x720 bubble-icon center instead of the older far-page guess."
   },
   "Weekly_LastNight_TalkButton_PC": {
-    "recognition": "OCR",
+    "recognition": "TemplateMatch",
     "action": "Click",
     "next": [
       "Weekly_LastNight_DialogueOverlay_PC",
@@ -285,20 +287,16 @@
     "post_delay": 1500,
     "max_hit": 2,
     "roi": [
-      221,
-      50,
-      212,
-      100
+      900,
+      530,
+      120,
+      170
     ],
-    "expected": [
-      "最高伤害",
-      "战斗分布"
+    "template": [
+      "LastNightNearNpcInteractFPC.png"
     ],
-    "target": [
-      967,
-      594
-    ],
-    "doc": "PC exploratory node: click the bottom-right talk button after the approach swipe. This remains exploratory because the button currently leads into the 罗安 NPC interaction layer rather than the desired 末日之书 menu, but the HUD gate is measurably more stable than trying to OCR the NPC name directly."
+    "threshold": 0.74,
+    "doc": "PC exploratory node: alternate stage-2 shortcut. Match the bottom-right speech button with the `F` hint and click it as a fallback probe, but keep it exploratory because the user-confirmed primary path is still the black `... 罗安` label."
   },
   "Weekly_LastNight_DialogueOverlay_PC": {
     "recognition": "OCR",
@@ -327,8 +325,23 @@
     ],
     "doc": "PC exploratory node: when the talk button opens the full dialogue bubble (top-right F1/F2/F3 hints visible), advance the dialogue via the bottom-right arrow inside the speech bubble. This reproduces the manual probe that consumes the unexpected NPC conversation branch."
   },
+  "Weekly_LastNight_NpcOverlay_Confirmed_PC": {
+    "recognition": "TemplateMatch",
+    "action": "StopTask",
+    "roi": [
+      1110,
+      520,
+      130,
+      170
+    ],
+    "template": [
+      "LastNightNpcOverlayF1PC.png"
+    ],
+    "threshold": 0.74,
+    "doc": "PC exploratory node: success-stop once the stage-3 NPC overlay is reached. This keeps `NpcBubble_PC` usable as a focused stage-2 -> stage-3 validation entry without being forced to also solve the later overlay backtracking logic."
+  },
   "Weekly_LastNight_NpcOverlay_PC": {
-    "recognition": "OCR",
+    "recognition": "TemplateMatch",
     "action": "Click",
     "next": [
       "Weekly_LastNight_NearNpc_PC",
@@ -338,19 +351,20 @@
     "post_delay": 1000,
     "max_hit": 2,
     "roi": [
-      1140,
-      580,
-      100,
-      110
+      1110,
+      520,
+      130,
+      170
     ],
-    "expected": [
-      "F1"
+    "template": [
+      "LastNightNpcOverlayF1PC.png"
     ],
+    "threshold": 0.74,
     "target": [
       81,
       31
     ],
-    "doc": "PC exploratory node: after the dialogue bubble closes, the client may remain on a smaller NPC overlay with a top-left back arrow and a bottom-right F1 hint. Using the F1 hint as the gate is more robust than OCRing 罗安/对话, then the shared back target returns to the near-NPC interaction ring for further target-isolation probes."
+    "doc": "PC exploratory node: stage-3 NPC overlay reached after clicking the stage-2 label marker. The settle signal is the bottom-right round speech button with the `F1` hint; once detected, the shared top-left back target returns the scene to the near-NPC ring for repeated probes."
   },
   "Weekly_LastNight_KeyFProbe_PC": {
     "recognition": "OCR",

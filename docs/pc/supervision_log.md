@@ -855,3 +855,75 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
 - 监督建议：
   - 暂不继续污染 formal chain
   - 后续优先拿到“人工点击气泡后的第一落点页面”证据，或者围绕气泡框做小范围坐标扫描
+
+### 2026-03-24 / LastNight 三阶段建模纠偏：旧气泡点位作废
+
+- 新证据：
+  - 用户已明确三张图的真实语义：
+    - `罗安点击对话.png` 是远距离地图 HUD，不能当成可直接点击页
+    - `罗安点击对话2.png` 才是 stage-2，黑色 `...罗安` 标签出现，说明角色已经贴近 NPC
+    - `罗安点击对话3.png` 是点击 stage-2 标签后的 NPC 覆盖层
+  - 本轮还补抓了 1280x720 live 证据：
+    - stage-2：`docs/pc/screenshots/live_after_real_back_20260324-193036_scaled_720.png`
+    - stage-3：`docs/pc/screenshots/live_probe_20260324-192557_scaled_720.png`
+- 对既有结论的修正：
+  - 旧探针使用的 `[959,186]` 实际对应的是远距离页上的旧参考点，不再代表真正的手动点击热区
+  - `Weekly_LastNight_NpcBubble_PC` 的真实目标应改为图2 黑色 `...罗安` 标签中的气泡标记
+  - `Weekly_LastNight_NpcOverlay_PC` 不再应被视为“可能尚未建模的新中间态”，它已经可以由图3 和 live 证据直接命名为 stage-3 NPC 覆盖层
+- 已落地：
+  - 新增 live 模板资源：
+    - `assets/resource/PC/image/LastNightNearNpcLabelPC.png`
+    - `assets/resource/PC/image/LastNightNearNpcInteractFPC.png`
+    - `assets/resource/PC/image/LastNightNpcOverlayF1PC.png`
+  - `Weekly_PC.json` 中 `Weekly_LastNight_NearNpc_PC / NpcBubble_PC / NpcBubbleHover_PC / TalkButton_PC / NpcOverlay_PC` 已按三阶段语义修正
+- 后续建议：
+  - 先验证模板化的 `NearNpc -> NpcBubble -> NpcOverlay` 是否稳定
+  - 在 stage-3 判定稳定后，再继续验证后续是否会进入 `DialogueOverlay` 或 `Weekly_LastNight_MenuPage`
+
+### 2026-03-24 / LastNight 图2 主点击实证：`NpcBubble_PC` 已可推进到 `NpcOverlay_PC`
+
+- 本轮实机复跑：
+  - 先用真实点击把客户端从 stage-3 退回到 stage-2：
+    - `docs/pc/screenshots/before_npcbubble_fixed_20260324-200252_scaled_720.png`
+  - 然后执行：
+    - `python scripts/pc_run_task.py Weekly_LastNight_NpcBubble_PC --input-profile debug --timeout 40`
+- 已确认的新事实：
+  - `Weekly_LastNight_NpcBubble_PC` 的 `TemplateMatch` 稳定命中 stage-2 标签：
+    - 命中框：`[670,185,210,70]`
+    - 分数：`0.973213`
+  - 固定热区点击 `[725,217]` 已按预期执行
+  - 这次 timeout 已经不再停在 `NpcBubble_PC` 或 `NearNpc_PC`
+  - timeout 出现在 `pretask.name=Weekly_LastNight_NpcOverlay_PC`
+  - 这说明图2 的黑色 `...罗安` 标签点击已经能把链路推进到 stage-3，而当前未收口的是 stage-3 后续
+- 监督结论更新：
+  - `NearNpc -> NpcBubble` 这一段不再是主 blocker
+  - 当前真正的下一问题是：
+    - `NpcOverlay_PC` 的背景回退动作是否稳定
+    - `NpcOverlay_PC` 后续是应该回退、继续对话，还是还能继续收敛到 `末日之书`
+  - 更合理的下一步不是继续扩大 stage-2 点击探针，而是拆开 `NpcOverlay_PC` 的职责并单独验证 stage-3 后续
+
+### 2026-03-24 / LastNight 图2 -> 图3 已形成稳定成功入口
+
+- 新增节点：
+  - `Weekly_LastNight_NpcOverlay_Confirmed_PC`
+  - 职责：只要确认进入 stage-3 NPC 覆盖层就 `StopTask` 成功收口，不再把 `NpcBubble_PC` 的验证结果绑死在后续回退逻辑上
+- 受控复跑：
+  - 先退回 stage-2：
+    - `docs/pc/screenshots/before_npcbubble_confirmed_controlled_20260324-202020_scaled_720.png`
+  - 再执行：
+    - `python scripts/pc_run_task.py Weekly_LastNight_NpcBubble_PC --input-profile debug --timeout 40`
+  - 结果：
+    - `job_status.succeeded = true`
+    - `latest_node.name = Weekly_LastNight_NpcOverlay_Confirmed_PC`
+    - `NpcBubble_PC` 命中框：`[670,185,210,70]`
+    - `NpcBubble_PC` 点击点：`[725,217]`
+    - `NpcOverlay_Confirmed_PC` 命中框：`[1120,520,108,160]`
+    - `NpcOverlay_Confirmed_PC` 命中分数：`0.994047`
+    - 成功停留现场：`docs/pc/screenshots/after_npcbubble_confirmed_controlled_20260324-202154_scaled_720.png`
+    - debug 目录：`debug_pyapi/weekly_lastnight_npcbubble_pc_20260324-202149`
+- 监督结论更新：
+  - `NearNpc -> NpcBubble -> NpcOverlay_Confirmed` 已经可以作为稳定验证入口使用
+  - 这意味着当前主 blocker 已正式后移到 stage-3 之后，而不是 stage-2 的点击本身
+  - 后续应集中处理：
+    - `NpcOverlay_PC` 的回退动作是否可靠
+    - stage-3 继续向 `DialogueOverlay` / `末日之书` 推进的真实分支
