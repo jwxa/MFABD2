@@ -382,6 +382,104 @@ class _VisualDiffMixin:
 
         return int(point.x), int(point.y)
 
+    def _dispatch_left_click(
+        self,
+        press_ms: int,
+    ) -> None:
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        mouse_event = user32.mouse_event
+        mouse_event.argtypes = [
+            wintypes.DWORD,
+            wintypes.DWORD,
+            wintypes.DWORD,
+            wintypes.DWORD,
+            ctypes.c_size_t,
+        ]
+        mouse_event.restype = None
+
+        mouseeventf_leftdown = 0x0002
+        mouseeventf_leftup = 0x0004
+
+        mouse_event(mouseeventf_leftdown, 0, 0, 0, 0)
+        time.sleep(max(0, int(press_ms)) / 1000.0)
+        mouse_event(mouseeventf_leftup, 0, 0, 0, 0)
+
+    def _activate_window(
+        self,
+        hwnd: int,
+        delay_ms: int = 300,
+    ) -> None:
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+        set_foreground_window = user32.SetForegroundWindow
+        set_foreground_window.argtypes = [wintypes.HWND]
+        set_foreground_window.restype = wintypes.BOOL
+
+        bring_window_to_top = user32.BringWindowToTop
+        bring_window_to_top.argtypes = [wintypes.HWND]
+        bring_window_to_top.restype = wintypes.BOOL
+
+        set_active_window = user32.SetActiveWindow
+        set_active_window.argtypes = [wintypes.HWND]
+        set_active_window.restype = wintypes.HWND
+
+        get_foreground_window = user32.GetForegroundWindow
+        get_foreground_window.argtypes = []
+        get_foreground_window.restype = wintypes.HWND
+
+        get_window_thread_process_id = user32.GetWindowThreadProcessId
+        get_window_thread_process_id.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+        get_window_thread_process_id.restype = wintypes.DWORD
+
+        attach_thread_input = user32.AttachThreadInput
+        attach_thread_input.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.BOOL]
+        attach_thread_input.restype = wintypes.BOOL
+
+        set_window_pos = user32.SetWindowPos
+        set_window_pos.argtypes = [
+            wintypes.HWND,
+            wintypes.HWND,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            wintypes.UINT,
+        ]
+        set_window_pos.restype = wintypes.BOOL
+
+        get_current_thread_id = kernel32.GetCurrentThreadId
+        get_current_thread_id.argtypes = []
+        get_current_thread_id.restype = wintypes.DWORD
+
+        swp_nomove = 0x0002
+        swp_nosize = 0x0001
+        hwnd_topmost = -1
+        hwnd_notopmost = -2
+
+        foreground = get_foreground_window()
+        current_thread = get_current_thread_id()
+        foreground_thread = get_window_thread_process_id(foreground, None) if foreground else 0
+
+        attached = False
+        if foreground_thread and foreground_thread != current_thread:
+            attached = bool(attach_thread_input(current_thread, foreground_thread, True))
+
+        try:
+            bring_window_to_top(hwnd)
+            set_active_window(hwnd)
+            set_foreground_window(hwnd)
+            set_window_pos(hwnd, hwnd_topmost, 0, 0, 0, 0, swp_nomove | swp_nosize)
+            set_window_pos(hwnd, hwnd_notopmost, 0, 0, 0, 0, swp_nomove | swp_nosize)
+            bring_window_to_top(hwnd)
+            set_foreground_window(hwnd)
+        finally:
+            if attached:
+                attach_thread_input(current_thread, foreground_thread, False)
+
+        if delay_ms > 0:
+            time.sleep(delay_ms / 1000.0)
+
     def _run_cursor_message_click(
         self,
         target,
@@ -428,6 +526,12 @@ class _VisualDiffMixin:
         self,
         target,
         short_side: int,
+        *,
+        activate_wait_ms: int = 80,
+        hover_ms: int = 0,
+        press_ms: int = 30,
+        post_click_wait_ms: int = 50,
+        restore_cursor: bool = True,
     ) -> bool:
         hwnd = self._resolve_pc_hwnd()
         if hwnd is None:
@@ -451,42 +555,30 @@ class _VisualDiffMixin:
         get_cursor_pos = user32.GetCursorPos
         get_cursor_pos.argtypes = [ctypes.POINTER(wintypes.POINT)]
         get_cursor_pos.restype = wintypes.BOOL
-        mouse_event = user32.mouse_event
-        mouse_event.argtypes = [
-            wintypes.DWORD,
-            wintypes.DWORD,
-            wintypes.DWORD,
-            wintypes.DWORD,
-            ctypes.c_size_t,
-        ]
-        mouse_event.restype = None
-
-        mouseeventf_leftdown = 0x0002
-        mouseeventf_leftup = 0x0004
 
         previous = wintypes.POINT()
         if not get_cursor_pos(ctypes.byref(previous)):
             utils.mfaalog.warning("[Py] SmartClick failed to read current cursor position")
             return False
 
-        set_foreground_window(hwnd)
-        time.sleep(0.08)
+        self._activate_window(hwnd, delay_ms=activate_wait_ms)
         if not set_cursor_pos(screen_point[0], screen_point[1]):
             utils.mfaalog.warning("[Py] SmartClick failed to move cursor for real click")
             return False
 
         try:
-            time.sleep(0.04)
-            mouse_event(mouseeventf_leftdown, 0, 0, 0, 0)
-            time.sleep(0.03)
-            mouse_event(mouseeventf_leftup, 0, 0, 0, 0)
-            time.sleep(0.05)
+            if hover_ms > 0:
+                time.sleep(hover_ms / 1000.0)
+            self._dispatch_left_click(press_ms=press_ms)
+            if post_click_wait_ms > 0:
+                time.sleep(post_click_wait_ms / 1000.0)
             return True
         except Exception as exc:
             utils.mfaalog.warning(f"[Py] SmartClick real click failed: {exc}")
             return False
         finally:
-            set_cursor_pos(previous.x, previous.y)
+            if restore_cursor:
+                set_cursor_pos(previous.x, previous.y)
 
     def _run_controller_click(
         self,
@@ -592,6 +684,7 @@ class _VisualDiffMixin:
         target,
         short_side: int,
         allow_intrusive: bool,
+        real_click_options: dict | None = None,
     ) -> bool:
         if self._is_intrusive_click_strategy(strategy) and not allow_intrusive:
             utils.mfaalog.warning(
@@ -618,7 +711,16 @@ class _VisualDiffMixin:
         if strategy == "controller_send_cursor":
             return self._run_controller_click(target=target, short_side=short_side, mode="send_cursor")
         if strategy == "real":
-            return self._run_real_click(target=target, short_side=short_side)
+            options = dict(real_click_options or {})
+            return self._run_real_click(
+                target=target,
+                short_side=short_side,
+                activate_wait_ms=int(options.get("activate_wait_ms", 80)),
+                hover_ms=int(options.get("hover_ms", 0)),
+                press_ms=int(options.get("press_ms", 30)),
+                post_click_wait_ms=int(options.get("post_click_wait_ms", 50)),
+                restore_cursor=bool(options.get("restore_cursor", True)),
+            )
 
         utils.mfaalog.error(f"[Py] SmartClick unknown strategy: {strategy}")
         return False
@@ -641,6 +743,7 @@ class _VisualDiffMixin:
         require_verify: bool = False,
         allow_intrusive: bool = False,
         lenient_verify: bool = False,
+        real_click_options: dict | None = None,
     ) -> bool:
         total_attempts = 1 + max(0, retry_times)
         last_dispatched_strategy = None
@@ -660,6 +763,7 @@ class _VisualDiffMixin:
                     target=target,
                     short_side=short_side,
                     allow_intrusive=allow_intrusive,
+                    real_click_options=real_click_options,
                 ):
                     utils.mfaalog.warning(
                         f"[Py] {action_name} strategy failed: {strategy} ({attempt + 1}/{total_attempts})"
@@ -896,6 +1000,13 @@ class SmartClick(_VisualDiffMixin, CustomAction):
             allow_intrusive = self._resolve_allow_intrusive(params)
             prefer_intrusive = self._resolve_prefer_intrusive(params)
             lenient_verify = self._resolve_lenient_verify(params)
+            real_click_options = {
+                "activate_wait_ms": int(params.get("foreground_activate_ms", 80)),
+                "hover_ms": int(params.get("foreground_hover_ms", 0)),
+                "press_ms": int(params.get("press_ms", 30)),
+                "post_click_wait_ms": int(params.get("post_click_wait_ms", 50)),
+                "restore_cursor": self._coerce_bool(params.get("restore_cursor"), default=True),
+            }
             strategies = self._resolve_click_strategies(
                 params=params,
                 allow_intrusive=allow_intrusive,
@@ -927,6 +1038,7 @@ class SmartClick(_VisualDiffMixin, CustomAction):
                 require_verify=require_verify,
                 allow_intrusive=allow_intrusive,
                 lenient_verify=lenient_verify,
+                real_click_options=real_click_options,
             )
 
         except Exception as e:

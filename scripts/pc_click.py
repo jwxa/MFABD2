@@ -25,6 +25,7 @@ MAA_CLICK_METHODS = {
 }
 
 INTRUSIVE_CLICK_MODES = {"post_cursor", "send_cursor", "real"}
+INTRUSIVE_CLICK_MODES.add("real_sendinput")
 
 
 def _message_click(hwnd: int, x: int, y: int, use_send: bool) -> None:
@@ -63,7 +64,130 @@ def _client_to_screen(hwnd: int, x: int, y: int) -> tuple[int, int]:
     return int(pt.x), int(pt.y)
 
 
-def _real_click(hwnd: int, x: int, y: int) -> None:
+def _send_left_click(press_ms: int) -> None:
+    _send_left_click_with_api(press_ms=press_ms, api="mouse_event")
+
+
+def _send_left_click_with_api(press_ms: int, api: str) -> None:
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    MOUSEEVENTF_LEFTDOWN = 0x0002
+    MOUSEEVENTF_LEFTUP = 0x0004
+
+    if api == "sendinput":
+        INPUT_MOUSE = 0
+
+        class MOUSEINPUT(ctypes.Structure):
+            _fields_ = [
+                ("dx", wintypes.LONG),
+                ("dy", wintypes.LONG),
+                ("mouseData", wintypes.DWORD),
+                ("dwFlags", wintypes.DWORD),
+                ("time", wintypes.DWORD),
+                ("dwExtraInfo", ctypes.c_size_t),
+            ]
+
+        class INPUT_UNION(ctypes.Union):
+            _fields_ = [("mi", MOUSEINPUT)]
+
+        class INPUT(ctypes.Structure):
+            _anonymous_ = ("u",)
+            _fields_ = [("type", wintypes.DWORD), ("u", INPUT_UNION)]
+
+        SendInput = user32.SendInput
+        SendInput.argtypes = [wintypes.UINT, ctypes.POINTER(INPUT), ctypes.c_int]
+        SendInput.restype = wintypes.UINT
+
+        def dispatch(flags: int) -> None:
+            payload = INPUT(type=INPUT_MOUSE, mi=MOUSEINPUT(0, 0, 0, flags, 0, 0))
+            sent = SendInput(1, ctypes.byref(payload), ctypes.sizeof(INPUT))
+            if sent != 1:
+                raise ctypes.WinError(ctypes.get_last_error())
+
+        dispatch(MOUSEEVENTF_LEFTDOWN)
+        time.sleep(max(0, press_ms) / 1000.0)
+        dispatch(MOUSEEVENTF_LEFTUP)
+        return
+
+    mouse_event = user32.mouse_event
+    mouse_event.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD, ctypes.c_size_t]
+    mouse_event.restype = None
+    mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0)
+    time.sleep(max(0, press_ms) / 1000.0)
+    mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0)
+
+
+def _sendinput_move(screen_x: int, screen_y: int) -> None:
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+
+    class MOUSEINPUT(ctypes.Structure):
+        _fields_ = [
+            ("dx", wintypes.LONG),
+            ("dy", wintypes.LONG),
+            ("mouseData", wintypes.DWORD),
+            ("dwFlags", wintypes.DWORD),
+            ("time", wintypes.DWORD),
+            ("dwExtraInfo", ctypes.c_size_t),
+        ]
+
+    class INPUT_UNION(ctypes.Union):
+        _fields_ = [("mi", MOUSEINPUT)]
+
+    class INPUT(ctypes.Structure):
+        _anonymous_ = ("u",)
+        _fields_ = [("type", wintypes.DWORD), ("u", INPUT_UNION)]
+
+    SendInput = user32.SendInput
+    SendInput.argtypes = [wintypes.UINT, ctypes.POINTER(INPUT), ctypes.c_int]
+    SendInput.restype = wintypes.UINT
+    GetSystemMetrics = user32.GetSystemMetrics
+    GetSystemMetrics.argtypes = [ctypes.c_int]
+    GetSystemMetrics.restype = ctypes.c_int
+
+    INPUT_MOUSE = 0
+    MOUSEEVENTF_MOVE = 0x0001
+    MOUSEEVENTF_ABSOLUTE = 0x8000
+    MOUSEEVENTF_VIRTUALDESK = 0x4000
+    SM_XVIRTUALSCREEN = 76
+    SM_YVIRTUALSCREEN = 77
+    SM_CXVIRTUALSCREEN = 78
+    SM_CYVIRTUALSCREEN = 79
+
+    vx = GetSystemMetrics(SM_XVIRTUALSCREEN)
+    vy = GetSystemMetrics(SM_YVIRTUALSCREEN)
+    vw = max(1, GetSystemMetrics(SM_CXVIRTUALSCREEN))
+    vh = max(1, GetSystemMetrics(SM_CYVIRTUALSCREEN))
+    abs_x = round((screen_x - vx) * 65535 / max(vw - 1, 1))
+    abs_y = round((screen_y - vy) * 65535 / max(vh - 1, 1))
+
+    payload = INPUT(
+        type=INPUT_MOUSE,
+        mi=MOUSEINPUT(
+            abs_x,
+            abs_y,
+            0,
+            MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK,
+            0,
+            0,
+        ),
+    )
+    sent = SendInput(1, ctypes.byref(payload), ctypes.sizeof(INPUT))
+    if sent != 1:
+        raise ctypes.WinError(ctypes.get_last_error())
+
+
+def _real_click(
+    hwnd: int,
+    x: int,
+    y: int,
+    *,
+    activate_wait_ms: int = 100,
+    hover_ms: int = 0,
+    press_ms: int = 30,
+    post_click_wait_ms: int = 50,
+    restore_cursor: bool = True,
+    move_only: bool = False,
+    pointer_api: str = "setcursor",
+) -> None:
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     SetForegroundWindow = user32.SetForegroundWindow
     SetForegroundWindow.argtypes = [wintypes.HWND]
@@ -74,12 +198,6 @@ def _real_click(hwnd: int, x: int, y: int) -> None:
     GetCursorPos = user32.GetCursorPos
     GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
     GetCursorPos.restype = wintypes.BOOL
-    mouse_event = user32.mouse_event
-    mouse_event.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD, ctypes.c_size_t]
-    mouse_event.restype = None
-
-    MOUSEEVENTF_LEFTDOWN = 0x0002
-    MOUSEEVENTF_LEFTUP = 0x0004
 
     prev = wintypes.POINT()
     if not GetCursorPos(ctypes.byref(prev)):
@@ -87,15 +205,25 @@ def _real_click(hwnd: int, x: int, y: int) -> None:
 
     screen_x, screen_y = _client_to_screen(hwnd, x, y)
     SetForegroundWindow(hwnd)
-    time.sleep(0.1)
-    if not SetCursorPos(screen_x, screen_y):
+    time.sleep(max(0, activate_wait_ms) / 1000.0)
+    if pointer_api == "sendinput":
+        _sendinput_move(screen_x, screen_y)
+    elif not SetCursorPos(screen_x, screen_y):
         raise ctypes.WinError(ctypes.get_last_error())
-    time.sleep(0.05)
-    mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0)
-    time.sleep(0.03)
-    mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0)
-    time.sleep(0.05)
-    SetCursorPos(prev.x, prev.y)
+    if hover_ms > 0:
+        time.sleep(hover_ms / 1000.0)
+
+    try:
+        if not move_only:
+            _send_left_click_with_api(
+                press_ms=press_ms,
+                api="sendinput" if pointer_api == "sendinput" else "mouse_event",
+            )
+            if post_click_wait_ms > 0:
+                time.sleep(post_click_wait_ms / 1000.0)
+    finally:
+        if restore_cursor:
+            SetCursorPos(prev.x, prev.y)
 
 
 def _cursor_message_click(hwnd: int, x: int, y: int, use_send: bool) -> None:
@@ -176,7 +304,7 @@ def main() -> None:
     )
     ap.add_argument(
         "--mode",
-        choices=["post", "send", "post_cursor", "send_cursor", "real"],
+        choices=["post", "send", "post_cursor", "send_cursor", "real", "real_sendinput"],
         default="post",
         help="Click implementation.",
     )
@@ -185,6 +313,12 @@ def main() -> None:
         action="store_true",
         help="Allow cursor-moving / foreground click implementations.",
     )
+    ap.add_argument("--foreground-activate-ms", type=int, default=100, help="Wait after foreground activation in real mode.")
+    ap.add_argument("--real-hover-ms", type=int, default=0, help="Hover at the target before clicking in real mode.")
+    ap.add_argument("--press-ms", type=int, default=30, help="Left-button hold duration in real mode.")
+    ap.add_argument("--post-click-wait-ms", type=int, default=50, help="Wait after click before optional cursor restore in real mode.")
+    ap.add_argument("--keep-cursor", action="store_true", help="Do not restore the previous cursor position after a real-mode move/click.")
+    ap.add_argument("--move-only", action="store_true", help="Only move the cursor to the real-mode target without clicking.")
     args = ap.parse_args()
 
     if args.preset is None and (args.x is None or args.y is None):
@@ -207,8 +341,10 @@ def main() -> None:
     if backend == "auto":
         backend = "legacy" if args.mode == "real" else "maa"
 
-    if args.mode == "real" and backend == "maa":
-        raise SystemExit("mode=real is only supported with --backend legacy")
+    if args.mode in {"real", "real_sendinput"} and backend == "maa":
+        raise SystemExit("real foreground modes are only supported with --backend legacy")
+    if args.move_only and args.mode not in {"real", "real_sendinput"}:
+        raise SystemExit("--move-only is only supported with real foreground modes")
     if (backend == "legacy" or args.mode in INTRUSIVE_CLICK_MODES) and not args.allow_intrusive_input:
         raise SystemExit(
             "Refusing intrusive click mode because it may activate the window or move the cursor. "
@@ -260,8 +396,19 @@ def main() -> None:
     else:
         _activate_window(window.hwnd)
         for i in range(args.repeat):
-            if args.mode == "real":
-                _real_click(window.hwnd, client_x, client_y)
+            if args.mode in {"real", "real_sendinput"}:
+                _real_click(
+                    window.hwnd,
+                    client_x,
+                    client_y,
+                    activate_wait_ms=args.foreground_activate_ms,
+                    hover_ms=args.real_hover_ms,
+                    press_ms=args.press_ms,
+                    post_click_wait_ms=args.post_click_wait_ms,
+                    restore_cursor=not args.keep_cursor,
+                    move_only=args.move_only,
+                    pointer_api="sendinput" if args.mode == "real_sendinput" else "setcursor",
+                )
             elif args.mode == "send_cursor":
                 _cursor_message_click(window.hwnd, client_x, client_y, use_send=True)
             elif args.mode == "post_cursor":

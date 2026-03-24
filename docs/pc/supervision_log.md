@@ -806,6 +806,14 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
     - `docs/pc/screenshots/lastnight_probe_dpad_left_from_npc_20260324-120000_raw.png`
   - 即使把队伍拖到桌面左侧，再直接点击桌面左半边，也没有切到 `末日之书`：
     - `docs/pc/screenshots/lastnight_probe_table_click_from_tableleft_pos_20260324-121754_raw.png`
+  - 用户进一步确认了 PC 端的人工目标点：
+    - 需要点击 NPC 头顶的交互气泡，而不是右下对话按钮
+    - 参考图：会话内用户附图（红框标注气泡）
+  - 自动化侧已立即补做了该目标点的输入探针，但截至当前仍未复现人工点击效果：
+    - `post_cursor` 气泡点击：`docs/pc/screenshots/lastnight_manual_bubble_click_probe_20260324-130740_raw.png`
+    - `real` 气泡点击：`docs/pc/screenshots/lastnight_manual_bubble_click_real_probe_20260324-131130_raw.png`
+    - `send_cursor` 气泡邻域点击：`docs/pc/screenshots/lastnight_bubble_neighborhood_sendcursor_probe_20260324-131458_raw.png`
+    - 强制前台后的 `real` 气泡点击：`docs/pc/screenshots/lastnight_manual_bubble_click_real_foreground_probe_20260324-132003_raw.png`
 - 监督结论更新：
   - `Weekly_LastNight_Move -> Weekly_LastNight_MenuPage` 的 blocker 继续收缩：
     - “如何在 PC 地图页移动”这一层已经不再是核心未知
@@ -813,10 +821,37 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
   - 当前已能明确判断：
     - `罗安` NPC 对话链是一个可复现但错误的分支
     - 因此不能把“摇杆上推 + 对话按钮”直接接入 formal chain，否则会把 Weekly 主链引到错误页面
+    - 用户确认“正确人工对象是 NPC 气泡”后，问题已进一步收缩为“该对象的自动化输入语义尚未被复现”，而不再是“目标对象未知”
   - 新增探索节点的直接入口验证也补做了：
     - `python scripts/pc_run_task.py Weekly_LastNight_NearNpc_PC --input-profile debug --timeout 60`
     - 结果：节点已能被框架加载，但在已被多轮手工探针改写过的现场上仍会因实时 ROI/OCR 波动超时
     - 这进一步支持当前策略：先把节点作为探索资产沉淀，不贸然接入正式 Weekly 分发
   - 更合理的下一步应是：
-    - 继续围绕桌面/书本对象做最小探针
+    - 围绕 NPC 气泡继续做“输入方式”隔离，而不是继续发散寻找错误对象
     - 在确认真实 `末日之书` 入口前，仅保留新的 PC 探索节点，不污染正式 Weekly 分发逻辑
+
+### 2026-03-24 / LastNight 气泡输入进一步收缩：强前台 hover 与 SendInput 仍未打通
+
+- 本轮新增/调整：
+  - 新增 `Weekly_LastNight_NpcBubbleHover_PC`
+  - `SmartClick real` 新增 hover/press/restore 参数，并补齐与 `pc_click.py` 一致的强前台激活路径
+  - `scripts/pc_click.py` 新增 `real_sendinput` 探针模式
+- 本轮实际验证：
+  - `python scripts/pc_run_task.py Weekly_LastNight_NpcBubbleHover_PC --input-profile safe --timeout 45`
+  - 在补齐强前台激活后再次复跑同一节点
+  - `python scripts/pc_click.py --backend legacy --mode real_sendinput --allow-intrusive-input --force-720p --x 959 --y 186 --foreground-activate-ms 220 --real-hover-ms 500 --press-ms 120 --post-click-wait-ms 900`
+- 结果：
+  - 两次 `Weekly_LastNight_NpcBubbleHover_PC` 都失败
+  - agent 日志明确出现：
+    - `SmartClick verify failed via real`
+    - `SmartClick exhausted all click strategies without page change`
+  - `SendInput` 直接探针后，再复核 `Weekly_LastNight_NpcOverlay_PC` 也没有命中已知 NPC 叠层
+- 新的 blocker 定性：
+  - 问题已经不再只是“普通 Win32 后台点击太弱”
+  - 即使提升到“强前台激活 + hover + 更真实的 SendInput 鼠标输入”，当前记录的气泡点也没有推进到已知目标页
+  - 剩余不确定性进一步压缩为两种可能：
+    - 当前气泡目标点仍不够准，真实热区更偏
+    - 人工点击后的第一落点并不是现有 `DialogueOverlay / NpcOverlay / MenuPage` 三类，而是一个尚未建模的新中间态
+- 监督建议：
+  - 暂不继续污染 formal chain
+  - 后续优先拿到“人工点击气泡后的第一落点页面”证据，或者围绕气泡框做小范围坐标扫描

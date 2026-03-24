@@ -196,6 +196,84 @@
     ],
     "doc": "PC exploratory node: keep the follow-up chain on the confirmed Last Night HUD instead of keying on 罗安 OCR directly. A direct 2026-03-24 validation run showed the in-game font is currently OCRed as garbled text (for example ЖдЛА), so the exploratory chain intentionally falls back to the stable HUD gate and relies on the preceding swipe to establish proximity."
   },
+  "Weekly_LastNight_NpcBubble_PC": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "Weekly_LastNight_DialogueOverlay_PC",
+      "Weekly_LastNight_MenuPage",
+      "Weekly_LastNight_NpcBubble_PC"
+    ],
+    "post_delay": 1500,
+    "max_hit": 2,
+    "roi": [
+      221,
+      50,
+      212,
+      100
+    ],
+    "expected": [
+      "最高伤害",
+      "战斗分布"
+    ],
+    "target": [
+      959,
+      186
+    ],
+    "doc": "PC exploratory node: user-confirmed manual interaction target for entering the 罗安 dialogue is the speech bubble above the NPC's head rather than the bottom-right talk shortcut. As of 2026-03-24, automation probes at this target with post_cursor/send_cursor/real still failed to advance the scene, so this node is kept standalone for future input-method isolation and is not wired into the formal weekly chain."
+  },
+  "Weekly_LastNight_NpcBubbleHover_PC": {
+    "recognition": "OCR",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        959,
+        186
+      ],
+      "detect_roi": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "settle_delay": 1800,
+      "retry_times": 1,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 350,
+      "press_ms": 80,
+      "post_click_wait_ms": 500,
+      "restore_cursor": false,
+      "verify_hit_any": [
+        "Weekly_LastNight_DialogueOverlay_PC",
+        "Weekly_LastNight_MenuPage"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "Weekly_LastNight_DialogueOverlay_PC",
+      "Weekly_LastNight_MenuPage"
+    ],
+    "post_delay": 500,
+    "max_hit": 1,
+    "roi": [
+      221,
+      50,
+      212,
+      100
+    ],
+    "expected": [
+      "最高伤害",
+      "战斗分布"
+    ],
+    "doc": "PC exploratory node: isolate whether the user-confirmed NPC speech-bubble target only responds to a foreground hover-then-real-click sequence with a slightly longer dwell and press. This remains standalone and does not rewrite the formal weekly chain until verified."
+  },
   "Weekly_LastNight_TalkButton_PC": {
     "recognition": "OCR",
     "action": "Click",
