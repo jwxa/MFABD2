@@ -39,6 +39,31 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
 - **决策**：跳过 P1 的实机验证部分，先推进 P2（通用 UI 差异层）的代码准备工作
 - **原因**：P2 的代码/配置工作可以离线完成，不需要游戏运行
 
+### 决策 2A：`LastNight` 的 PC 正式回收 blocker 已从 `Global_BackToQC1` 后移到 `Global_ToHomePage`
+
+- **时间**：2026-03-25
+- **现象**：
+  - `Weekly_LastNight_End` 进入恢复链后，失败现场并不落在 `Global_BackToQC1`
+  - 单独运行 `Global_ToHomePage` 时，失败截图固定在 `LastNight RESULT` 页：
+    - `debug_pyapi/global_tohomepage_20260325-013751/on_error/Global_ToHomePage_2026.03.25-01.38.14.527.png`
+  - 从正式链 `Weekly_LastNight_LeavButt` 继续往后跑时，失败截图固定在 `成长` 页：
+    - `debug_pyapi/weekly_lastnight_leavbutt_20260325-014116/on_error/Global_ToHomePage_Reset_2026.03.25-01.43.14.678.png`
+- **分析**：
+  - `Weekly_LastNight_End` 的 PC override 已经把 `next` 改成 `[JumpBack]Global_ToHomePage`
+  - `debug_pyapi/weekly_lastnight_leavbutt_20260325-014116/summary.json` 显示 `Global_ToHomePage_Reset` 在 `成长` 页能识别左上返回箭头，但背景安全点击会出现假成功后持续失败，说明问题不在“认不到返回箭头”，而在“该页需要专门的恢复语义”
+  - 因此继续投入 `Global_BackToQC1` 没有收益，应该把精力集中到 `Global_ToHomePage` 对 PC 专有结果页/成长页的恢复
+- **决策**：
+  - 在 `assets/resource/PC/pipeline/Global_PC.json` 增加两个专用恢复节点：
+    - `Global_ToHomePage_LastNightResult_PC`
+    - `Global_ToHomePage_Growth_PC`
+  - 两者都放在 generic `Global_ToHomePage_Reset` 之前，避免继续依赖背景安全点击在该类页面上假收口
+- **影响**：
+  - P1 剩余工作从“是否要做 `Global_BackToQC1` 的 PC override”收敛为“验证 `Global_ToHomePage` 新增恢复点是否打通正式链”
+  - 后续 live 回归应优先验证：
+    - `Global_ToHomePage_LastNightResult_PC`
+    - `Global_ToHomePage_Growth_PC`
+    - `Weekly_LastNight_LeavButt -> Weekly_LastNight_End -> Global_ToHomePage`
+
 ### 决策 3：推进策略
 
 - **计划**：

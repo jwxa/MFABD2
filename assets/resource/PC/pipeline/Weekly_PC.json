@@ -451,6 +451,49 @@
     ],
     "doc": "PC override: the RESULT-page `离开` button is still OCR-stable, but like `去战斗` it needs a real click to trigger the transition. Background-safe clicks can leave the runner parked on the result page, while a real click reaches the loading screen within about 0.5 to 3 seconds."
   },
+  "Weekly_LastNight_InBattle": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          920,
+          100,
+          120,
+          60
+        ],
+        "template": [
+          "LastNightInBattleHudPC.png"
+        ],
+        "threshold": 0.78
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          45,
+          603,
+          252,
+          98
+        ],
+        "expected": [
+          "20次中",
+          "还剩",
+          "次攻击中"
+        ]
+      }
+    ],
+    "action": "Click",
+    "next": [
+      "Weekly_LastNight_LeavButt",
+      "Weekly_LastNight_InBattle"
+    ],
+    "post_delay": 5000,
+    "target": [
+      1017,
+      40
+    ],
+    "doc": "PC override: the Android bottom-left OCR is intermittently absent on live PC battle frames, which can make the shared node time out mid-run. Add a stable top-right battle-HUD template captured from confirmed PC LastNight combat, while keeping the original OCR as a secondary recognizer."
+  },
   "Weekly_LastNight_MovePadUp_PC": {
     "recognition": "OCR",
     "action": "Swipe",
@@ -992,6 +1035,12 @@
       ".*抽.*乐"
     ],
     "doc": "PC override: relax the homepage OCR gate before entering 我的小屋, matching the Android flow while accepting shorter PC OCR text."
+  },
+  "Weekly_LastNight_End": {
+    "next": [
+      "[JumpBack]Global_ToHomePage"
+    ],
+    "doc": "PC override: the shared Android `Global_BackToQC1` recovery depends on the quick-card template `BusinQuickIcoGE.png`, which does not match the confirmed PC post-LastNight scene. Reuse the already-validated PC `Global_ToHomePage` chain instead of building a separate QC1 recovery branch for this single weekly exit."
   },
   "Weekly_VisitCabin_Start": {
     "on_error": [

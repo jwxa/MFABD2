@@ -3,6 +3,8 @@
     "next": [
       "Global_ToHomePage_CardCollection_PC",
       "Global_ToHomePage_ActivityOverlay",
+      "Global_ToHomePage_LastNightResult_PC",
+      "Global_ToHomePage_GrowthVerify_PC",
       "Global_ToHomePage_GlupyPreview_PC",
       "Global_ToHomePage_Enter",
       "Global_ToHomePage_GlupyInnerHome_PC",
@@ -10,7 +12,7 @@
       "Global_ToHomePage_LoginTouch_PC",
       "Global_ToHomePage_Reset"
     ],
-    "doc": "PC override: close the known card-collection or activity overlay pages first, then treat the confirmed Glupy Diner preview page as a usable homepage variant, add a dedicated inner-page Home recovery step, and accept the title screen as a recoverable pre-home entry before falling back to the shared Android-style home/back reset chain."
+    "doc": "PC override: close the known card-collection or activity overlay pages first, absorb the confirmed LastNight result/growth detours with dedicated intrusive-safe exits, then treat the confirmed Glupy Diner preview page as a usable homepage variant, add a dedicated inner-page Home recovery step, and accept the title screen as a recoverable pre-home entry before falling back to the shared Android-style home/back reset chain."
   },
   "Global_ToHomePage_CardCollection_PC": {
     "recognition": "OCR",
@@ -152,6 +154,164 @@
       "Global_ToHomePage_Reset"
     ],
     "doc": "PC override: when the semi-transparent activity overlay is still open, close the overlay first and only then accept the Glupy preview or a normal home state. Use a large center-panel diff ROI so button hover/press flashes do not masquerade as a successful page close."
+  },
+  "Global_ToHomePage_LastNightResult_PC": {
+    "recognition": "OCR",
+    "roi": [
+      1060,
+      648,
+      127,
+      48
+    ],
+    "expected": [
+      "离开"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        1138,
+        674
+      ],
+      "detect_roi": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "settle_delay": 2600,
+      "retry_times": 1,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 180,
+      "press_ms": 90,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Global_WaitingForLoading"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "[JumpBack]Global_WaitingForLoading",
+      "Global_ToHomePage"
+    ],
+    "doc": "PC override: the LastNight RESULT page can survive long enough to enter the generic home-recovery chain. Reuse the already-validated intrusive `离开` click semantics from the weekly task, then hand control back to loading/home recovery instead of letting the generic Reset node fake-progress on the result screen."
+  },
+  "Global_ToHomePage_Growth_PC": {
+    "recognition": "OCR",
+    "roi": [
+      40,
+      0,
+      320,
+      84
+    ],
+    "expected": [
+      ".*成长.*"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        82,
+        33
+      ],
+      "detect_roi": [
+        0,
+        0,
+        240,
+        120
+      ],
+      "settle_delay": 1800,
+      "retry_times": 1,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 180,
+      "press_ms": 90,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Global_ToHomePage_LastNightResult_PC",
+        "Global_WaitingForLoading",
+        "Global_ToHomePage_GlupyPreview_PC",
+        "Global_ToHomePage_Enter",
+        "Global_ToHomePage_HomeButton"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "Global_ToHomePage_LastNightResult_PC",
+      "[JumpBack]Global_WaitingForLoading",
+      "Global_ToHomePage_GlupyPreview_PC",
+      "Global_ToHomePage_Enter",
+      "Global_ToHomePage_HomeButton",
+      "Global_ToHomePage"
+    ],
+    "focus": "PC growth page back",
+    "doc": "PC override: after LastNight the client can park on a `成长` page whose top-left back arrow matches the generic Reset template but ignores background-safe clicks. Detect the growth title explicitly and use a verified intrusive back click so recovery only advances when the page actually unwinds."
+  },
+  "Global_ToHomePage_GrowthVerify_PC": {
+    "recognition": "OCR",
+    "roi": [
+      40,
+      0,
+      320,
+      84
+    ],
+    "expected": [
+      ".*成长.*"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        114,
+        32
+      ],
+      "detect_roi": [
+        220,
+        80,
+        1020,
+        600
+      ],
+      "settle_delay": 1200,
+      "retry_times": 1,
+      "threshold": 12.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "prefer_intrusive": false,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 80,
+      "verify_miss_all": [
+        "Global_ToHomePage_GrowthVerify_PC"
+      ],
+      "require_verify": true,
+      "lenient_verify": false
+    },
+    "next": [
+      "Global_ToHomePage"
+    ],
+    "focus": "PC growth page verified back",
+    "doc": "PC override: use a stricter recovery path for the post-LastNight `成长` page. Aim near the real back-arrow center and only accept success after the `成长` header disappears, so hover flashes no longer masquerade as a completed exit."
   },
   "Global_ToHomePage_GlupyPreview_PC": {
     "recognition": "TemplateMatch",
@@ -309,6 +469,21 @@
     ],
     "focus": "PC title logo -> touch",
     "doc": "PC override: when the task starts from the title screen, recognize the stable BROWN DUST II logo and click the fixed TOUCH TO START area once, then hand control back to the normal home recovery chain."
+  },
+  "PC_FullscreenOCR_Probe": {
+    "recognition": "OCR",
+    "action": "StopTask",
+    "roi": [
+      0,
+      0,
+      1280,
+      720
+    ],
+    "expected": [
+      ".*"
+    ],
+    "focus": "PC debug fullscreen OCR",
+    "doc": "PC debug probe: dump all fullscreen OCR results from the current live scene and stop immediately. Use this to classify unknown PC-only mid-task pages before deciding whether the right fix belongs in recovery, map navigation, or a task-specific node."
   },
   "Global_OnceHomeButton": {
     "recognition": "TemplateMatch",
