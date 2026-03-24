@@ -927,3 +927,42 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
   - 后续应集中处理：
     - `NpcOverlay_PC` 的回退动作是否可靠
     - stage-3 继续向 `DialogueOverlay` / `末日之书` 推进的真实分支
+
+### 2026-03-24 / LastNight 图3真实入口修正为上方 `对话` 标记，对话链已可持续消费
+
+- 新事实：
+  - 图3中真正能把页面推进到大对白的，不是右下圆形 `F1` 按钮，而是 NPC 头顶的 `对话` 标记。
+  - 图3 -> 大对白成功证据：
+    - `docs/pc/screenshots/after_npcoverlay_dialogmarker_probe_20260324-203730_scaled_720.png`
+  - 大对白右侧继续箭头被点击后，不会直接进入 `末日之书`，而是回落到图3或图2：
+    - `docs/pc/screenshots/after_dialogue_arrow_probe_20260324-203918_scaled_720.png`
+- 本轮落地：
+  - `Weekly_LastNight_NpcOverlayTalk_PC`
+    - 点击目标从右下 `F1` 圆按钮改为图3上方 `对话` 标记
+    - 后期模板分数会降到约 `0.653`，因此阈值由 `0.74` 放宽到 `0.62`
+  - `Weekly_LastNight_DialogueOverlay_PC`
+    - 识别方式从 OCR 改为模板识别
+    - 新模板：`assets/resource/PC/image/LastNightDialogueOverlayIconsPC.png`
+    - 继续箭头模板：`assets/resource/PC/image/LastNightDialogueAdvanceArrowPC.png`
+    - 点击点改为对白气泡右侧继续箭头
+  - 新增对话消费链：
+    - `Weekly_LastNight_NearNpcDialogue_PC`
+    - `Weekly_LastNight_NpcBubbleToDialogue_PC`
+    - `Weekly_LastNight_NpcOverlayTalk_PC`
+    - `Weekly_LastNight_DialogueOverlay_PC`
+- 长跑验证：
+  - 执行：
+    - `python scripts/pc_run_task.py Weekly_LastNight_NpcOverlayTalk_PC --input-profile debug --timeout 90`
+  - 结果：
+    - `debug_pyapi/weekly_lastnight_npcoverlaytalk_pc_20260324-210221`
+    - run summary 节点总数：`48`
+    - `Weekly_LastNight_NpcOverlayTalk_PC` 命中 `7` 次
+    - `Weekly_LastNight_DialogueOverlay_PC` 命中 `40` 次
+    - 90 秒内未命中 `Weekly_LastNight_MenuPage`
+    - 结束现场仍为图3：`docs/pc/screenshots/after_long_dialogue_loop_20260324-210458_scaled_720.png`
+- 监督结论更新：
+  - `LastNight` 在 PC 上已经确认存在一条“稳定、可重复、非菜单”的 NPC 剧情消费支路。
+  - 当前不应把这条支路并入 `Weekly_Start` formal chain，否则会把正式周常主链稳定带入剧情循环。
+  - 当前 blocker 继续收缩为：
+    - 剧情消费到一定阶段后，是否会出现新的 stage-3 态或真正的 `末日之书` 入口。
+    - 若没有，则需要转向探索其他 PC 专有入口，而不是继续把 NPC 剧情分支误当成菜单入口。

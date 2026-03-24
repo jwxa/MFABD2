@@ -276,6 +276,51 @@
     "threshold": 0.72,
     "doc": "PC exploratory node: isolate whether the corrected stage-2 bubble marker only responds to a foreground hover-then-real-click sequence with a slightly longer dwell and press. The probe target is now aligned to the live 1280x720 bubble-icon center instead of the older far-page guess."
   },
+  "Weekly_LastNight_NearNpcDialogue_PC": {
+    "recognition": "TemplateMatch",
+    "next": [
+      "Weekly_LastNight_NpcBubbleToDialogue_PC"
+    ],
+    "post_delay": 500,
+    "roi": [
+      650,
+      180,
+      230,
+      80
+    ],
+    "template": [
+      "LastNightNearNpcLabelPC.png"
+    ],
+    "threshold": 0.72,
+    "doc": "PC dialogue-loop entry: reuse the confirmed stage-2 near-NPC label as the stable return point after each consumed dialogue line, but route into the dedicated dialogue path instead of the stage-3 confirmation stop node."
+  },
+  "Weekly_LastNight_NpcBubbleToDialogue_PC": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "Weekly_LastNight_NpcOverlayTalk_PC",
+      "Weekly_LastNight_DialogueOverlay_PC",
+      "Weekly_LastNight_MenuPage",
+      "Weekly_LastNight_NpcBubbleToDialogue_PC"
+    ],
+    "post_delay": 1500,
+    "max_hit": 20,
+    "roi": [
+      650,
+      180,
+      230,
+      80
+    ],
+    "template": [
+      "LastNightNearNpcLabelPC.png"
+    ],
+    "threshold": 0.72,
+    "target": [
+      725,
+      217
+    ],
+    "doc": "PC dialogue-loop node: click the speech-bubble marker inside the black `... 罗安` label to enter the stage-3 NPC overlay, but continue toward the dedicated dialogue path instead of treating stage-3 arrival as a success-stop."
+  },
   "Weekly_LastNight_TalkButton_PC": {
     "recognition": "TemplateMatch",
     "action": "Click",
@@ -299,31 +344,31 @@
     "doc": "PC exploratory node: alternate stage-2 shortcut. Match the bottom-right speech button with the `F` hint and click it as a fallback probe, but keep it exploratory because the user-confirmed primary path is still the black `... 罗安` label."
   },
   "Weekly_LastNight_DialogueOverlay_PC": {
-    "recognition": "OCR",
+    "recognition": "TemplateMatch",
     "action": "Click",
     "next": [
       "Weekly_LastNight_DialogueOverlay_PC",
-      "Weekly_LastNight_NpcOverlay_PC",
+      "Weekly_LastNight_NpcOverlayTalk_PC",
+      "Weekly_LastNight_NearNpcDialogue_PC",
       "Weekly_LastNight_MenuPage"
     ],
     "post_delay": 900,
-    "max_hit": 8,
+    "max_hit": 40,
     "roi": [
-      965,
-      5,
-      260,
-      90
+      990,
+      0,
+      290,
+      95
     ],
-    "expected": [
-      "F1",
-      "F2",
-      "F3"
+    "template": [
+      "LastNightDialogueOverlayIconsPC.png"
     ],
+    "threshold": 0.72,
     "target": [
-      822,
-      252
+      819,
+      307
     ],
-    "doc": "PC exploratory node: when the talk button opens the full dialogue bubble (top-right F1/F2/F3 hints visible), advance the dialogue via the bottom-right arrow inside the speech bubble. This reproduces the manual probe that consumes the unexpected NPC conversation branch."
+    "doc": "PC dialogue-loop node: detect the full dialogue bubble via the stable top-right icon cluster and advance it through the bottom-right continue chevron. Manual probes show the click consumes one dialogue line and can return either to the same overlay or back to the stage-2 near-NPC label."
   },
   "Weekly_LastNight_NpcOverlay_Confirmed_PC": {
     "recognition": "TemplateMatch",
@@ -339,6 +384,32 @@
     ],
     "threshold": 0.74,
     "doc": "PC exploratory node: success-stop once the stage-3 NPC overlay is reached. This keeps `NpcBubble_PC` usable as a focused stage-2 -> stage-3 validation entry without being forced to also solve the later overlay backtracking logic."
+  },
+  "Weekly_LastNight_NpcOverlayTalk_PC": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "Weekly_LastNight_DialogueOverlay_PC",
+      "Weekly_LastNight_MenuPage",
+      "Weekly_LastNight_NpcOverlayTalk_PC"
+    ],
+    "post_delay": 1200,
+    "max_hit": 20,
+    "roi": [
+      1110,
+      520,
+      130,
+      170
+    ],
+    "template": [
+      "LastNightNpcOverlayF1PC.png"
+    ],
+    "threshold": 0.62,
+    "target": [
+      640,
+      282
+    ],
+    "doc": "PC dialogue-loop node: stage-3 follow-up. The user-confirmed interactive object is the overhead `对话` marker above the NPC, not the bottom-right round `F1` shortcut. Clicking that marker advances into the full dialogue bubble."
   },
   "Weekly_LastNight_NpcOverlay_PC": {
     "recognition": "TemplateMatch",
