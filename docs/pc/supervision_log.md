@@ -987,3 +987,34 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
   - 这说明“图3点击 `对话` 标记 -> 消费对白 -> 回落图3”的支路没有发生回归，仍然是稳定可重复分支。
   - `summary.json` 末尾的 `latest_node.completed = false` 不应单独视为新故障；结合 `scripts/pc_run_task.py` 的 timeout 逻辑，`wait_timeout = true` 时 wrapper 会主动 `post_stop()`，最后一次节点未完成属于预期收尾噪声。
   - 因而当前主 blocker 不变，仍是“这条稳定对白支路之后，真正的 `末日之书` 入口到底何时、以什么形态出现”。
+
+### 2026-03-24 / LastNight 主页入口收敛完成，监督重点正式后移到 stage-3 菜单语义
+
+- 本轮新增事实：
+  - `Weekly_LastNight_HomePage.target` 从旧点位 `1175,652` 修正到 `1009,641` 后，formal 链已可从主页直接落到近 NPC 的 stage-2 场景。
+  - 这次主页入口修正不再经过旧假设中的 `Weekly_MoreBook_LastNight`，而是直接把链路推进到 `Weekly_LastNight_NearNpcDialogue_PC` 所在的交互区。
+  - `Weekly_LastNight_NearNpc_PC`、`NpcBubble_PC`、`NpcBubbleHover_PC`、`NearNpcDialogue_PC`、`NpcBubbleToDialogue_PC` 已统一使用新的 live ROI `[520,220,270,120]` 与更宽松阈值 `0.6`；黑条气泡点击热点已收敛到 `[621,281]`。
+  - 新增 `Weekly_LastNight_NpcOverlayMenuProbe_PC` 后，已能直接验证 stage-3 右下 `F1` 圆按钮本身；当前证据显示它不会把页面推进到 `Weekly_LastNight_MenuPage`。
+  - 已补充 `scripts/pc_click_capture_series.py` 作为留档工具，用于“单次点击 + 多时刻截图”抓取第一落点，后续可复用到 stage-3 细粒度探针。
+- 关键证据：
+  - 主页入口修正后的 probe：`debug_pyapi/weekly_lastnight_homepage_lastnighttextprobe_pc_20260324-225453`
+  - formal 主页回归：`debug_pyapi/weekly_lastnight_homepage_20260324-230938`
+  - `F1` 探针失败：`debug_pyapi/weekly_lastnight_npcoverlaymenuprobe_pc_20260324-231559`
+  - 长跑仍未进菜单：`debug_pyapi/weekly_lastnight_homepage_20260324-231952`
+  - 长跑统计收敛到：
+    - `Weekly_LastNight_HomePage`: `1`
+    - `Weekly_LastNight_NearNpcDialogue_PC`: `1`
+    - `Weekly_LastNight_NpcBubbleToDialogue_PC`: `1`
+    - `Weekly_LastNight_NpcOverlayTalk_PC`: `20`
+    - `Weekly_LastNight_DialogueOverlay_PC`: `40`
+- 监督结论更新：
+  - 主页入口、地图移动、近 NPC 模板门都不再是当前主 blocker。
+  - 当前被证伪的路径应明确冻结：
+    - 把右下 `F1` 圆按钮当作菜单入口
+    - 继续把 blocker 归因到旧主页点击点 `1175,652`
+  - 当前应聚焦的唯一主问题已经更新为：
+    - PC 的 stage-2 / stage-3 交互语义是否和安卓 `末日之书` 菜单是两种不同状态
+    - 是否需要新增独立 `Weekly_LastNight_MenuPage_PC`，而不是继续沿用安卓菜单页判定
+- 后续建议：
+  - 先做 git checkpoint，再继续对 stage-3 做 bounded click / first-frame capture probe。
+  - 并行审查安卓 `Weekly_LastNight_MenuPage` 的识别条件；若安卓菜单语义与当前 PC 现场明显不一致，则尽早拆分 PC 独立菜单页节点，避免继续用错误抽象逼近。

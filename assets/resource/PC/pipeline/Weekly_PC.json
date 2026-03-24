@@ -51,6 +51,12 @@
     "doc": "PC override: arcade label shifts left in the homepage icon cluster; keep Android OCR click logic and only retune ROI."
   },
   "Weekly_LastNight_HomePage": {
+    "next": [
+      "Weekly_LastNight_NearNpcDialogue_PC",
+      "Weekly_LastNight_MenuPage",
+      "Weekly_MoreBook_LastNight",
+      "Weekly_LastNight_HomePageSwipe"
+    ],
     "roi": [
       98,
       656,
@@ -58,8 +64,8 @@
       32
     ],
     "target": [
-      1175,
-      652
+      1009,
+      641
     ],
     "expected": [
       ".*抽.*乐"
@@ -132,6 +138,189 @@
     ],
     "doc": "PC override: drag inside the left book-grid body instead of Android's far-left gutter, then use SmartScroll visual diff to decide whether the collection page actually moved. In debug mode, prefer send_cursor for this page because the collection grid is less responsive to plain PostMessage-style swipes."
   },
+  "Weekly_LastNight_MapHudStop_Start_PC": {
+    "recognition": "OCR",
+    "next": [
+      "Weekly_LastNight_HomePage_MapHudStop_PC"
+    ],
+    "roi": [
+      98,
+      656,
+      66,
+      32
+    ],
+    "expected": [
+      ".*抽.*乐"
+    ],
+    "doc": "PC debug entry: verify the shared homepage state and branch into a dedicated Last Night reset chain that stops on the far map HUD. This keeps exploratory reruns isolated from the formal weekly task."
+  },
+  "Weekly_LastNight_HomePage_MapHudStop_PC": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "Weekly_MoreBook_LastNight_MapHudStop_PC",
+      "Weekly_LastNight_HomePageSwipe_MapHudStop_PC"
+    ],
+    "roi": [
+      98,
+      656,
+      66,
+      32
+    ],
+    "target": [
+      1175,
+      652
+    ],
+    "expected": [
+      ".*抽.*乐"
+    ],
+    "doc": "PC debug chain: click the homepage LAST NIGHT preview card and continue only until the map HUD is reached, without reusing the placeholder long-press branch."
+  },
+  "Weekly_LastNight_HomePage_LastNightTextProbe_PC": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "Weekly_LastNight_NearNpcDialogue_PC",
+      "Weekly_LastNight_MenuPage",
+      "Weekly_MoreBook_LastNight",
+      "Weekly_LastNight_HomePageSwipe"
+    ],
+    "roi": [
+      98,
+      656,
+      66,
+      32
+    ],
+    "target": [
+      1009,
+      641
+    ],
+    "expected": [
+      ".*抽.*乐"
+    ],
+    "doc": "PC bounded probe: click the center of the live LAST NIGHT label found by the full-screen OCR probe, instead of the older far-right preview-card hotspot."
+  },
+  "Weekly_LastNight_HomePage_ReturnBattleProbe_PC": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "Weekly_MoreBook_LastNight",
+      "Weekly_LastNight_HomePageSwipe"
+    ],
+    "roi": [
+      98,
+      656,
+      66,
+      32
+    ],
+    "target": [
+      1009,
+      676
+    ],
+    "expected": [
+      ".*抽.*乐"
+    ],
+    "doc": "PC bounded probe: click the center of the live 返回战场 button under the LAST NIGHT label. The homepage OCR probe shows this text cluster sits well left of the older 1175,652 target."
+  },
+  "Weekly_LastNight_HomePageSwipe_MapHudStop_PC": {
+    "recognition": "OCR",
+    "action": "Custom",
+    "custom_action": "SmartScroll",
+    "custom_action_param": {
+      "begin": [
+        230,
+        610
+      ],
+      "end": [
+        230,
+        235
+      ],
+      "duration": 650,
+      "controller_mode": "postthread",
+      "intrusive_controller_mode": "send_cursor",
+      "short_side": 720,
+      "detect_roi": [
+        70,
+        135,
+        300,
+        470
+      ],
+      "settle_delay": 1200,
+      "retry_times": 1,
+      "threshold": 5.0
+    },
+    "next": [
+      "Weekly_MoreBook_LastNight_MapHudStop_PC",
+      "Weekly_LastNight_HomePageSwipe_MapHudStop_PC"
+    ],
+    "pre_delay": 1000,
+    "roi": [
+      99,
+      78,
+      212,
+      630
+    ],
+    "expected": [
+      "角色游戏卡"
+    ],
+    "doc": "PC debug chain: scroll the collection page until the LAST NIGHT card is reachable, then hand over to the dedicated map-HUD stop node instead of the formal chain."
+  },
+  "Weekly_MoreBook_LastNight_MapHudStop_PC": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "[JumpBack]Global_WaitingForLoading",
+      "Weekly_LastNight_MapHudStop_PC",
+      "Weekly_MoreBook_LastNight_MapHudStop_PC"
+    ],
+    "post_delay": 8000,
+    "roi": [
+      630,
+      315,
+      220,
+      255
+    ],
+    "threshold": 0.9,
+    "expected": [
+      "混战"
+    ],
+    "target_offset": [
+      0,
+      -100,
+      0,
+      0
+    ],
+    "doc": "PC debug chain: enter the LAST NIGHT card and stop as soon as the far map HUD is back, so movement and click-capture probes can always restart from a known state."
+  },
+  "Weekly_LastNight_MapHudStop_PC": {
+    "recognition": "OCR",
+    "action": "StopTask",
+    "roi": [
+      221,
+      50,
+      212,
+      100
+    ],
+    "expected": [
+      "最高伤害",
+      "战斗分布"
+    ],
+    "doc": "PC debug stop node: confirm the far Last Night map HUD and stop there. Use this as the stable reset point before running movement or first-frame capture probes."
+  },
+  "Weekly_HomeFullOcrProbe_PC": {
+    "recognition": "OCR",
+    "action": "StopTask",
+    "roi": [
+      0,
+      0,
+      1280,
+      720
+    ],
+    "expected": [
+      "抽乐"
+    ],
+    "doc": "PC debug probe: dump full-screen homepage OCR results into the task summary so the current Last Night entry card text can be re-identified without manual screenshot markup."
+  },
   "Weekly_LastNight_Move": {
     "recognition": "OCR",
     "roi": [
@@ -178,6 +367,99 @@
     "end_hold": 400,
     "doc": "PC exploratory node: stage-1 movement from the far Last Night HUD into the NPC interaction area. User-confirmed screenshots now distinguish this far map page from the later clickable near-NPC state, so this node only owns the d-pad approach step."
   },
+  "Weekly_LastNight_MovePadUp_LeftProbe_PC": {
+    "recognition": "OCR",
+    "action": "Swipe",
+    "next": [
+      "Weekly_LastNight_NearNpc_PC",
+      "Weekly_LastNight_MenuPage"
+    ],
+    "post_delay": 1500,
+    "max_hit": 1,
+    "roi": [
+      221,
+      50,
+      212,
+      100
+    ],
+    "expected": [
+      "最高伤害",
+      "战斗分布"
+    ],
+    "begin": [
+      162,
+      588
+    ],
+    "end": [
+      128,
+      520
+    ],
+    "duration": 1800,
+    "end_hold": 400,
+    "doc": "PC bounded probe: keep the same d-pad start point but sweep to a slightly left-up end point. Use this to test whether the current approach path is biasing the team onto the NPC instead of the true Last Night interactable."
+  },
+  "Weekly_LastNight_MovePadUp_DeepProbe_PC": {
+    "recognition": "OCR",
+    "action": "Swipe",
+    "next": [
+      "Weekly_LastNight_NearNpc_PC",
+      "Weekly_LastNight_MenuPage"
+    ],
+    "post_delay": 1500,
+    "max_hit": 1,
+    "roi": [
+      221,
+      50,
+      212,
+      100
+    ],
+    "expected": [
+      "最高伤害",
+      "战斗分布"
+    ],
+    "begin": [
+      162,
+      588
+    ],
+    "end": [
+      162,
+      500
+    ],
+    "duration": 1800,
+    "end_hold": 400,
+    "doc": "PC bounded probe: keep the same lane but push further upward before releasing. This isolates whether the existing upward move simply stops too early and never reaches the real interactable."
+  },
+  "Weekly_LastNight_MovePadUp_RightProbe_PC": {
+    "recognition": "OCR",
+    "action": "Swipe",
+    "next": [
+      "Weekly_LastNight_NearNpc_PC",
+      "Weekly_LastNight_MenuPage"
+    ],
+    "post_delay": 1500,
+    "max_hit": 1,
+    "roi": [
+      221,
+      50,
+      212,
+      100
+    ],
+    "expected": [
+      "最高伤害",
+      "战斗分布"
+    ],
+    "begin": [
+      162,
+      588
+    ],
+    "end": [
+      196,
+      520
+    ],
+    "duration": 1800,
+    "end_hold": 400,
+    "doc": "PC bounded probe: keep the same d-pad start point but sweep to a slightly right-up end point. Use this to check whether the true menu interaction sits on the NPC's right side instead of the current straight-up approach."
+  },
   "Weekly_LastNight_NearNpc_PC": {
     "recognition": "TemplateMatch",
     "next": [
@@ -185,15 +467,15 @@
     ],
     "post_delay": 500,
     "roi": [
-      650,
-      180,
-      230,
-      80
+      520,
+      220,
+      270,
+      120
     ],
     "template": [
       "LastNightNearNpcLabelPC.png"
     ],
-    "threshold": 0.72,
+    "threshold": 0.6,
     "doc": "PC exploratory node: stage-2 near-NPC state. After the d-pad swipe, the confirmed PC interaction-ready page is the black `... 罗安` label with the small `F` prompt on the left. This intentionally replaces the older HUD OCR gate, which could not distinguish the far page from the real clickable state."
   },
   "Weekly_LastNight_NpcBubble_PC": {
@@ -208,18 +490,18 @@
     "post_delay": 1500,
     "max_hit": 2,
     "roi": [
-      650,
-      180,
-      230,
-      80
+      520,
+      220,
+      270,
+      120
     ],
     "template": [
       "LastNightNearNpcLabelPC.png"
     ],
-    "threshold": 0.72,
+    "threshold": 0.6,
     "target": [
-      725,
-      217
+      621,
+      281
     ],
     "doc": "PC exploratory node: stage-2 -> stage-3 transition. User-confirmed screenshots show the correct manual click target is the speech-bubble marker inside the black `... 罗安` label, not the far-page bubble guess and not the bottom-right shortcut. The node now uses the live 1280x720 bubble-icon center as the click hotspot while still gating on the stage-2 label template."
   },
@@ -229,8 +511,8 @@
     "custom_action": "SmartClick",
     "custom_action_param": {
       "target": [
-        725,
-        217
+        621,
+        281
       ],
       "detect_roi": [
         0,
@@ -265,15 +547,15 @@
     "post_delay": 500,
     "max_hit": 1,
     "roi": [
-      650,
-      180,
-      230,
-      80
+      520,
+      220,
+      270,
+      120
     ],
     "template": [
       "LastNightNearNpcLabelPC.png"
     ],
-    "threshold": 0.72,
+    "threshold": 0.6,
     "doc": "PC exploratory node: isolate whether the corrected stage-2 bubble marker only responds to a foreground hover-then-real-click sequence with a slightly longer dwell and press. The probe target is now aligned to the live 1280x720 bubble-icon center instead of the older far-page guess."
   },
   "Weekly_LastNight_NearNpcDialogue_PC": {
@@ -283,15 +565,15 @@
     ],
     "post_delay": 500,
     "roi": [
-      650,
-      180,
-      230,
-      80
+      520,
+      220,
+      270,
+      120
     ],
     "template": [
       "LastNightNearNpcLabelPC.png"
     ],
-    "threshold": 0.72,
+    "threshold": 0.6,
     "doc": "PC dialogue-loop entry: reuse the confirmed stage-2 near-NPC label as the stable return point after each consumed dialogue line, but route into the dedicated dialogue path instead of the stage-3 confirmation stop node."
   },
   "Weekly_LastNight_NpcBubbleToDialogue_PC": {
@@ -306,18 +588,18 @@
     "post_delay": 1500,
     "max_hit": 20,
     "roi": [
-      650,
-      180,
-      230,
-      80
+      520,
+      220,
+      270,
+      120
     ],
     "template": [
       "LastNightNearNpcLabelPC.png"
     ],
-    "threshold": 0.72,
+    "threshold": 0.6,
     "target": [
-      725,
-      217
+      621,
+      281
     ],
     "doc": "PC dialogue-loop node: click the speech-bubble marker inside the black `... 罗安` label to enter the stage-3 NPC overlay, but continue toward the dedicated dialogue path instead of treating stage-3 arrival as a success-stop."
   },
@@ -411,6 +693,28 @@
     ],
     "doc": "PC dialogue-loop node: stage-3 follow-up. The user-confirmed interactive object is the overhead `对话` marker above the NPC, not the bottom-right round `F1` shortcut. Clicking that marker advances into the full dialogue bubble."
   },
+  "Weekly_LastNight_NpcOverlayMenuProbe_PC": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "Weekly_LastNight_MenuPage",
+      "Weekly_LastNight_DialogueOverlay_PC",
+      "Weekly_LastNight_NpcOverlayMenuProbe_PC"
+    ],
+    "post_delay": 1200,
+    "max_hit": 2,
+    "roi": [
+      1110,
+      520,
+      130,
+      170
+    ],
+    "template": [
+      "LastNightNpcOverlayF1PC.png"
+    ],
+    "threshold": 0.62,
+    "doc": "PC exploratory node: stage-3 alternate branch. Click the detected bottom-right round `F1` overlay button itself and immediately re-check whether the shared Last Night menu page appears, instead of routing through the overhead dialogue marker."
+  },
   "Weekly_LastNight_NpcOverlay_PC": {
     "recognition": "TemplateMatch",
     "action": "Click",
@@ -488,6 +792,78 @@
       588
     ],
     "doc": "PC exploratory node: when already on the Last Night map HUD, click the on-screen interact prompt icon near the bottom center and re-check whether the menu page appears. This is kept separate from the formal chain until the interaction is validated."
+  },
+  "Weekly_LastNight_InteractIcon_LeftProbe_PC": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "Weekly_LastNight_MenuPage"
+    ],
+    "post_delay": 2000,
+    "max_hit": 1,
+    "roi": [
+      221,
+      50,
+      212,
+      100
+    ],
+    "expected": [
+      "最高伤害",
+      "战斗分布"
+    ],
+    "target": [
+      885,
+      588
+    ],
+    "doc": "PC bounded probe: click the left side of the bottom HUD interact cluster, closer to the visible F prompt than the older 939,588 guess. This isolates whether the earlier probe was simply hitting the adjacent right-hand icon."
+  },
+  "Weekly_LastNight_InteractIcon_MidProbe_PC": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "Weekly_LastNight_MenuPage"
+    ],
+    "post_delay": 2000,
+    "max_hit": 1,
+    "roi": [
+      221,
+      50,
+      212,
+      100
+    ],
+    "expected": [
+      "最高伤害",
+      "战斗分布"
+    ],
+    "target": [
+      900,
+      588
+    ],
+    "doc": "PC bounded probe: click a midpoint between the visible F prompt and the previous 939,588 point, keeping the experiment narrow while checking whether the true HUD interaction hotspot is only slightly left-shifted."
+  },
+  "Weekly_LastNight_InteractIcon_RightProbe_PC": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "Weekly_LastNight_MenuPage"
+    ],
+    "post_delay": 2000,
+    "max_hit": 1,
+    "roi": [
+      221,
+      50,
+      212,
+      100
+    ],
+    "expected": [
+      "最高伤害",
+      "战斗分布"
+    ],
+    "target": [
+      915,
+      588
+    ],
+    "doc": "PC bounded probe: click a slightly left-shifted right-side point as the narrowest correction to the original 939,588 HUD interaction probe."
   },
   "Weekly_VisitCabin_HomePage": {
     "roi": [
