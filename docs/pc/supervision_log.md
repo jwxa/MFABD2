@@ -787,3 +787,34 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
     - 仅靠 `F(post/send/send_cursor)` 背景键盘
     - 仅靠 NPC 气泡/本体点击
   - 下一阶段应继续围绕“PC 专用地图交互入口”做最小探索，而不是继续扩散 Weekly 其他节点修改面
+
+### 2026-03-24 / LastNight 追加监督结论：PC 有效移动语义已收敛到虚拟摇杆
+
+- 本轮基于 `lastnight_now_20260324-114746_raw.png` 继续补做了现场探针，价值最大的结论不是“又多了几种无效点击”，而是首次明确了 PC 端在这一页真正接受的移动语义：
+  - 世界坐标空地点击不会稳定驱动角色移动
+  - 后台 `W(send)` 也不会驱动角色移动
+  - 左下虚拟摇杆 `Swipe` 会真实移动队伍，并可把角色送入交互区
+- 关键证据：
+  - 摇杆上推成功把队伍送到 NPC 旁边，并出现 `F 罗安` 近身态：
+    - `docs/pc/screenshots/lastnight_probe_dpad_up_162_588_520_20260324-115137_raw.png`
+  - 右下对话按钮会把客户端推进到 NPC 对话层：
+    - `docs/pc/screenshots/lastnight_probe_near_npc_talkbtn_click_20260324-115254_raw.png`
+  - 连续推进对话后，客户端会回落到带 `罗安 / 对话` 的 NPC 覆盖层，而不是 `末日之书`：
+    - `docs/pc/screenshots/lastnight_probe_talk_sequence_btn_then_dialog_20260324-115505_raw.png`
+    - `docs/pc/screenshots/lastnight_probe_dialog_advance_x6_20260324-115712_raw.png`
+  - 摇杆左移能够把队伍完整拖离 NPC：
+    - `docs/pc/screenshots/lastnight_probe_dpad_left_from_npc_20260324-120000_raw.png`
+- 监督结论更新：
+  - `Weekly_LastNight_Move -> Weekly_LastNight_MenuPage` 的 blocker 继续收缩：
+    - “如何在 PC 地图页移动”这一层已经不再是核心未知
+    - 真正剩余的问题是“摇杆移动之后应该命中哪个对象”
+  - 当前已能明确判断：
+    - `罗安` NPC 对话链是一个可复现但错误的分支
+    - 因此不能把“摇杆上推 + 对话按钮”直接接入 formal chain，否则会把 Weekly 主链引到错误页面
+  - 新增探索节点的直接入口验证也补做了：
+    - `python scripts/pc_run_task.py Weekly_LastNight_NearNpc_PC --input-profile debug --timeout 60`
+    - 结果：节点已能被框架加载，但在已被多轮手工探针改写过的现场上仍会因实时 ROI/OCR 波动超时
+    - 这进一步支持当前策略：先把节点作为探索资产沉淀，不贸然接入正式 Weekly 分发
+  - 更合理的下一步应是：
+    - 继续围绕桌面/书本对象做最小探针
+    - 在确认真实 `末日之书` 入口前，仅保留新的 PC 探索节点，不污染正式 Weekly 分发逻辑

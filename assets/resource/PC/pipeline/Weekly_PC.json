@@ -144,7 +144,135 @@
       "最高伤害",
       "战斗分布"
     ],
-    "doc": "PC override: the Last Night map lands directly on the stats/minimap scene and does not expose the Android bottom-right pin button. Keep the original long-press destination target, but gate it with the confirmed PC map HUD instead of the missing pin template."
+    "doc": "PC override: the Last Night map lands directly on the stats/minimap scene and does not expose the Android bottom-right pin button. The currently wired formal chain still preserves the Android long-press semantics only as a placeholder gate; as of 2026-03-24, PC exploration has shown that movement is actually accepted via the on-screen d-pad swipe instead of world-point long-press, so the remaining blocker is identifying the correct post-move interaction target before rewriting the formal node."
+  },
+  "Weekly_LastNight_MovePadUp_PC": {
+    "recognition": "OCR",
+    "action": "Swipe",
+    "next": [
+      "Weekly_LastNight_NearNpc_PC",
+      "Weekly_LastNight_MenuPage",
+      "Weekly_LastNight_MovePadUp_PC"
+    ],
+    "post_delay": 1500,
+    "max_hit": 2,
+    "roi": [
+      221,
+      50,
+      212,
+      100
+    ],
+    "expected": [
+      "最高伤害",
+      "战斗分布"
+    ],
+    "begin": [
+      162,
+      588
+    ],
+    "end": [
+      162,
+      520
+    ],
+    "duration": 1800,
+    "end_hold": 400,
+    "doc": "PC exploratory node: drag the visible bottom-left d-pad upward from the Last Night HUD. This is the first confirmed PC-native movement semantic that actually moves the party toward the interactable area, so it is kept as an explicit probe until the correct formal target is identified."
+  },
+  "Weekly_LastNight_NearNpc_PC": {
+    "recognition": "OCR",
+    "next": [
+      "Weekly_LastNight_TalkButton_PC"
+    ],
+    "post_delay": 500,
+    "roi": [
+      221,
+      50,
+      212,
+      100
+    ],
+    "expected": [
+      "最高伤害",
+      "战斗分布"
+    ],
+    "doc": "PC exploratory node: keep the follow-up chain on the confirmed Last Night HUD instead of keying on 罗安 OCR directly. A direct 2026-03-24 validation run showed the in-game font is currently OCRed as garbled text (for example ЖдЛА), so the exploratory chain intentionally falls back to the stable HUD gate and relies on the preceding swipe to establish proximity."
+  },
+  "Weekly_LastNight_TalkButton_PC": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "Weekly_LastNight_DialogueOverlay_PC",
+      "Weekly_LastNight_MenuPage",
+      "Weekly_LastNight_TalkButton_PC"
+    ],
+    "post_delay": 1500,
+    "max_hit": 2,
+    "roi": [
+      221,
+      50,
+      212,
+      100
+    ],
+    "expected": [
+      "最高伤害",
+      "战斗分布"
+    ],
+    "target": [
+      967,
+      594
+    ],
+    "doc": "PC exploratory node: click the bottom-right talk button after the approach swipe. This remains exploratory because the button currently leads into the 罗安 NPC interaction layer rather than the desired 末日之书 menu, but the HUD gate is measurably more stable than trying to OCR the NPC name directly."
+  },
+  "Weekly_LastNight_DialogueOverlay_PC": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "Weekly_LastNight_DialogueOverlay_PC",
+      "Weekly_LastNight_NpcOverlay_PC",
+      "Weekly_LastNight_MenuPage"
+    ],
+    "post_delay": 900,
+    "max_hit": 8,
+    "roi": [
+      965,
+      5,
+      260,
+      90
+    ],
+    "expected": [
+      "F1",
+      "F2",
+      "F3"
+    ],
+    "target": [
+      822,
+      252
+    ],
+    "doc": "PC exploratory node: when the talk button opens the full dialogue bubble (top-right F1/F2/F3 hints visible), advance the dialogue via the bottom-right arrow inside the speech bubble. This reproduces the manual probe that consumes the unexpected NPC conversation branch."
+  },
+  "Weekly_LastNight_NpcOverlay_PC": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "Weekly_LastNight_NearNpc_PC",
+      "Weekly_LastNight_MenuPage",
+      "Weekly_LastNight_NpcOverlay_PC"
+    ],
+    "post_delay": 1000,
+    "max_hit": 2,
+    "roi": [
+      1140,
+      580,
+      100,
+      110
+    ],
+    "expected": [
+      "F1"
+    ],
+    "target": [
+      81,
+      31
+    ],
+    "doc": "PC exploratory node: after the dialogue bubble closes, the client may remain on a smaller NPC overlay with a top-left back arrow and a bottom-right F1 hint. Using the F1 hint as the gate is more robust than OCRing 罗安/对话, then the shared back target returns to the near-NPC interaction ring for further target-isolation probes."
   },
   "Weekly_LastNight_KeyFProbe_PC": {
     "recognition": "OCR",
