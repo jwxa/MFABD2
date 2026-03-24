@@ -1018,3 +1018,37 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
 - 后续建议：
   - 先做 git checkpoint，再继续对 stage-3 做 bounded click / first-frame capture probe。
   - 并行审查安卓 `Weekly_LastNight_MenuPage` 的识别条件；若安卓菜单语义与当前 PC 现场明显不一致，则尽早拆分 PC 独立菜单页节点，避免继续用错误抽象逼近。
+
+### 2026-03-25 / LastNight 正式语义纠偏：`罗安` 对话链明确降级为探索支路
+
+- 更正前一轮的关键误判：
+  - `Weekly_LastNight_HomePage` 落到近 NPC / `罗安` 对话区域，并不代表已经靠近正式任务目标。
+  - `罗安` 对话链可以稳定复现，但它的业务意义只是“错误分支已被建模”，不是 `Weekly_Start` 应该推进的正式方向。
+- 这轮重新对照安卓基线 `assets/resource/pipeline/Weekly.json` 后，正式语义已经明确：
+  - `Weekly_LastNight` 的任务目标始终是 `末日之书 -> 去战斗`，而不是 NPC 对话。
+  - 因此 PC formal chain 必须优先回到 `Weekly_LastNight_Move -> Weekly_LastNight_MenuPage -> Weekly_LastNight_GoBattle` 这条主线。
+- 新证据推翻了“PC 可能需要单独 NPC 入口才能进菜单”的旧假设：
+  - 共享安卓 `Weekly_LastNight_MenuPage` OCR 已在 PC 真菜单命中：
+    - `debug_pyapi/weekly_lastnight_menupage_20260324-234549/summary.json`
+    - `末日之书` 识别分数：`0.987229`
+  - 在两个不同地图 HUD 现场，左下虚拟摇杆“向右”都能打开真正的 `末日之书` 菜单：
+    - `docs/pc/screenshots/lastnight_stage2_move_right_probe_t0500_20260324-234414_scaled_720.png`
+    - `docs/pc/screenshots/lastnight_stage_rightcorridor_move_right_probe_t0500_20260324-235422_scaled_720.png`
+- 这轮同时确认了两个正式按钮的 PC 特性：
+  - `去战斗` OCR 和位置都没问题，但点击必须用 `real`：
+    - `docs/pc/screenshots/lastnight_menu_gobattle_realprobe_t2500_20260324-235629_scaled_720.png`
+  - `离开` 也是同类问题，必须用 `real` 才能进 loading：
+    - `docs/pc/screenshots/lastnight_result_leave_realprobe_t0500_20260325-001411_scaled_720.png`
+    - `docs/pc/screenshots/lastnight_result_leave_realprobe_t3000_20260325-001415_scaled_720.png`
+  - `创造新纪录` 叠层 `MaybeNew` 也已确认可以 OCR + 点击回收：
+    - `debug_pyapi/weekly_lastnight_maybenew_20260325-001951`
+- 当前监督结论更新为：
+  - `Weekly_LastNight_MenuPage` 不需要先拆 PC 独立节点，至少当前证据足以支撑共享安卓菜单识别继续沿用。
+  - `罗安` 对话链全部保留为探索节点，但明确不再作为 formal chain 的成功路径。
+  - 当前主 blocker 后移为两个具体问题：
+    - `Weekly_LastNight_Move` 对不同 HUD 落点的泛化仍不稳定，至少 `MaybeNew` 回落现场尚未被当前“向右 Swipe”统一覆盖。
+    - `Weekly_LastNight_End -> Global_BackToQC1` 在 PC 现场失败，说明回收链还未补完。
+- 后续执行策略：
+  - 不回退 `Weekly_LastNight_GoBattle` / `Weekly_LastNight_LeavButt` 的 `real` 点击方案。
+  - 优先把 `Weekly_LastNight_Move` 收窄或分叉成更贴近真实 HUD 的正式节点，而不是继续扩大 `罗安` 对话支路。
+  - 回收链优先检查 `Global_BackToQC1` 是否需要 PC override，必要时直接切到更稳的 `Global_ToHomePage`。

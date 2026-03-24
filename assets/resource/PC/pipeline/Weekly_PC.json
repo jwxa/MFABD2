@@ -52,7 +52,7 @@
   },
   "Weekly_LastNight_HomePage": {
     "next": [
-      "Weekly_LastNight_NearNpcDialogue_PC",
+      "Weekly_LastNight_Move",
       "Weekly_LastNight_MenuPage",
       "Weekly_MoreBook_LastNight",
       "Weekly_LastNight_HomePageSwipe"
@@ -180,7 +180,7 @@
     "recognition": "OCR",
     "action": "Click",
     "next": [
-      "Weekly_LastNight_NearNpcDialogue_PC",
+      "Weekly_LastNight_Move",
       "Weekly_LastNight_MenuPage",
       "Weekly_MoreBook_LastNight",
       "Weekly_LastNight_HomePageSwipe"
@@ -323,6 +323,13 @@
   },
   "Weekly_LastNight_Move": {
     "recognition": "OCR",
+    "action": "Swipe",
+    "next": [
+      "Weekly_LastNight_MenuPage",
+      "Weekly_LastNight_Move"
+    ],
+    "post_delay": 500,
+    "max_hit": 3,
     "roi": [
       221,
       50,
@@ -333,7 +340,116 @@
       "最高伤害",
       "战斗分布"
     ],
-    "doc": "PC override: the Last Night map lands directly on the stats/minimap scene and does not expose the Android bottom-right pin button. The currently wired formal chain still preserves the Android long-press semantics only as a placeholder gate; as of 2026-03-24, PC exploration has shown that movement is actually accepted via the on-screen d-pad swipe instead of world-point long-press, so the remaining blocker is identifying the correct post-move interaction target before rewriting the formal node."
+    "begin": [
+      162,
+      588
+    ],
+    "end": [
+      220,
+      588
+    ],
+    "duration": 1400,
+    "end_hold": 400,
+    "doc": "PC formal move: once Last Night lands on the stats/minimap HUD, pushing the on-screen d-pad to the right advances toward the real battle trigger instead of the NPC dialogue branch. On both the near-NPC HUD and the later right-corridor HUD, this rightward move opens the shared `末日之书` menu, so the old Android long-press placeholder can be retired."
+  },
+  "Weekly_LastNight_GoBattle": {
+    "recognition": "OCR",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        1099,
+        663
+      ],
+      "detect_roi": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "settle_delay": 2600,
+      "retry_times": 1,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 180,
+      "press_ms": 90,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Global_WaitingForLoading",
+        "Weekly_LastNight_InBattle"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "[JumpBack]Global_WaitingForLoading",
+      "Weekly_LastNight_InBattle",
+      "Weekly_LastNight_GoBattle"
+    ],
+    "roi": [
+      980,
+      629,
+      150,
+      44
+    ],
+    "expected": [
+      "去战斗"
+    ],
+    "doc": "PC override: the menu OCR and button location still match the shared `去战斗` semantics, but the click itself must use a real intrusive delivery. Plain background PostMessage-style clicks can dismiss the menu without entering battle, whereas a real click at the same point reaches the loading screen within about 2.5 seconds."
+  },
+  "Weekly_LastNight_LeavButt": {
+    "recognition": "OCR",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        1138,
+        674
+      ],
+      "detect_roi": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "settle_delay": 2600,
+      "retry_times": 1,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 180,
+      "press_ms": 90,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Global_WaitingForLoading"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "[JumpBack]Global_WaitingForLoading",
+      "Weekly_LastNight_MaybeNew",
+      "Weekly_LastNight_MenuPageEnd",
+      "Weekly_LastNight_Pin",
+      "Weekly_LastNight_LeavButt"
+    ],
+    "roi": [
+      1060,
+      648,
+      127,
+      48
+    ],
+    "expected": [
+      "离开"
+    ],
+    "doc": "PC override: the RESULT-page `离开` button is still OCR-stable, but like `去战斗` it needs a real click to trigger the transition. Background-safe clicks can leave the runner parked on the result page, while a real click reaches the loading screen within about 0.5 to 3 seconds."
   },
   "Weekly_LastNight_MovePadUp_PC": {
     "recognition": "OCR",
