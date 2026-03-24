@@ -7,9 +7,10 @@
       "Global_ToHomePage_Enter",
       "Global_ToHomePage_GlupyInnerHome_PC",
       "Global_ToHomePage_HomeButton",
+      "Global_ToHomePage_LoginTouch_PC",
       "Global_ToHomePage_Reset"
     ],
-    "doc": "PC override: close the known card-collection or activity overlay pages first, then treat the confirmed Glupy Diner preview page as a usable homepage variant, and add a dedicated inner-page Home recovery step before falling back to the shared Android-style home/back reset chain."
+    "doc": "PC override: close the known card-collection or activity overlay pages first, then treat the confirmed Glupy Diner preview page as a usable homepage variant, add a dedicated inner-page Home recovery step, and accept the title screen as a recoverable pre-home entry before falling back to the shared Android-style home/back reset chain."
   },
   "Global_ToHomePage_CardCollection_PC": {
     "recognition": "OCR",
@@ -281,6 +282,33 @@
     ],
     "focus": "PC home button",
     "doc": "PC override: keep the Android-style home-button reset step, but use a layered click backend so a few stubborn PC scenes can still return home without globally switching away from background-safe PostMessage."
+  },
+  "Global_ToHomePage_LoginTouch_PC": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      760,
+      190,
+      350,
+      140
+    ],
+    "template": [
+      "TitleLogoPC.png"
+    ],
+    "threshold": 0.75,
+    "action": "Click",
+    "target": [
+      970,
+      468
+    ],
+    "max_hit": 1,
+    "post_delay": 8000,
+    "post_wait_freezes": 2000,
+    "next": [
+      "[JumpBack]Global_WaitingForLoading",
+      "Global_ToHomePage"
+    ],
+    "focus": "PC title logo -> touch",
+    "doc": "PC override: when the task starts from the title screen, recognize the stable BROWN DUST II logo and click the fixed TOUCH TO START area once, then hand control back to the normal home recovery chain."
   },
   "Global_OnceHomeButton": {
     "recognition": "TemplateMatch",

@@ -728,3 +728,62 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
 - 最新监督判断更新：
   - `Pass_HomePage` 已和 `Daily_HomePage` / `RewardsDaily_Start` / `Activities_Start` / `Mail_HomePage` 一样，在 debug 模式下完成正式业务闭环。
   - P3 这批核心领奖任务的 debug 验证已全部完成；当前更值得继续推进的工作，已经转为“是否将 debug 输入配置提升为 PC 默认模式”的生产化决策，以及 P4 `Weekly_Start` 的实质阻塞。
+
+### 2026-03-24 / 标题页恢复链复测结论更新
+
+- 当前客户端真实状态复测后确认：
+  - `continue_now_20260324-093319_raw.png` 仍是 `TOUCH TO START` 标题页，而不是可直接执行 `Weekly` 的 in-game 状态
+  - 但它不是完全不可推进的死页：使用 intrusive `post_cursor` 点击标题页后，客户端可进入加载页并落回 `Glupy` 餐厅内页
+- 本轮落地的最小修正：
+  - 新增 `TitleLogoPC.png`，用标题 logo 替代 `TOUCH` OCR 作为 PC 标题页识别锚点
+  - `StartGame_TouchStart` / `PCLoginTouchTest_Touch` 改为“识别 logo + 固定点击 `TOUCH TO START`”
+  - `Global_ToHomePage` 新增 `Global_ToHomePage_LoginTouch_PC`
+  - 所有标题页触发统一限为一次，避免异常网络 case 无限卡死
+- 监督结论更新：
+  - “标题页入口识别不到”这一层已不再是 blocker
+  - 当前仍成立的新结论是：
+    - pure background `post` 点击标题页无效
+    - debug/intrusive `post_cursor` 可推进标题页
+    - 因此标题页场景下 safe/default 输入仍不可生产化
+
+### 2026-03-24 / Weekly_Start 重新复跑后的 blocker 定性
+
+- 正式复跑：
+  - `debug_pyapi/weekly_start_20260324-094910`
+- 结果：
+  - `Weekly_Start` 已能跨过标题页与主页恢复阶段
+  - formal chain 再次稳定推进到 `Weekly_LastNight_Move`
+  - 随后仍失败在 `Weekly_LastNight_Move -> Weekly_LastNight_MenuPage`
+- 关键现场证据：
+  - `weekly_after_fail_20260324-095242_raw.png`
+  - 从截图可确认当前已经在 `LastNight` 地图 HUD，而不是菜单页：
+    - 左上显示 `战斗分布 / 最高伤害`
+    - NPC 与交互提示按钮可见
+- 因此监督结论收敛为：
+  - 当前不是 `Weekly_LastNight_MenuPage` OCR 条件太严
+  - 而是 `Move` 之后的 PC 地图交互方式尚未把 HUD 切到菜单页
+
+### 2026-03-24 / LastNight 交互探索补充结论
+
+- 已复验的旧探索：
+  - `weekly_lastnight_keyfprobe_pc_20260324-095330`
+  - 结论：`F(post)` 探针无效
+- 本轮补做的手工/脚本探针：
+  - `F(send)`
+  - `F(send_cursor)`
+  - `SPACE(send)`
+  - NPC 气泡点击
+  - NPC 本体点击
+  - 底部交互提示按钮点击
+- 观测结果：
+  - 前五种都没有把客户端带入 `Weekly_LastNight_MenuPage`
+  - 底部交互提示按钮点击会被游戏接受，能观察到短暂交互反馈，但仍未进入菜单页
+- 因此新增一个仅供探索、不接入 formal chain 的节点：
+  - `Weekly_LastNight_InteractIcon_PC`
+- 最新监督判断更新：
+  - `Weekly_LastNight_Move -> Weekly_LastNight_MenuPage` 仍是当前 P4 主 blocker
+  - 已知可排除的方向：
+    - 仅改 `MenuPage` OCR 文案
+    - 仅靠 `F(post/send/send_cursor)` 背景键盘
+    - 仅靠 NPC 气泡/本体点击
+  - 下一阶段应继续围绕“PC 专用地图交互入口”做最小探索，而不是继续扩散 Weekly 其他节点修改面

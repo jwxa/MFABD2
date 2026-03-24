@@ -23,7 +23,7 @@
     "doc": "PC override: StartApp is Android-only. Disabled on PC."
   },
   "StartGame_TouchStart": {
-    "recognition": "OCR",
+    "recognition": "TemplateMatch",
     "action": "Click",
     "next": [
       "[JumpBack]StartGame_PayFailed",
@@ -44,18 +44,23 @@
     "pre_delay": 5000,
     "post_delay": 10000,
     "post_wait_freezes": 2000,
-    "focus": "SM.TO Touch (PC)",
+    "max_hit": 1,
+    "focus": "SM.TO Touch (PC Logo)",
     "roi": [
-      782,
-      397,
-      394,
-      179
+      760,
+      190,
+      350,
+      140
     ],
-    "expected": [
-      "TOUCH",
-      "OUCH"
+    "template": [
+      "TitleLogoPC.png"
     ],
-    "doc": "PC override: accept TOUCH and click the recognized OCR box (no fixed target).",
+    "threshold": 0.75,
+    "target": [
+      970,
+      468
+    ],
+    "doc": "PC override: recognize the stable title logo instead of the stylized TOUCH text, then click the fixed TOUCH TO START area once under forced 1280x720.",
     "timeout": 120000
   },
   "StartGame_MainMsgBox_Remove": {

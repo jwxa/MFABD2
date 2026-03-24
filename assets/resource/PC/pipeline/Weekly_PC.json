@@ -173,6 +173,31 @@
     ],
     "doc": "PC exploratory node: when already on the Last Night map HUD, press background F via Win32 controller and re-check whether the menu page appears. This node is intentionally left unhooked from the formal weekly chain until the behavior is validated."
   },
+  "Weekly_LastNight_InteractIcon_PC": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "Weekly_LastNight_MenuPage",
+      "Weekly_LastNight_InteractIcon_PC"
+    ],
+    "post_delay": 2000,
+    "max_hit": 2,
+    "roi": [
+      221,
+      50,
+      212,
+      100
+    ],
+    "expected": [
+      "最高伤害",
+      "战斗分布"
+    ],
+    "target": [
+      939,
+      588
+    ],
+    "doc": "PC exploratory node: when already on the Last Night map HUD, click the on-screen interact prompt icon near the bottom center and re-check whether the menu page appears. This is kept separate from the formal chain until the interaction is validated."
+  },
   "Weekly_VisitCabin_HomePage": {
     "roi": [
       98,

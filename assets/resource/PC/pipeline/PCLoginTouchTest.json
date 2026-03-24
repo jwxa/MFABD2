@@ -93,24 +93,28 @@
     "doc": "Android-aligned rule: only after pin/run confirms a map or sandbox scene, click the fixed top-right Home entry and then re-check whether the flow has landed on the home page."
   },
   "PCLoginTouchTest_Touch": {
-    "recognition": "OCR",
+    "recognition": "TemplateMatch",
     "action": "Click",
     "roi": [
-      0,
-      0,
-      0,
-      0
+      760,
+      190,
+      350,
+      140
     ],
-    "expected": [
-      "TOUCH TO START",
-      "TOUCH",
-      "OUCH"
+    "template": [
+      "TitleLogoPC.png"
     ],
+    "threshold": 0.75,
+    "target": [
+      970,
+      468
+    ],
+    "max_hit": 1,
     "post_delay": 8000,
     "next": [
       "PCLoginTouchTest_Start"
     ],
-    "doc": "Click TOUCH TO START on the login screen (full-screen OCR, click on recognized box)."
+    "doc": "Recognize the stable title logo and click the fixed TOUCH TO START area once."
   },
   "PCLoginTouchTest_Done": {
     "action": "StopTask",
