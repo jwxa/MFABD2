@@ -966,3 +966,24 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
   - 当前 blocker 继续收缩为：
     - 剧情消费到一定阶段后，是否会出现新的 stage-3 态或真正的 `末日之书` 入口。
     - 若没有，则需要转向探索其他 PC 专有入口，而不是继续把 NPC 剧情分支误当成菜单入口。
+
+### 2026-03-24 / LastNight 图3对白消费链回归复跑通过
+
+- 回归前现场判读：
+  - `docs/pc/screenshots/regression_precheck_20260324-214822_scaled_720.png`
+  - 当前仍在图3 `NpcOverlay` 态，可直接复跑 `Weekly_LastNight_NpcOverlayTalk_PC`
+- 本轮执行：
+  - `python scripts/pc_run_task.py Weekly_LastNight_NpcOverlayTalk_PC --input-profile debug --timeout 45`
+  - 输出目录：`debug_pyapi/weekly_lastnight_npcoverlaytalk_pc_20260324-215156`
+- 结果收敛：
+  - `job_status.succeeded = true`
+  - `wait_timeout = true`
+  - `timed_out = false`
+  - 节点总数：`37`
+  - `Weekly_LastNight_NpcOverlayTalk_PC` 命中 `4` 次
+  - `Weekly_LastNight_DialogueOverlay_PC` 命中 `33` 次，其中 `32` 次完整收口
+  - 回归后现场仍为图3：`docs/pc/screenshots/regression_after_npcoverlaytalk_20260324-2152_20260324-215306_scaled_720.png`
+- 监督判断：
+  - 这说明“图3点击 `对话` 标记 -> 消费对白 -> 回落图3”的支路没有发生回归，仍然是稳定可重复分支。
+  - `summary.json` 末尾的 `latest_node.completed = false` 不应单独视为新故障；结合 `scripts/pc_run_task.py` 的 timeout 逻辑，`wait_timeout = true` 时 wrapper 会主动 `post_stop()`，最后一次节点未完成属于预期收尾噪声。
+  - 因而当前主 blocker 不变，仍是“这条稳定对白支路之后，真正的 `末日之书` 入口到底何时、以什么形态出现”。
