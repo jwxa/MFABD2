@@ -51,12 +51,51 @@
     "doc": "PC override: arcade label shifts left in the homepage icon cluster; keep Android OCR click logic and only retune ROI."
   },
   "Weekly_LastNight_HomePage": {
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        1033,
+        676
+      ],
+      "detect_roi": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "settle_delay": 2800,
+      "retry_times": 1,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Weekly_LastNight_Move",
+        "Weekly_LastNight_MenuPage",
+        "Weekly_MoreBook_LastNight"
+      ],
+      "require_verify": true
+    },
     "next": [
       "Weekly_LastNight_Move",
       "Weekly_LastNight_MenuPage",
       "Weekly_MoreBook_LastNight",
       "Weekly_LastNight_HomePageSwipe"
     ],
+    "post_delay": 500,
     "roi": [
       98,
       656,
@@ -64,13 +103,13 @@
       32
     ],
     "target": [
-      1009,
-      641
+      1033,
+      676
     ],
     "expected": [
       ".*抽.*乐"
     ],
-    "doc": "PC override: relax the homepage OCR gate for the Last Night weekly task and retune the click target to the actual bottom-right LAST NIGHT preview card. The Android-style chapter-button target lands in the surrounding text area on PC and does not enter the collection page reliably."
+    "doc": "PC override: keep the Android homepage-entry semantics, but promote the PC click into a verified SmartClick aimed at the confirmed homepage `LAST NIGHT / 返回战场` hotspot at 1033,676. The older preview-label area can leave the runner parked on the homepage; this node now escalates through message/cursor/real strategies and only advances after a known Last Night state is observed."
   },
   "Weekly_LastNight_Start": {
     "on_error": [
@@ -161,6 +200,7 @@
       "Weekly_MoreBook_LastNight_MapHudStop_PC",
       "Weekly_LastNight_HomePageSwipe_MapHudStop_PC"
     ],
+    "post_delay": 3500,
     "roi": [
       98,
       656,
@@ -204,6 +244,8 @@
     "recognition": "OCR",
     "action": "Click",
     "next": [
+      "Weekly_LastNight_Move",
+      "Weekly_LastNight_MenuPage",
       "Weekly_MoreBook_LastNight",
       "Weekly_LastNight_HomePageSwipe"
     ],
@@ -214,13 +256,13 @@
       32
     ],
     "target": [
-      1009,
+      1033,
       676
     ],
     "expected": [
       ".*抽.*乐"
     ],
-    "doc": "PC bounded probe: click the center of the live 返回战场 button under the LAST NIGHT label. The homepage OCR probe shows this text cluster sits well left of the older 1175,652 target."
+    "doc": "PC bounded probe: click the confirmed homepage `返回战场` hotspot under the LAST NIGHT label. The newer live probe shows 1033,676 is a stable entry into the shared Last Night map HUD, so this node now re-checks both map/menu states before falling back to collection-page paths."
   },
   "Weekly_LastNight_HomePageSwipe_MapHudStop_PC": {
     "recognition": "OCR",
@@ -350,7 +392,7 @@
     ],
     "duration": 1400,
     "end_hold": 400,
-    "doc": "PC formal move: once Last Night lands on the stats/minimap HUD, pushing the on-screen d-pad to the right advances toward the real battle trigger instead of the NPC dialogue branch. On both the near-NPC HUD and the later right-corridor HUD, this rightward move opens the shared `末日之书` menu, so the old Android long-press placeholder can be retired."
+    "doc": "PC formal move: the current minimal PC replacement for Android's placeholder long-press is still a rightward push on the on-screen d-pad, because that path was verified on two earlier HUD落点 and leads to the shared `末日之书` menu instead of the NPC dialogue branch. But the 2026-03-25 `返回战场` 续战 HUD did not respond to background or foreground right-move probes, so this node is not yet universal and may still need a dedicated split."
   },
   "Weekly_LastNight_GoBattle": {
     "recognition": "OCR",

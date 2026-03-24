@@ -5,6 +5,7 @@
       "Global_ToHomePage_ActivityOverlay",
       "Global_ToHomePage_LastNightResult_PC",
       "Global_ToHomePage_GrowthVerify_PC",
+      "Global_ToHomePage_LastNightMapHud_PC",
       "Global_ToHomePage_GlupyPreview_PC",
       "Global_ToHomePage_Enter",
       "Global_ToHomePage_GlupyInnerHome_PC",
@@ -12,7 +13,7 @@
       "Global_ToHomePage_LoginTouch_PC",
       "Global_ToHomePage_Reset"
     ],
-    "doc": "PC override: close the known card-collection or activity overlay pages first, absorb the confirmed LastNight result/growth detours with dedicated intrusive-safe exits, then treat the confirmed Glupy Diner preview page as a usable homepage variant, add a dedicated inner-page Home recovery step, and accept the title screen as a recoverable pre-home entry before falling back to the shared Android-style home/back reset chain."
+    "doc": "PC override: close the known card-collection or activity overlay pages first, absorb the confirmed LastNight result/growth detours with dedicated intrusive-safe exits, then recover the shared LastNight stats-map HUD via a dedicated Home click before checking Glupy/home/title fallbacks, and only then fall back to the shared Android-style home/back reset chain."
   },
   "Global_ToHomePage_CardCollection_PC": {
     "recognition": "OCR",
@@ -312,6 +313,58 @@
     ],
     "focus": "PC growth page verified back",
     "doc": "PC override: use a stricter recovery path for the post-LastNight `成长` page. Aim near the real back-arrow center and only accept success after the `成长` header disappears, so hover flashes no longer masquerade as a completed exit."
+  },
+  "Global_ToHomePage_LastNightMapHud_PC": {
+    "recognition": "OCR",
+    "roi": [
+      221,
+      50,
+      212,
+      100
+    ],
+    "expected": [
+      "最高伤害",
+      "战斗分布"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        1186,
+        46
+      ],
+      "detect_roi": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "settle_delay": 1800,
+      "retry_times": 1,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor"
+      ],
+      "allow_intrusive": true,
+      "verify_hit_any": [
+        "Global_ToHomePage_GlupyPreview_PC",
+        "Global_ToHomePage_Enter"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "Global_ToHomePage_GlupyPreview_PC",
+      "Global_ToHomePage_Enter",
+      "Global_ToHomePage_LastNightMapHud_PC"
+    ],
+    "focus": "PC LastNight map HUD home",
+    "doc": "PC override: after the LastNight RESULT `离开` click, recovery can land on the shared stats/minimap HUD instead of a generic page. Recognize that HUD explicitly and use the top-right Home button with cursor-capable fallback so the chain does not get hijacked by the Glupy inner-page template."
   },
   "Global_ToHomePage_GlupyPreview_PC": {
     "recognition": "TemplateMatch",

@@ -56,13 +56,32 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
   - 在 `assets/resource/PC/pipeline/Global_PC.json` 增加两个专用恢复节点：
     - `Global_ToHomePage_LastNightResult_PC`
     - `Global_ToHomePage_Growth_PC`
+    - `Global_ToHomePage_GrowthVerify_PC`
   - 两者都放在 generic `Global_ToHomePage_Reset` 之前，避免继续依赖背景安全点击在该类页面上假收口
 - **影响**：
   - P1 剩余工作从“是否要做 `Global_BackToQC1` 的 PC override”收敛为“验证 `Global_ToHomePage` 新增恢复点是否打通正式链”
   - 后续 live 回归应优先验证：
     - `Global_ToHomePage_LastNightResult_PC`
-    - `Global_ToHomePage_Growth_PC`
+    - `Global_ToHomePage_GrowthVerify_PC`
     - `Weekly_LastNight_LeavButt -> Weekly_LastNight_End -> Global_ToHomePage`
+
+### 决策 2B：`GrowthVerify` 必须显式校验 `成长` 标题消失，不能再依赖按钮闪烁 diff
+
+- **时间**：2026-03-25
+- **现象**：
+  - `debug_pyapi/weekly_lastnight_leavbutt_20260325-014116/summary.json` 与对应 on_error 截图表明：旧的 `Global_ToHomePage_Growth_PC` 虽然能命中左上返回箭头，但 `SmartClick` 的小 ROI 会把按钮高亮当成“页面已退出”。
+- **分析**：
+  - 问题不只是“成长页需要 real click”，而是“旧成功判定把局部 hover/press 闪烁误判成整页退出”。
+  - 继续沿用旧节点会让 `Global_ToHomePage` 日志表面成功、实际仍停在 `成长` 页，污染后续判断。
+- **决策**：
+  - 保留 `Global_ToHomePage_Growth_PC` 作为对照，不再作为主入口。
+  - 新增 `Global_ToHomePage_GrowthVerify_PC`，并把 `Global_ToHomePage.next` 切到该节点：
+    - 仍以 `成长` 标题为锚点
+    - 点击目标改到更接近真实箭头中心的位置
+    - `detect_roi` 避开左上按钮闪烁区域
+    - 使用 `verify_miss_all=[\"Global_ToHomePage_GrowthVerify_PC\"]` + `require_verify=true`
+- **影响**：
+  - 当前回收链的主要 live 验证点已经从“有没有 PC 节点”收敛为“`GrowthVerify` 能否在真实 `成长` 页稳定退出”。
 
 ### 决策 3：推进策略
 
@@ -1072,8 +1091,42 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
   - `罗安` 对话链全部保留为探索节点，但明确不再作为 formal chain 的成功路径。
   - 当前主 blocker 后移为两个具体问题：
     - `Weekly_LastNight_Move` 对不同 HUD 落点的泛化仍不稳定，至少 `MaybeNew` 回落现场尚未被当前“向右 Swipe”统一覆盖。
-    - `Weekly_LastNight_End -> Global_BackToQC1` 在 PC 现场失败，说明回收链还未补完。
+    - `Weekly_LastNight_End -> Global_ToHomePage` 的 PC 回收仍待 live 验证，重点是 `Global_ToHomePage_LastNightResult_PC / Global_ToHomePage_GrowthVerify_PC`。
 - 后续执行策略：
   - 不回退 `Weekly_LastNight_GoBattle` / `Weekly_LastNight_LeavButt` 的 `real` 点击方案。
   - 优先把 `Weekly_LastNight_Move` 收窄或分叉成更贴近真实 HUD 的正式节点，而不是继续扩大 `罗安` 对话支路。
-  - 回收链优先检查 `Global_BackToQC1` 是否需要 PC override，必要时直接切到更稳的 `Global_ToHomePage`。
+  - 回收链继续围绕 `Global_ToHomePage` 做 live 验证，不再回到 `Global_BackToQC1` 方向。
+
+### 2026-03-25 / 主页 `返回战场` 入口已坐实，但 `Weekly_LastNight_Move` 仍卡在新续战 HUD
+
+- 已确认的新入口：
+  - `Global_ToHomePage` 可以稳定回主页，随后主页右下 `LAST NIGHT / 返回战场` 的 `real` 点击可稳定进 LastNight 地图 HUD：
+    - `docs/pc/screenshots/after_global_tohomepage_0310_20260325-031040_scaled_720.png`
+    - `docs/pc/screenshots/homepage_returnbattle_real_after_20260325-031205_scaled_720.png`
+  - 因此 `Weekly_LastNight_HomePage` 不应继续绑定到旧的 `1009,641` 预览标签区域，而应改为命中 `返回战场` 热点。
+- 否定的旧路径：
+  - `主页 -> 珍藏集 -> LAST NIGHT` 详情页只会进入剧情确认/序章：
+    - `category_probe_external_real_after_20260325-030044_scaled_720.png`
+    - `lastnight_mainplay_real_after_20260325-030338_scaled_720.png`
+    - `lastnight_mainplay_confirm_real_after_20260325-030641_scaled_720.png`
+  - 这条链不再适合作为当前周常 formal battle entry。
+- 当前 live blocker 的新证据：
+  - `返回战场` 进入后的当前 HUD 是一张新的续战态，画面上有左侧 NPC 气泡与地面蓝色叉标：
+    - `docs/pc/screenshots/post_cross_click_check_20260325-032056_scaled_720.png`
+  - 在这张 HUD 上，以下动作均未推进到 `末日之书`：
+    - 蓝叉点击
+    - 后台按键 `D / RIGHT / SPACE / TAB`
+    - 后台 `send_cursor` 向右拖摇杆
+    - 前台真实向右拖摇杆
+    - 前台真实长按左下右箭头
+  - 对应截图：
+    - `after_key_d_probe_20260325-032805_scaled_720.png`
+    - `after_key_right_send_probe_20260325-032854_scaled_720.png`
+    - `after_send_cursor_swipe_right_20260325-032948_scaled_720.png`
+    - `after_real_swipe_right_probe_20260325-033345_scaled_720.png`
+    - `after_key_space_probe_20260325-033534_scaled_720.png`
+    - `after_key_tab_probe_20260325-033640_scaled_720.png`
+    - `after_real_right_arrow_hold_20260325-033804_scaled_720.png`
+- 决策：
+  - `Weekly_LastNight_HomePage` / `Weekly_LastNight_HomePage_ReturnBattleProbe_PC` 改到 `1033,676` 的稳定 `返回战场` 热点。
+  - `Weekly_LastNight_Move` 的现有“向右推摇杆”结论不能再写成 universal truth；它只在两个旧 HUD 落点上已被验证，面对当前续战 HUD 仍需继续分叉或重新建模。
