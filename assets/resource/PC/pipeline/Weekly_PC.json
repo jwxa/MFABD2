@@ -277,10 +277,7 @@
     "action": "Custom",
     "custom_action": "SmartClick",
     "custom_action_param": {
-      "target": [
-        726,
-        450
-      ],
+      "target_mode": "reco_box_center",
       "detect_roi": [
         640,
         420,
@@ -333,7 +330,7 @@
       "LastNightCollectionCardAltPC.png"
     ],
     "threshold": 0.78,
-    "doc": "PC override: the live collection page keeps the LAST NIGHT card in a stable lower gameplay row, but OCR on the `混战` tag misses too often on PC. Match the real PC LAST NIGHT card art directly, then use SmartClick with safe-first strategies and a `real` fallback so the shared Last Night branch can leave the collection page reliably."
+    "doc": "PC override: the live collection page keeps the LAST NIGHT card in a stable lower gameplay row, but OCR on the `混战` tag misses too often on PC. Match the real PC LAST NIGHT card art directly, then click the matched recognition box center instead of a hard-coded hotspot so dynamic card ordering on the collection page cannot route into the wrong card. Keep SmartClick safe-first strategies plus a `real` fallback for the actual page turn."
   },
   "Weekly_LastNight_HomePageSwipe": {
     "recognition": "OCR",
@@ -550,10 +547,7 @@
     "action": "Custom",
     "custom_action": "SmartClick",
     "custom_action_param": {
-      "target": [
-        726,
-        450
-      ],
+      "target_mode": "reco_box_center",
       "detect_roi": [
         640,
         420,
@@ -601,7 +595,7 @@
       "LastNightCollectionCardAltPC.png"
     ],
     "threshold": 0.78,
-    "doc": "PC debug chain: reuse the real PC LAST NIGHT collection-card matcher instead of OCRing `混战`, then stop once the far map HUD is back so movement and capture probes can restart from a known state."
+    "doc": "PC debug chain: reuse the real PC LAST NIGHT collection-card matcher instead of OCRing `混战`, and click the matched recognition box center so dynamic card ordering does not bias the debug chain toward a remembered absolute coordinate. Stop once the far map HUD is back so movement and capture probes can restart from a known state."
   },
   "Weekly_LastNight_MapHudStop_PC": {
     "recognition": "OCR",

@@ -91,6 +91,47 @@ class _VisualDiffMixin:
 
         return json.loads(str(argv.custom_action_param).strip())
 
+    def _resolve_click_target(
+        self,
+        argv: CustomAction.RunArg,
+        params: dict,
+        action_name: str,
+    ) -> list[int] | None:
+        target_mode = str(params.get("target_mode", "")).strip().lower()
+        target = params.get("target")
+        target_offset = params.get("target_offset", [0, 0])
+
+        if not isinstance(target_offset, (list, tuple)) or len(target_offset) < 2:
+            target_offset = [0, 0]
+
+        offset_x = int(target_offset[0])
+        offset_y = int(target_offset[1])
+
+        use_reco_box = target_mode == "reco_box_center" or (
+            target is None and argv.box and getattr(argv.box, "w", 0) > 0
+        )
+        if use_reco_box:
+            box = argv.box
+            if not box:
+                utils.mfaalog.error(f"[Py] {action_name} target_mode=reco_box_center 但没有识别框")
+                return None
+
+            width = int(getattr(box, "w", getattr(box, "width", 0)))
+            height = int(getattr(box, "h", getattr(box, "height", 0)))
+            if width <= 0 or height <= 0:
+                utils.mfaalog.error(f"[Py] {action_name} target_mode=reco_box_center 但识别框无效")
+                return None
+
+            center_x = int(box.x + width / 2) + offset_x
+            center_y = int(box.y + height / 2) + offset_y
+            return [center_x, center_y]
+
+        if isinstance(target, (list, tuple)) and len(target) >= 2:
+            return [int(target[0]) + offset_x, int(target[1]) + offset_y]
+
+        utils.mfaalog.error(f"[Py] {action_name} missing target")
+        return None
+
     def _capture_frame(self, context: Context):
         job = context.tasker.controller.post_screencap()
         job.wait()
@@ -987,7 +1028,7 @@ class SmartClick(_VisualDiffMixin, CustomAction):
             if not params:
                 return False
 
-            target = params.get("target")
+            target = self._resolve_click_target(argv, params, "SmartClick")
             detect_roi = params.get("detect_roi", [0, 0, 0, 0])
             short_side = int(params.get("short_side", 720))
             settle_delay = int(params.get("settle_delay", 800)) / 1000.0
@@ -1015,7 +1056,6 @@ class SmartClick(_VisualDiffMixin, CustomAction):
             assume_success_after_cursor = bool(params.get("assume_success_after_cursor", False))
 
             if not isinstance(target, (list, tuple)) or len(target) < 2:
-                utils.mfaalog.error("[Py] SmartClick missing target")
                 return False
             if not isinstance(strategies, (list, tuple)) or not strategies:
                 utils.mfaalog.error("[Py] SmartClick missing strategies")

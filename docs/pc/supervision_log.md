@@ -1242,3 +1242,16 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
 - 下一步：
   - 先补一条“对白/剧情态 -> 主页”恢复路径，避免正式回归失败后把现场留在不可复用状态
   - 再回到 `Weekly_MoreBook_LastNight`，继续验证卡片点击到底是点击热区偏差，还是卡带页仍有未建模的过渡态
+### 2026-03-26 / `Weekly_MoreBook_LastNight` 点击语义改为“按识别框点击”
+
+- 背景：
+  - 用户补充确认：卡带选择页的卡带顺序会动态调整，不能继续依赖固定屏幕坐标
+  - 当前配置虽然能高分命中 `LAST NIGHT` 卡（`0.999933`），但动作层仍在使用固定 `target`
+- 本轮修正：
+  - 扩展 `SmartClick`，新增按当前识别框中心点击的能力：`target_mode = reco_box_center`
+  - `Weekly_MoreBook_LastNight`
+  - `Weekly_MoreBook_LastNight_MapHudStop_PC`
+  - 两个节点都已从固定 `target` 改为点击当前 `TemplateMatch` 的命中框中心
+- 直接收益：
+  - 卡带页动态换序时，不再因为记忆绝对坐标而潜在点进错误卡带
+  - 仍保留 `SmartClick` 的多策略验证链，而不是退回只能用单一输入方式的普通 `Click`
