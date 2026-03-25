@@ -455,7 +455,40 @@
   },
   "Weekly_LastNight_ReturnBattleEntrance_PC": {
     "recognition": "TemplateMatch",
-    "action": "Swipe",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "detect_roi": [
+        360,
+        100,
+        420,
+        320
+      ],
+      "settle_delay": 1800,
+      "retry_times": 1,
+      "threshold": 4.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Global_WaitingForLoading",
+        "Weekly_LastNight_InBattle",
+        "Weekly_LastNight_MenuPage",
+        "Weekly_LastNight_Move"
+      ]
+    },
     "next": [
       "[JumpBack]Global_WaitingForLoading",
       "Weekly_LastNight_InBattle",
@@ -487,17 +520,7 @@
       "LastNightReturnBattleEntranceMarkerPC.png"
     ],
     "threshold": 0.68,
-    "begin": [
-      162,
-      588
-    ],
-    "end": [
-      206,
-      516
-    ],
-    "duration": 2200,
-    "end_hold": 500,
-    "doc": "PC formal split: on the `返回战场` continuation HUD, the user confirmed the floor marker ahead of the party is the battle entrance direction, not an NPC/menu trigger. Live captures now show that marker can appear in both blue and red variants on the same map lane, so the template set keeps both colors before falling back to earlier samples. When this marker is visible, push the on-screen d-pad diagonally up-right toward that entrance first; if the scene changes into loading/battle, hand over immediately, and if it merely falls back to an older stats HUD, continue through the generic map/menu chain."
+    "doc": "PC formal split: on the `返回战场` continuation HUD, the user confirmed the floor `战斗` entrance marker itself is now the correct click-to-move target after the client input mode was switched to Android-like ground clicking. Keep the live blue/red marker template set, but replace the old d-pad drag with a click on the matched marker box center so the character pathfinds toward battle directly; if the scene changes into loading/battle, hand over immediately, and if it merely falls back to the older stats HUD/menu chain, continue through the shared follow-up nodes."
   },
   "Weekly_LastNight_HomePageSwipe_MapHudStop_PC": {
     "recognition": "OCR",
@@ -644,31 +667,69 @@
     "doc": "PC debug probe: dump full-screen homepage OCR results into the task summary so the current Last Night entry card text can be re-identified without manual screenshot markup."
   },
   "Weekly_LastNight_Move": {
-    "recognition": "OCR",
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          40,
+          20,
+          340,
+          120
+        ],
+        "expected": [
+          "最高伤害",
+          "战斗分布"
+        ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          40,
+          430,
+          180,
+          70
+        ],
+        "expected": [
+          "天赋技能"
+        ]
+      }
+    ],
     "action": "Custom",
-    "custom_action": "SmartScroll",
+    "custom_action": "SmartClick",
     "custom_action_param": {
-      "begin": [
-        162,
-        588
-      ],
-      "end": [
-        235,
-        515
+      "target": [
+        576,
+        205
       ],
       "detect_roi": [
-        0,
-        0,
-        360,
-        140
+        320,
+        120,
+        765,
+        420
       ],
-      "duration": 2600,
-      "short_side": 720,
-      "controller_mode": "post_cursor",
-      "allow_intrusive": true,
-      "settle_delay": 900,
+      "settle_delay": 1500,
       "retry_times": 1,
-      "threshold": 4.0
+      "threshold": 4.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Global_WaitingForLoading",
+        "Weekly_LastNight_InBattle",
+        "Weekly_LastNight_MenuPage"
+      ]
     },
     "next": [
       "Weekly_LastNight_MenuPage",
@@ -676,17 +737,7 @@
     ],
     "post_delay": 500,
     "max_hit": 3,
-    "roi": [
-      40,
-      20,
-      340,
-      120
-    ],
-    "expected": [
-      "最高伤害",
-      "战斗分布"
-    ],
-    "doc": "PC formal move: the current minimal PC replacement for Android's placeholder long-press is still a rightward push on the on-screen d-pad, because that path was verified on earlier HUD落点 and should move the party toward the shared `末日之书` follow-up state. Widen the stats HUD OCR window to the live PC position so this node can actually recognize the current map landing page."
+    "doc": "PC formal move: after the client input mode was switched to Android-like click-to-move, the shared Last Night traversal should no longer drag the on-screen d-pad. Accept either the older stats HUD (`最高伤害 / 战斗分布`) or the newer live field overlay (`天赋技能`) as the same exploration state, then click the user-confirmed `战斗` entrance position near 576,205 to path toward `末日之书`."
   },
   "Weekly_LastNight_GoBattle": {
     "recognition": "OCR",

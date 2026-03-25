@@ -1255,3 +1255,53 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
 - 直接收益：
   - 卡带页动态换序时，不再因为记忆绝对坐标而潜在点进错误卡带
   - 仍保留 `SmartClick` 的多策略验证链，而不是退回只能用单一输入方式的普通 `Click`
+### 2026-03-26 / `Weekly_LastNight_ReturnBattleEntrance_PC` 改为点击 `战斗` 入口标识移动
+
+- 背景：
+  - 用户已将 PC 客户端移动方式改为与安卓一致的“点击地面/目标点移动”
+  - 因此 `返回战场` 分支继续使用虚拟摇杆斜向拖动，已经不再符合当前输入语义
+- 本轮修改：
+  - `Weekly_LastNight_ReturnBattleEntrance_PC`
+    - 从 `Swipe` 改为 `SmartClick`
+    - 点击目标改为 `target_mode = reco_box_center`
+    - 继续复用现有蓝/红两类 `战斗` 入口标识模板
+  - install 运行时副本已同步
+- 设计说明：
+  - **KISS**：识别到入口就直接点入口，不再额外维护 PC 专属摇杆轨迹
+  - **DRY**：复用既有模板与 `SmartClick` 的识别框中心点击能力
+  - **YAGNI**：先只替换已明确失效的动作，不一次性重写整个 LastNight 移动链
+- 下一步：
+  - 从主页回归 `Weekly_LastNight_HomePage_Click_PC`
+  - 观察是否可稳定推进到 `Loading / InBattle / MenuPage`
+
+### 2026-03-26 / `Weekly_LastNight_Move` 兼容新场景并改为固定点击 `战斗` 入口位
+
+- 新现场：
+  - 本轮 formal 回归后，`Weekly_LastNight_HomePage_Click_PC` 未落到旧的 `最高伤害 / 战斗分布` HUD
+  - 而是落到带 `天赋技能` 文案、底部角色卡栏的 live 场景
+- 本轮修正：
+  - `Weekly_LastNight_Move` 的识别从单一 OCR 扩成 `Or`
+    - 兼容旧 HUD：`最高伤害 / 战斗分布`
+    - 兼容新 HUD：`天赋技能`
+  - 动作从旧 `SmartScroll` 改为 `SmartClick`
+  - 目标改为用户确认的 `战斗` 入口固定点：约 `576,205`
+- 设计说明：
+  - **KISS**：当前已知正确动作就是“点击战斗入口位移动”，不再保留摇杆路径作为主动作
+  - **SOLID/SRP**：`Move` 节点只负责“识别当前探索态并推进到战斗入口”，不混入卡带页或结果页语义
+- 下一步：
+  - 先在当前 live 场景直接回归 `Weekly_LastNight_Move`
+  - 若成立，再回归完整 `Weekly_LastNight_HomePage_Click_PC`
+
+- 本轮实测：
+  - 定向回归：`python scripts/pc_run_task.py Weekly_LastNight_Move --timeout 60 --input-profile safe --stdout-level info`
+  - 输出目录：`debug_pyapi/weekly_lastnight_move_20260326-023748`
+  - 结果：
+    - `Weekly_LastNight_Move` 识别命中成立
+    - `SmartClick` 至少多次产生有效画面变化，说明“固定点点击移动”语义已经真正生效
+    - 但尚未推进到 `Weekly_LastNight_MenuPage`
+  - 失败现场：
+    - `debug_pyapi/weekly_lastnight_move_20260326-023748/on_error/Weekly_LastNight_Move_2026.03.26-02.38.26.351.png`
+    - 角色被带到了更深的树林区域，仍停留在 `战斗分布 / 最高伤害` 探索态
+- 当前判断：
+  - 这一步已经证明：**PC 端点击移动有效，旧摇杆语义可以继续后退**
+  - 但“单一固定点 576,205”还不足以直接稳定进入 `末日之书`，后续需要继续收敛 waypoint / 入口识别
