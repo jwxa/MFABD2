@@ -1156,3 +1156,56 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
     - 若只是落回旧 HUD，再继续衔接 `Weekly_LastNight_Move / Weekly_LastNight_MenuPage`
 - 风险记录：
   - 这轮一次“真实点击蓝色标识”的直接探针后，客户端进程离开了当前会话，随后需要重启到标题态；因此目前不把“直接点击蓝色标识”升级为 formal 动作，只保留“朝入口方向移动”的用户确认语义。
+
+### 2026-03-25 / ?? `????` ????????????????????????
+
+- ???
+  - ???? `Weekly_LastNight_ReturnBattleEntrance_PC` ??????? `MenuPage -> GoBattle -> InBattle -> LeavButt`?
+    - `debug_pyapi/weekly_lastnight_returnbattleentrance_pc_20260325-112946`
+  - ? formal `Weekly_LastNight_HomePage` ???????????????? `Weekly_LastNight_Move` ????
+    - `debug_pyapi/weekly_lastnight_homepage_20260325-113406`
+- ???
+  - ????/??????????????????? `Weekly_LastNight_HomePage_Click_PC` ? `SmartClick verify`
+  - ? `settle_delay=300ms` ???? `????` ????????????????????`Weekly_LastNight_ReturnBattleEntrance_PC` ??????? `0.116 ~ 0.209`
+  - ??? formal ????????????????? generic `Weekly_LastNight_Move`
+- ???
+  - ?? `Weekly_LastNight_ReturnBattleEntrance_PC` ?? dedicated split????? generic `Move`
+  - ? `Weekly_LastNight_HomePage_Click_PC.custom_action_param.settle_delay` ??? `1800ms`
+  - ?????/??????????????????????
+- ???
+  - ????? live ???`debug_pyapi/weekly_lastnight_homepage_20260325-113956`
+  - formal ?????`HomePage_Click_PC -> ReturnBattleEntrance_PC -> MenuPage -> GoBattle -> InBattle -> LeavButt -> Pin_PC -> End -> Global_ToHomePage`
+  - ???? `debug_pyapi/post_weekly_homepage_20260325_20260325-114246_scaled_720.png` ?????
+- ??????
+  - ???? `Global_ToHomePage` ? standalone / timeout wrapper ?????????????????
+  - ????????????????? `Weekly_Start`??????????????
+
+### 2026-03-25 / Login `send` 成立，LastNight 对话节点切到上下双布局
+
+- 本轮 live 结论：
+  - 标题页 `TOUCH TO START` 使用 `send` 可推进，`post` 本轮未推进
+  - `Weekly_LastNight_DialogueOverlay_PC` 旧 tiny-chevron 模板方案不稳，已改为上下两种白色气泡布局识别
+  - 上气泡继续点：`862,227`
+  - 下气泡继续点：`856,345`
+- 关键现场：
+  - 登录进入对话：
+    - `debug_pyapi/login_probe_send/touch_20260325-191909_t5000ms_scaled_720.png`
+  - 对话推进留档：
+    - `debug_pyapi/lastnight_dialogue_manual/send862_227_20260325-192053_t0800ms_scaled_720.png`
+    - `debug_pyapi/lastnight_dialogue_manual/send862_227_step2_20260325-192140_t0800ms_scaled_720.png`
+    - `debug_pyapi/lastnight_dialogue_manual/send862_227_step3_20260325-192234_t2200ms_scaled_720.png`
+    - `debug_pyapi/lastnight_dialogue_manual/send862_227_step4_20260325-192320_t2200ms_scaled_720.png`
+- 新落点：
+  - 连续消费对白后，live 现场落到自由地图态，右上主线文本为 `去找避难所管理员`
+    - `debug_pyapi/after_dialogue_burst2/current_20260325-193010_scaled_720.png`
+  - 当前帧 `Weekly_LastNight_ReturnBattleEntrance_PC` 的入口 ROI 为空：
+    - `debug_pyapi/entrance_roi_check/current_20260325-193346_crop_536_166_92_80.png`
+- 追加探针：
+  - 背景 `SPACE`
+  - 背景摇杆右推 / 左推
+  - 背景 `D`
+  - 前台真实 `A`
+  - 以上本轮都未把角色从当前死角中推离
+- blocker 后移：
+  - formal 链已不再卡在登录和对白推进
+  - 新 blocker 为“对白结束后的自由地图态如何继续到正确入口/战斗态”
