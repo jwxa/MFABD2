@@ -83,6 +83,7 @@
       "press_ms": 80,
       "post_click_wait_ms": 120,
       "verify_hit_any": [
+        "Weekly_LastNight_ReturnBattleEntrance_PC",
         "Weekly_LastNight_Move",
         "Weekly_LastNight_MenuPage",
         "Weekly_MoreBook_LastNight"
@@ -90,6 +91,7 @@
       "require_verify": true
     },
     "next": [
+      "Weekly_LastNight_ReturnBattleEntrance_PC",
       "Weekly_LastNight_Move",
       "Weekly_LastNight_MenuPage",
       "Weekly_MoreBook_LastNight",
@@ -123,6 +125,7 @@
     "next": [
       "[JumpBack]Global_WaitingForLoading",
       "Weekly_LastNight_Ind",
+      "Weekly_LastNight_ReturnBattleEntrance_PC",
       "Weekly_LastNight_Move",
       "Weekly_MoreBook_LastNight"
     ],
@@ -220,6 +223,7 @@
     "recognition": "OCR",
     "action": "Click",
     "next": [
+      "Weekly_LastNight_ReturnBattleEntrance_PC",
       "Weekly_LastNight_Move",
       "Weekly_LastNight_MenuPage",
       "Weekly_MoreBook_LastNight",
@@ -244,6 +248,7 @@
     "recognition": "OCR",
     "action": "Click",
     "next": [
+      "Weekly_LastNight_ReturnBattleEntrance_PC",
       "Weekly_LastNight_Move",
       "Weekly_LastNight_MenuPage",
       "Weekly_MoreBook_LastNight",
@@ -262,7 +267,41 @@
     "expected": [
       ".*抽.*乐"
     ],
-    "doc": "PC bounded probe: click the confirmed homepage `返回战场` hotspot under the LAST NIGHT label. The newer live probe shows 1033,676 is a stable entry into the shared Last Night map HUD, so this node now re-checks both map/menu states before falling back to collection-page paths."
+    "doc": "PC bounded probe: click the confirmed homepage `返回战场` hotspot under the LAST NIGHT label. The newer live probe shows 1033,676 is a stable entry into the shared Last Night map HUD, so this node now re-checks the dedicated entrance-marker HUD, generic map/menu states, and only then falls back to collection-page paths."
+  },
+  "Weekly_LastNight_ReturnBattleEntrance_PC": {
+    "recognition": "TemplateMatch",
+    "action": "Swipe",
+    "next": [
+      "[JumpBack]Global_WaitingForLoading",
+      "Weekly_LastNight_InBattle",
+      "Weekly_LastNight_MenuPage",
+      "Weekly_LastNight_Move",
+      "Weekly_LastNight_ReturnBattleEntrance_PC"
+    ],
+    "post_delay": 2800,
+    "max_hit": 2,
+    "roi": [
+      536,
+      166,
+      92,
+      80
+    ],
+    "template": [
+      "LastNightReturnBattleEntranceMarkerPC.png"
+    ],
+    "threshold": 0.72,
+    "begin": [
+      162,
+      588
+    ],
+    "end": [
+      206,
+      516
+    ],
+    "duration": 2200,
+    "end_hold": 500,
+    "doc": "PC formal split: on the `返回战场` continuation HUD, the user confirmed the blue floor marker ahead of the party is the battle entrance direction, not an NPC/menu trigger. When this marker is visible, push the on-screen d-pad diagonally up-right toward that entrance first; if the scene changes into loading/battle, hand over immediately, and if it merely falls back to an older stats HUD, continue through the generic map/menu chain."
   },
   "Weekly_LastNight_HomePageSwipe_MapHudStop_PC": {
     "recognition": "OCR",

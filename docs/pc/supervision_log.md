@@ -1130,3 +1130,29 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
 - 决策：
   - `Weekly_LastNight_HomePage` / `Weekly_LastNight_HomePage_ReturnBattleProbe_PC` 改到 `1033,676` 的稳定 `返回战场` 热点。
   - `Weekly_LastNight_Move` 的现有“向右推摇杆”结论不能再写成 universal truth；它只在两个旧 HUD 落点上已被验证，面对当前续战 HUD 仍需继续分叉或重新建模。
+
+### 2026-03-25 / 用户确认蓝色地面标识是续战 HUD 的真正战斗入口方向
+
+- 新输入：
+  - 用户直接在当前续战 HUD 截图上标注了红框，并明确说明：红框里的蓝色地面标识是入口提示，“往这个方向走就可以进入战斗”。
+- 结论修正：
+  - 这张 HUD 的首要语义不再是“找菜单/找 NPC”，而是“先朝蓝色入口方向移动”。
+  - 因此当前 `Weekly_LastNight_Move` 不应直接覆盖这张 HUD；需要一个更前置的专用分叉，把该现场从 generic map/menu 逻辑里拆出来。
+- 本轮落地：
+  - 新增模板：
+    - `assets/resource/PC/image/LastNightReturnBattleEntranceMarkerPC.png`
+    - `install/resource/PC/image/LastNightReturnBattleEntranceMarkerPC.png`
+  - 新增节点：
+    - `Weekly_LastNight_ReturnBattleEntrance_PC`
+  - 接入位置：
+    - `Weekly_LastNight_HomePage`
+    - `Weekly_MoreBook_LastNight`
+    - `Weekly_LastNight_HomePage_LastNightTextProbe_PC`
+    - `Weekly_LastNight_HomePage_ReturnBattleProbe_PC`
+  - 节点语义：
+    - 先识别蓝色地面标识
+    - 动作改成沿左下摇杆向右上推，朝入口方向移动
+    - `next` 优先检查 `Global_WaitingForLoading / Weekly_LastNight_InBattle`
+    - 若只是落回旧 HUD，再继续衔接 `Weekly_LastNight_Move / Weekly_LastNight_MenuPage`
+- 风险记录：
+  - 这轮一次“真实点击蓝色标识”的直接探针后，客户端进程离开了当前会话，随后需要重启到标题态；因此目前不把“直接点击蓝色标识”升级为 formal 动作，只保留“朝入口方向移动”的用户确认语义。
