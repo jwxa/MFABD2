@@ -1,5 +1,16 @@
 {
   "Global_ToHomePage": {
+    "recognition": "OCR",
+    "roi": [
+      98,
+      656,
+      66,
+      32
+    ],
+    "expected": [
+      ".*(抽|鎶|娊|鑷).*(乐|涔).*"
+    ],
+    "inverse": true,
     "next": [
       "Global_ToHomePage_CardCollection_PC",
       "Global_ToHomePage_ActivityOverlay",
@@ -8,12 +19,12 @@
       "Global_ToHomePage_LastNightMapHud_PC",
       "Global_ToHomePage_GlupyPreview_PC",
       "Global_ToHomePage_Enter",
-      "Global_ToHomePage_GlupyInnerHome_PC",
       "Global_ToHomePage_HomeButton",
+      "Global_ToHomePage_GlupyInnerHome_PC",
       "Global_ToHomePage_LoginTouch_PC",
       "Global_ToHomePage_Reset"
     ],
-    "doc": "PC override: close the known card-collection or activity overlay pages first, absorb the confirmed LastNight result/growth detours with dedicated intrusive-safe exits, then recover the shared LastNight stats-map HUD via a dedicated Home click before checking Glupy/home/title fallbacks, and only then fall back to the shared Android-style home/back reset chain."
+    "doc": "PC override: keep the Android-style inverse home detector semantics, but drop Android's blue-label ColorMatch gate because the live PC homepage label is no longer the same saturated blue. Recent 2026-03-26 regressions showed `Global_ToHomePage_Enter` could already confirm the homepage while this inverse gate still looped forever, so the PC start node now reuses the same OCR-only semantics and stops cleanly once the client is already home."
   },
   "Global_ToHomePage_CardCollection_PC": {
     "recognition": "OCR",
@@ -34,14 +45,14 @@
         33
       ],
       "detect_roi": [
-        180,
-        90,
-        920,
-        500
+        0,
+        0,
+        320,
+        120
       ],
       "settle_delay": 1800,
       "retry_times": 0,
-      "threshold": 18.0,
+      "threshold": 8.0,
       "short_side": 720,
       "strategies": [
         "message_post",
@@ -49,19 +60,33 @@
         "controller_postthread",
         "controller_post",
         "controller_send",
-        "controller_post_cursor"
-      ]
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 100,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Global_ToHomePage_ActivityOverlay",
+        "Global_ToHomePage_GlupyPreview_PC",
+        "Global_ToHomePage_Enter",
+        "Global_ToHomePage_HomeButton",
+        "Global_ToHomePage_GlupyInnerHome_PC",
+        "Global_ToHomePage_Reset"
+      ],
+      "require_verify": true
     },
     "next": [
       "Global_ToHomePage_CardCollection_PC",
       "Global_ToHomePage_ActivityOverlay",
       "Global_ToHomePage_GlupyPreview_PC",
       "Global_ToHomePage_Enter",
-      "Global_ToHomePage_GlupyInnerHome_PC",
       "Global_ToHomePage_HomeButton",
+      "Global_ToHomePage_GlupyInnerHome_PC",
       "Global_ToHomePage_Reset"
     ],
-    "doc": "PC override: the game-card collection page uses a dedicated top-left title instead of the normal home/button landmarks. Recognize the stable 珍藏集 title and use the generic back click to unwind this page before running the usual home reset chain."
+    "doc": "PC override: the game-card collection page uses a dedicated top-left title instead of the normal home/button landmarks. The top-left back arrow is visible here, but message-only clicks can fail on the live PC collection view, so keep safe clicks first and add a `real` fallback plus explicit home-page verification before rejoining the shared recovery chain."
   },
   "Global_ToHomePage_BgmOverlayGuard_PC": {
     "recognition": "TemplateMatch",
@@ -88,7 +113,7 @@
         250,
         75
       ],
-      "settle_delay": 1200,
+      "settle_delay": 1800,
       "retry_times": 0,
       "threshold": 8.0,
       "short_side": 720,
@@ -150,8 +175,8 @@
       "Global_ToHomePage_ActivityOverlay",
       "Global_ToHomePage_GlupyPreview_PC",
       "Global_ToHomePage_Enter",
-      "Global_ToHomePage_GlupyInnerHome_PC",
       "Global_ToHomePage_HomeButton",
+      "Global_ToHomePage_GlupyInnerHome_PC",
       "Global_ToHomePage_Reset"
     ],
     "doc": "PC override: when the semi-transparent activity overlay is still open, close the overlay first and only then accept the Glupy preview or a normal home state. Use a large center-panel diff ROI so button hover/press flashes do not masquerade as a successful page close."
@@ -254,6 +279,7 @@
       "Global_ToHomePage_GlupyPreview_PC",
       "Global_ToHomePage_Enter",
       "Global_ToHomePage_HomeButton",
+      "Global_ToHomePage_GlupyInnerHome_PC",
       "Global_ToHomePage"
     ],
     "focus": "PC growth page back",
@@ -283,7 +309,7 @@
         1020,
         600
       ],
-      "settle_delay": 1200,
+      "settle_delay": 1800,
       "retry_times": 1,
       "threshold": 12.0,
       "short_side": 720,
@@ -317,54 +343,51 @@
   "Global_ToHomePage_LastNightMapHud_PC": {
     "recognition": "OCR",
     "roi": [
-      221,
-      50,
-      212,
-      100
+      40,
+      0,
+      320,
+      84
     ],
     "expected": [
-      "最高伤害",
-      "战斗分布"
+      ".*末日废墟.*",
+      ".*安全.*末日.*"
     ],
     "action": "Custom",
     "custom_action": "SmartClick",
     "custom_action_param": {
       "target": [
-        1186,
-        46
+        82,
+        33
       ],
       "detect_roi": [
-        0,
-        0,
-        0,
-        0
+        220,
+        80,
+        1020,
+        600
       ],
-      "settle_delay": 1800,
+      "settle_delay": 1200,
       "retry_times": 1,
-      "threshold": 6.0,
+      "threshold": 12.0,
       "short_side": 720,
       "strategies": [
-        "message_post",
-        "message_send",
-        "controller_postthread",
-        "controller_post",
-        "controller_send",
-        "controller_post_cursor"
+        "real"
       ],
       "allow_intrusive": true,
-      "verify_hit_any": [
-        "Global_ToHomePage_GlupyPreview_PC",
-        "Global_ToHomePage_Enter"
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 80,
+      "verify_miss_all": [
+        "Global_ToHomePage_LastNightMapHud_PC"
       ],
-      "require_verify": true
+      "require_verify": true,
+      "lenient_verify": false
     },
     "next": [
-      "Global_ToHomePage_GlupyPreview_PC",
-      "Global_ToHomePage_Enter",
-      "Global_ToHomePage_LastNightMapHud_PC"
+      "Global_ToHomePage"
     ],
-    "focus": "PC LastNight map HUD home",
-    "doc": "PC override: after the LastNight RESULT `离开` click, recovery can land on the shared stats/minimap HUD instead of a generic page. Recognize that HUD explicitly and use the top-right Home button with cursor-capable fallback so the chain does not get hijacked by the Glupy inner-page template."
+    "focus": "PC LastNight map overview back",
+    "doc": "PC override: after the LastNight scene, recovery can land on the expanded `安全 末日废墟` map overview page rather than a normal sandbox HUD. That page ignores background-safe back clicks, so use the validated real top-left back-arrow click and only accept success after the title disappears, then resume the shared home-recovery chain."
   },
   "Global_ToHomePage_GlupyPreview_PC": {
     "recognition": "TemplateMatch",
@@ -428,14 +451,13 @@
       ],
       "require_verify": true,
       "strategies": [
-        "message_post",
-        "message_send",
-        "controller_postthread",
-        "controller_post",
-        "controller_send",
-        "controller_post_cursor"
+        "real"
       ],
-      "assume_success_after_cursor": true
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 120
     },
     "post_delay": 2500,
     "next": [
@@ -468,24 +490,28 @@
         46
       ],
       "detect_roi": [
-        1160,
-        8,
-        80,
-        80
+        0,
+        0,
+        0,
+        0
       ],
-      "settle_delay": 1500,
-      "retry_times": 0,
-      "threshold": 8.0,
+      "settle_delay": 2200,
+      "retry_times": 1,
+      "threshold": 6.0,
       "short_side": 720,
       "strategies": [
-        "message_post",
-        "message_send",
-        "controller_postthread",
-        "controller_post",
-        "controller_send",
-        "controller_post_cursor"
+        "real"
       ],
-      "assume_success_after_cursor": true
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 80,
+      "verify_hit_any": [
+        "Global_ToHomePage_GlupyPreview_PC",
+        "Global_ToHomePage_Enter"
+      ],
+      "require_verify": true
     },
     "post_delay": 3000,
     "next": [
@@ -494,7 +520,7 @@
       "Global_ToHomePage_HomeButton"
     ],
     "focus": "PC home button",
-    "doc": "PC override: keep the Android-style home-button reset step, but use a layered click backend so a few stubborn PC scenes can still return home without globally switching away from background-safe PostMessage."
+    "doc": "PC override: keep the Android-style home-button reset semantics, but use a verified real click on the top-right house icon. Live 2026-03-25 checks showed background PostMessage-style clicks on the LastNight HUD can open the local map overview instead of returning to the real homepage, whereas the same coordinate with a real click lands on the homepage reliably."
   },
   "Global_ToHomePage_LoginTouch_PC": {
     "recognition": "TemplateMatch",
@@ -570,14 +596,13 @@
       "threshold": 8.0,
       "short_side": 720,
       "strategies": [
-        "message_post",
-        "message_send",
-        "controller_postthread",
-        "controller_post",
-        "controller_send",
-        "controller_post_cursor"
+        "real"
       ],
-      "assume_success_after_cursor": true
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 120
     },
     "post_delay": 2000,
     "focus": "PC single home click",
@@ -598,19 +623,18 @@
         240,
         120
       ],
-      "settle_delay": 1200,
+      "settle_delay": 1800,
       "retry_times": 0,
       "threshold": 6.0,
       "short_side": 720,
       "strategies": [
-        "message_post",
-        "message_send",
-        "controller_postthread",
-        "controller_post",
-        "controller_send",
-        "controller_post_cursor"
+        "real"
       ],
-      "assume_success_after_cursor": true
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 120
     },
     "next": [
       "Global_ToHomePage_GlupyPreview_PC",
@@ -632,6 +656,6 @@
       "BackButGe2.png"
     ],
     "green_mask": true,
-    "doc": "PC override: keep the Android generic back-page reset semantics, but use a layered SmartClick backend because some PC scenes ignore plain background PostMessage clicks on the top-left return arrow."
+    "doc": "PC override: live 2026-03-25 probing on the Visit Cabin random page showed every tested background back-arrow delivery (`post`/`send`) was ignored, while a direct real click at 82,33 immediately returned to the homepage. Collapse the exploratory strategy stack to a deterministic SmartClick(real) so `Global_ToHomePage` can unwind this PC-only scene reliably."
   }
 }

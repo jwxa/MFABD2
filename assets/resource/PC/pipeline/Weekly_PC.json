@@ -135,13 +135,53 @@
     "doc": "PC parked override: retained only as a reference copy of the Android-style blank-area popup dismiss. Live 2026-03-25 verification showed that 60,460 is not a safe blank point on the PC homepage and can open the wardrobe/layout page, so this node is intentionally not referenced by the formal Weekly chain."
   },
   "Weekly_LastNight_HomePage_Click_PC": {
-    "action": "Click",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        1175,
+        652
+      ],
+      "detect_roi": [
+        1070,
+        585,
+        190,
+        120
+      ],
+      "settle_delay": 4200,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 180,
+      "press_ms": 90,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Weekly_MoreBook_LastNight",
+        "Weekly_LastNight_HomePageSwipe",
+        "Weekly_LastNight_StoryMapToHome_PC",
+        "Weekly_LastNight_ReturnBattleEntrance_PC",
+        "Weekly_LastNight_Move",
+        "Weekly_LastNight_MenuPage"
+      ],
+      "require_verify": true
+    },
     "next": [
+      "Weekly_MoreBook_LastNight",
+      "Weekly_LastNight_HomePageSwipe",
+      "Weekly_LastNight_StoryMapToHome_PC",
       "Weekly_LastNight_ReturnBattleEntrance_PC",
       "Weekly_LastNight_Move",
-      "Weekly_LastNight_MenuPage",
-      "Weekly_MoreBook_LastNight",
-      "Weekly_LastNight_HomePageSwipe"
+      "Weekly_LastNight_MenuPage"
     ],
     "post_delay": 3500,
     "roi": [
@@ -150,14 +190,81 @@
       66,
       32
     ],
-    "target": [
-      1033,
-      676
-    ],
     "expected": [
       ".*抽.*乐"
     ],
-    "doc": "PC override: live 2026-03-25 re-checking showed the earlier right-side 1175,652 hotspot lands on the LAST NIGHT thumbnail itself and can misroute into the game-card collection instead of `返回战场`. Move the fixed 720p click back onto the left blue `LAST NIGHT / 返回战场` panel at 1033,676 so the PC entry semantics stay aligned with the Android home-card flow."
+    "doc": "PC override: keep the Android semantics here. On the live PC homepage, the left `返回战场` panel is a fast return into the story-map branch and will loop with `StoryMapToHome`. The stable Android-equivalent entry is the right-side stacked Firechip preview at 1175,652, which opens the game-card collection page so the shared `Weekly_MoreBook_LastNight` / swipe chain can continue. Try background-safe clicks first and fall back to `real` only if needed."
+  },
+  "Weekly_LastNight_StoryMapToHome_PC": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1132,
+          4,
+          122,
+          77
+        ],
+        "green_mask": true,
+        "template": [
+          "MainHomeIceGE.png",
+          "MainHomeRIceGE.png"
+        ],
+        "threshold": 0.6
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          88,
+          522,
+          128,
+          131
+        ],
+        "template": [
+          "LastNightStoryDpadPC.png"
+        ],
+        "threshold": 0.75
+      }
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        1193,
+        42
+      ],
+      "detect_roi": [
+        980,
+        0,
+        300,
+        120
+      ],
+      "settle_delay": 2200,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Weekly_LastNight_HomePage",
+        "Weekly_LastNight_HomePage_PopupCloseX_PC"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "Weekly_LastNight_HomePage",
+      "Weekly_LastNight_HomePage_PopupCloseX_PC",
+      "Weekly_LastNight_StoryMapToHome_PC"
+    ],
+    "post_delay": 2500,
+    "doc": "PC weekly fallback: after entering Last Night, some live saves first land on a story-map page with the on-screen d-pad instead of the shared battle/menu flow. The user confirmed that the correct continuation is to click the top-right Home icon on that page, return to the homepage, and then let the existing Last Night home-entry chain resume."
   },
   "Weekly_LastNight_Start": {
     "on_error": [
@@ -166,8 +273,46 @@
     "doc": "PC override: if the Last Night cooldown gate short-circuits or the branch errors before entering the book page, normalize back to the shared home recovery chain instead of leaving the weekly runner on an arbitrary page."
   },
   "Weekly_MoreBook_LastNight": {
-    "recognition": "OCR",
-    "action": "Click",
+    "recognition": "TemplateMatch",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        726,
+        450
+      ],
+      "detect_roi": [
+        640,
+        420,
+        220,
+        180
+      ],
+      "settle_delay": 8000,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Global_WaitingForLoading",
+        "Weekly_LastNight_Ind",
+        "Weekly_LastNight_ReturnBattleEntrance_PC",
+        "Weekly_LastNight_Move",
+        "Weekly_LastNight_MenuPage"
+      ],
+      "require_verify": true
+    },
     "next": [
       "[JumpBack]Global_WaitingForLoading",
       "Weekly_LastNight_Ind",
@@ -178,21 +323,17 @@
     "post_delay": 8000,
     "roi": [
       630,
-      315,
-      220,
-      255
+      390,
+      230,
+      170
     ],
-    "threshold": 0.9,
-    "expected": [
-      "混战"
+    "template": [
+      "LastNightCollectionCardPlayPC.png",
+      "LastNightCollectionCardPC.png",
+      "LastNightCollectionCardAltPC.png"
     ],
-    "target_offset": [
-      0,
-      -100,
-      0,
-      0
-    ],
-    "doc": "PC override: the Last Night card sits in the middle gameplay row on the 720p collection page, not in the far-right Android ROI. Keep the Android OCR click semantics, but retune the search window onto the confirmed 混战 label under the LAST NIGHT card."
+    "threshold": 0.78,
+    "doc": "PC override: the live collection page keeps the LAST NIGHT card in a stable lower gameplay row, but OCR on the `混战` tag misses too often on PC. Match the real PC LAST NIGHT card art directly, then use SmartClick with safe-first strategies and a `real` fallback so the shared Last Night branch can leave the collection page reliably."
   },
   "Weekly_LastNight_HomePageSwipe": {
     "recognition": "OCR",
@@ -405,8 +546,43 @@
     "doc": "PC debug chain: scroll the collection page until the LAST NIGHT card is reachable, then hand over to the dedicated map-HUD stop node instead of the formal chain."
   },
   "Weekly_MoreBook_LastNight_MapHudStop_PC": {
-    "recognition": "OCR",
-    "action": "Click",
+    "recognition": "TemplateMatch",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        726,
+        450
+      ],
+      "detect_roi": [
+        640,
+        420,
+        220,
+        180
+      ],
+      "settle_delay": 8000,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Global_WaitingForLoading",
+        "Weekly_LastNight_MapHudStop_PC"
+      ],
+      "require_verify": true
+    },
     "next": [
       "[JumpBack]Global_WaitingForLoading",
       "Weekly_LastNight_MapHudStop_PC",
@@ -415,36 +591,49 @@
     "post_delay": 8000,
     "roi": [
       630,
-      315,
-      220,
-      255
+      390,
+      230,
+      170
     ],
-    "threshold": 0.9,
-    "expected": [
-      "混战"
+    "template": [
+      "LastNightCollectionCardPlayPC.png",
+      "LastNightCollectionCardPC.png",
+      "LastNightCollectionCardAltPC.png"
     ],
-    "target_offset": [
-      0,
-      -100,
-      0,
-      0
-    ],
-    "doc": "PC debug chain: enter the LAST NIGHT card and stop as soon as the far map HUD is back, so movement and click-capture probes can always restart from a known state."
+    "threshold": 0.78,
+    "doc": "PC debug chain: reuse the real PC LAST NIGHT collection-card matcher instead of OCRing `混战`, then stop once the far map HUD is back so movement and capture probes can restart from a known state."
   },
   "Weekly_LastNight_MapHudStop_PC": {
     "recognition": "OCR",
     "action": "StopTask",
     "roi": [
-      221,
-      50,
-      212,
-      100
+      40,
+      20,
+      340,
+      120
     ],
     "expected": [
       "最高伤害",
       "战斗分布"
     ],
-    "doc": "PC debug stop node: confirm the far Last Night map HUD and stop there. Use this as the stable reset point before running movement or first-frame capture probes."
+    "doc": "PC debug stop node: confirm the far Last Night map HUD and stop there. The live PC stats block sits further left than the inherited Android ROI, so widen the HUD OCR window before using this as the stable reset point."
+  },
+  "Weekly_LastNight_Ind": {
+    "recognition": "OCR",
+    "next": [
+      "Weekly_LastNight_Move"
+    ],
+    "roi": [
+      40,
+      20,
+      340,
+      120
+    ],
+    "expected": [
+      "最高伤害",
+      "战斗分布"
+    ],
+    "doc": "PC override: after entering LAST NIGHT from the collection card, the stats HUD lands further left than on Android. Re-anchor the `最高伤害 / 战斗分布` gate to the live PC HUD before dispatching the shared move step."
   },
   "Weekly_HomeFullOcrProbe_PC": {
     "recognition": "OCR",
@@ -462,7 +651,31 @@
   },
   "Weekly_LastNight_Move": {
     "recognition": "OCR",
-    "action": "Swipe",
+    "action": "Custom",
+    "custom_action": "SmartScroll",
+    "custom_action_param": {
+      "begin": [
+        162,
+        588
+      ],
+      "end": [
+        235,
+        515
+      ],
+      "detect_roi": [
+        0,
+        0,
+        360,
+        140
+      ],
+      "duration": 2600,
+      "short_side": 720,
+      "controller_mode": "post_cursor",
+      "allow_intrusive": true,
+      "settle_delay": 900,
+      "retry_times": 1,
+      "threshold": 4.0
+    },
     "next": [
       "Weekly_LastNight_MenuPage",
       "Weekly_LastNight_Move"
@@ -470,26 +683,16 @@
     "post_delay": 500,
     "max_hit": 3,
     "roi": [
-      221,
-      50,
-      212,
-      100
+      40,
+      20,
+      340,
+      120
     ],
     "expected": [
       "最高伤害",
       "战斗分布"
     ],
-    "begin": [
-      162,
-      588
-    ],
-    "end": [
-      220,
-      588
-    ],
-    "duration": 1400,
-    "end_hold": 400,
-    "doc": "PC formal move: the current minimal PC replacement for Android's placeholder long-press is still a rightward push on the on-screen d-pad, because that path was verified on two earlier HUD落点 and leads to the shared `末日之书` menu instead of the NPC dialogue branch. But the 2026-03-25 `返回战场` 续战 HUD did not respond to background or foreground right-move probes, so this node is not yet universal and may still need a dedicated split."
+    "doc": "PC formal move: the current minimal PC replacement for Android's placeholder long-press is still a rightward push on the on-screen d-pad, because that path was verified on earlier HUD落点 and should move the party toward the shared `末日之书` follow-up state. Widen the stats HUD OCR window to the live PC position so this node can actually recognize the current map landing page."
   },
   "Weekly_LastNight_GoBattle": {
     "recognition": "OCR",
@@ -600,10 +803,10 @@
       {
         "recognition": "OCR",
         "roi": [
-          221,
-          50,
-          212,
-          100
+          40,
+          20,
+          340,
+          120
         ],
         "expected": [
           "最高伤害",
@@ -684,10 +887,10 @@
     "post_delay": 1500,
     "max_hit": 2,
     "roi": [
-      221,
-      50,
-      212,
-      100
+      40,
+      20,
+      340,
+      120
     ],
     "expected": [
       "最高伤害",
@@ -715,10 +918,10 @@
     "post_delay": 1500,
     "max_hit": 1,
     "roi": [
-      221,
-      50,
-      212,
-      100
+      40,
+      20,
+      340,
+      120
     ],
     "expected": [
       "最高伤害",
@@ -746,10 +949,10 @@
     "post_delay": 1500,
     "max_hit": 1,
     "roi": [
-      221,
-      50,
-      212,
-      100
+      40,
+      20,
+      340,
+      120
     ],
     "expected": [
       "最高伤害",
@@ -777,10 +980,10 @@
     "post_delay": 1500,
     "max_hit": 1,
     "roi": [
-      221,
-      50,
-      212,
-      100
+      40,
+      20,
+      340,
+      120
     ],
     "expected": [
       "最高伤害",
@@ -920,6 +1123,7 @@
     "next": [
       "Weekly_LastNight_NpcOverlayTalk_PC",
       "Weekly_LastNight_DialogueOverlay_PC",
+      "Weekly_LastNight_StoryMapToHome_PC",
       "Weekly_LastNight_MenuPage",
       "Weekly_LastNight_NpcBubbleToDialogue_PC"
     ],
@@ -946,6 +1150,7 @@
     "action": "Click",
     "next": [
       "Weekly_LastNight_DialogueOverlay_PC",
+      "Weekly_LastNight_StoryMapToHome_PC",
       "Weekly_LastNight_MenuPage",
       "Weekly_LastNight_TalkButton_PC"
     ],
@@ -979,6 +1184,7 @@
       "Weekly_LastNight_DialogueOverlay_PC",
       "Weekly_LastNight_NpcOverlayTalk_PC",
       "Weekly_LastNight_NearNpcDialogue_PC",
+      "Weekly_LastNight_StoryMapToHome_PC",
       "Weekly_LastNight_MenuPage"
     ],
     "post_delay": 900,
@@ -1014,6 +1220,7 @@
       "Weekly_LastNight_DialogueOverlay_PC",
       "Weekly_LastNight_NpcOverlayTalk_PC",
       "Weekly_LastNight_NearNpcDialogue_PC",
+      "Weekly_LastNight_StoryMapToHome_PC",
       "Weekly_LastNight_MenuPage"
     ],
     "post_delay": 900,
@@ -1062,6 +1269,7 @@
     "action": "Click",
     "next": [
       "Weekly_LastNight_DialogueOverlay_PC",
+      "Weekly_LastNight_StoryMapToHome_PC",
       "Weekly_LastNight_MenuPage",
       "Weekly_LastNight_NpcOverlayTalk_PC"
     ],

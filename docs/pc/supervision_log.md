@@ -1209,3 +1209,36 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
 - blocker 后移：
   - formal 链已不再卡在登录和对白推进
   - 新 blocker 为“对白结束后的自由地图态如何继续到正确入口/战斗态”
+### 2026-03-26 / 720p 再确认：当前实验已统一强制 1280x720，失败主因不是窗口尺寸
+
+- 本轮再次做了两类复核：
+  - 直接对当前打开的 `BrownDust II` 进程执行 `python scripts/pc_capture.py --pid 17252 --backend maa --force-720p`
+    - 实际输出：`before=1280x720 requested=1280x720 after=1280x720`
+  - 对当前非 720p 现场执行 `python scripts/pc_run_task.py Global_ToHomePage_Enter --timeout 20 --input-profile safe --stdout-level info`
+    - 实际输出：`before=1601x901 requested=1280x720 after=1280x720 dpi_awareness=PerMonitorV2`
+- 同时复扫 `debug_pyapi` 下全部 `*_scaled_720.png`
+  - `SCALED_720_COUNT=205`
+  - `BAD_COUNT=0`
+- 结论：
+  - 截至 2026-03-26 本轮继续推进时，当前 PC 自动化实验已统一在强制 720p client 条件下运行
+  - 之前这轮 `LastNight` / `Weekly_MoreBook_LastNight` 失败，不是由窗口大小漂移导致
+  - 当前真实 blocker 已转移到“卡带页点击验证 / 场景落点判定”，而不是分辨率
+
+### 2026-03-26 / LastNight 今日继续推进结果
+
+- 已落地变更：
+  - `Global_ToHomePage` 的 PC 起始判定去掉了安卓蓝色底栏 `ColorMatch` 约束，只保留 PC 已确认可用的 OCR 语义，避免主页左下文案颜色变化时误判
+  - `Weekly_MoreBook_LastNight` / `Weekly_MoreBook_LastNight_MapHudStop_PC` 的点击点从旧的卡片偏右下区域，改为更贴近 `LastNightCollectionCardPlayPC.png` 中黄色播放三角的中心点（约 `726,450`）
+- 今日正式回归：
+  - `python scripts/pc_run_task.py Weekly_LastNight_HomePage_Click_PC --timeout 420 --input-profile safe --stdout-level info`
+  - 输出目录：`debug_pyapi/weekly_lastnight_homepage_click_pc_20260326-011711`
+  - 结果：失败点已收敛到 `Weekly_MoreBook_LastNight`
+  - 现场证据：
+    - 识别命中分数达到 `0.999933`
+    - 但 `SmartClick` 在 `real` 策略下仍未验证到页面切换，日志为 `SmartClick exhausted all click strategies without page change`
+- 当前运行后现场：
+  - `PC_FullscreenOCR_Probe` 识别到 `孤独生还者拉德尔 / 鸣哇啊啊！`
+  - 说明客户端此刻停在一段 `LastNight` 剧情/对白现场，而不是主页或卡带页
+- 下一步：
+  - 先补一条“对白/剧情态 -> 主页”恢复路径，避免正式回归失败后把现场留在不可复用状态
+  - 再回到 `Weekly_MoreBook_LastNight`，继续验证卡片点击到底是点击热区偏差，还是卡带页仍有未建模的过渡态
