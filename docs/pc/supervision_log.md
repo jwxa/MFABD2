@@ -1372,3 +1372,67 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
     - `StartGame_Start`
     - `Weekly_Start`
     - `Daily / Activities`
+
+### 2026-03-26 / PC 登录中间链已从手工探针收敛为正式启动节点
+
+- 新的 live 现场结论：
+  - 继续关闭维护公告后，客户端并不会停死在公告页，而是会进入 PC 登录弹窗。
+  - 该登录弹窗右上角 `X` 无效；正确入口是 `Google Login`。
+  - `Google Login` 后进入游戏内嵌的 Google 账号选择页，可见已保存账号与 `使用其他账号`。
+  - 继续点首个已保存账号后，会进入 `登录通知 / 自动登录` 确认框。
+  - 确认后还会出现一次资源下载确认，随后回到 `TOUCH TO START`，再继续即可进入 in-game。
+- 关键证据：
+  - `docs/pc/screenshots/continue_now_20260326-172559_scaled_720.png`
+  - `docs/pc/screenshots/login_after_google_20260326-172927_scaled_720.png`
+  - `docs/pc/screenshots/google_account_after_click_20260326-173042_scaled_720.png`
+  - `docs/pc/screenshots/after_download_click_20260326-173241_scaled_720.png`
+  - `docs/pc/screenshots/title_followup_20260326-173334_scaled_720.png`
+  - `docs/pc/screenshots/after_touch_start_20260326-173444_scaled_720.png`
+- 本轮代码落地：
+  - `StartGame_PC.json`
+    - 新增 `StartGame_GoogleAccountChoose_PC`
+    - 新增 `StartGame_LoginNoticeConfirm_PC`
+    - `StartGame_LoginPortal_PC` 改为 cursor-aware intrusive click，并要求页面真正离开登录弹窗
+    - `StartGame_Check_App_Alive / StartGame_LoadingPage / StartGame_TouchStart / StartGame_TouchStart_Quick_PC / StartGame_AnnouncementConfirm_PC` 全部补齐上述中间链分发
+  - `PCLoginTouchTest.json`
+    - `PCLoginTouchTest_Start` 复用正式启动链节点，不再只认 `HomeButton + Touch`
+    - `PCLoginTouchTest_HomePage` 对齐 `Global_ToHomePage`，去掉旧蓝色高亮 `ColorMatch`
+- 当前监督结论：
+  - 当前最高 blocker 已从“维护公告无法关闭”转移为“正式任务 clean replay 能否稳定自动穿过 PC 登录中间链”。
+  - 该链当前默认前提是：本机已有可复用的 Google 登录会话，且首个保存账号就是目标账号。
+  - 因此下一步最有价值的验证顺序应改为：
+    - `PCLoginTouchTest_Start`
+    - `StartGame_Start`
+    - 通过后再回 `Weekly_Start / Daily / Activities`
+## 2026-03-26 / P1 冷启动回归新增结论：已拿到“进服到主页”正样本，剩余问题收敛为尾部收口
+
+- 本轮新增资源与节点：
+  - 新增模板：
+    - `assets/resource/PC/image/StartGameLoginGoogleButtonPC.png`
+    - `assets/resource/PC/image/StartGameDataDownloadPromptPC.png`
+  - 新增/调整启动节点：
+    - `StartGame_LoginPortal_PC`
+    - `StartGame_DataDownloadConfirm_PC`
+    - `StartGame_TouchStart` / `StartGame_TouchStart_Quick_PC`
+      - 新增 `[JumpBack]Global_OnceHomeButton`
+      - 用于“进服后若已处于地图页且 Home 图标可见，则先回主页再继续收口”
+  - install 运行时副本已同步。
+- 两次冷启动回归结果：
+  1. `debug_pyapi/startgame_start_20260326-174445`
+     - 结果：任务状态失败。
+     - 但实机截图 `docs/pc/screenshots/after_startgame_fail_20260326-174846_scaled_720.png` 证明客户端已经重新进入游戏内地图页。
+     - 当时 failure 已不在登录前半段，而是 `StartGame_TouchStart` 进入游戏后没有把“地图落点”收成合法终态。
+  2. `debug_pyapi/startgame_start_20260326-175226`
+     - 结果：任务状态仍失败，但 `summary.json` 已命中 `Global_OnceHomeButton`。
+     - 实机截图 `docs/pc/screenshots/after_second_startgame_fail_20260326-175604_scaled_720.png` 证明客户端最终已经落到主页。
+     - 后续失败点转移到 `StartGame_MainMsgBox_Remove_CloseX_PC` 尾部错误处理环，并伴随一次窗口句柄/截图失效（`GetClientRect failed`）。
+- 当前监督判断：
+  - **P1 主目标已拿到正样本**：在强制 `1280x720` 条件下，PC 冷启动链已经可以把客户端重新推进到主页。
+  - **当前最高剩余问题已收敛**：不再是“PC 无法启动/登录/进服”，而是“到达主页后任务自身没有在正确节点收口，仍会掉入尾部弹窗清理链”。
+  - 因此，P1 当前不再阻塞后续 `Weekly_Start` / `Daily` / `Activities` 的继续验证；但在宣告 P1 完全闭环前，仍应补掉这个尾部收口问题。
+- 下一步建议：
+  1. 为“已在主页且无中心弹窗”的 PC 场景补一个更明确的停止/成功落点，避免继续误入 `StartGame_MainMsgBox_Remove_CloseX_PC`。
+  2. 再做一次干净 `StartGame_Start` 冷启动回归，目标从“进入主页”提升为“任务状态成功结束”。
+  3. 在该尾部问题收口后，继续正式回归：
+     - `Weekly_Start`
+     - `Daily / Activities`

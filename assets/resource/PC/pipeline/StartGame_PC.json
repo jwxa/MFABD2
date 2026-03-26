@@ -12,26 +12,34 @@
       "[JumpBack]StartGame_LinkError",
       "[JumpBack]StartGame_Error_API",
       "StartGame_AnnouncementConfirm_PC",
+      "StartGame_LoginPortal_PC",
+      "StartGame_GoogleAccountChoose_PC",
+      "StartGame_LoginNoticeConfirm_PC",
+      "StartGame_DataDownloadConfirm_PC",
       "StartGame_Logo",
       "StartGame_LoadingPage"
     ],
     "post_delay": 2000,
-    "doc": "PC override: skip pidof/Shell. Assume PC client is already running. Proceed to logo/loading detection."
+    "doc": "PC override: skip pidof/Shell. Assume the PC client is already running, but probe PC-only startup gates such as announcement, login portal, and data-download confirm before falling back to the normal logo/loading detection."
   },
   "StartGame_LoadingPage": {
     "next": [
       "StartGame_Update_PGM",
+      "StartGame_DataDownloadConfirm_PC",
       "StartGame_Update_Data",
       "[JumpBack]StartGame_PayFailed",
       "StartGame_Error_API",
       "StartGame_AnnouncementConfirm_PC",
+      "StartGame_LoginPortal_PC",
+      "StartGame_GoogleAccountChoose_PC",
+      "StartGame_LoginNoticeConfirm_PC",
       "[JumpBack]StartGame_Setup_SoundTurnOff_Start",
       "StartGame_TouchStart",
       "StartGame_Loading",
       "StartGame_LoadingPage",
       "[JumpBack]StartGame_ModMsg"
     ],
-    "doc": "PC override: keep Android loading-page semantics, but route recoverable startup announcement popups through the dedicated PC confirm node before falling through to the Android fatal maintenance leaf."
+    "doc": "PC override: keep Android loading-page semantics, but probe the PC-only data-download confirm and login portal before reusing the shared touch/loading chain so the background title logo cannot hijack those centered popups."
   },
   "StartGame_RunApp": {
     "enabled": false,
@@ -42,7 +50,11 @@
     "action": "Click",
     "next": [
       "[JumpBack]StartGame_PayFailed",
+      "StartGame_DataDownloadConfirm_PC",
       "StartGame_AnnouncementConfirm_PC",
+      "StartGame_LoginPortal_PC",
+      "StartGame_GoogleAccountChoose_PC",
+      "StartGame_LoginNoticeConfirm_PC",
       "StartGame_TouchStart",
       "StartGame_MainMsgBox_Remove",
       "[JumpBack]StartGame_PVPSet",
@@ -55,6 +67,7 @@
       "[JumpBack]StartGame_AtPack_FantasiaSquare",
       "[JumpBack]StartGame_AtPack_GoldenColosseum",
       "[JumpBack]Global_WaitingForLoading",
+      "[JumpBack]Global_OnceHomeButton",
       "StartGame_SandPlayPage"
     ],
     "pre_delay": 5000,
@@ -84,7 +97,11 @@
     "action": "Click",
     "next": [
       "[JumpBack]StartGame_PayFailed",
+      "StartGame_DataDownloadConfirm_PC",
       "StartGame_AnnouncementConfirm_PC",
+      "StartGame_LoginPortal_PC",
+      "StartGame_GoogleAccountChoose_PC",
+      "StartGame_LoginNoticeConfirm_PC",
       "StartGame_TouchStart",
       "StartGame_MainMsgBox_Remove",
       "[JumpBack]StartGame_PVPSet",
@@ -97,6 +114,7 @@
       "[JumpBack]StartGame_AtPack_FantasiaSquare",
       "[JumpBack]StartGame_AtPack_GoldenColosseum",
       "[JumpBack]Global_WaitingForLoading",
+      "[JumpBack]Global_OnceHomeButton",
       "StartGame_SandPlayPage"
     ],
     "pre_delay": 700,
@@ -120,6 +138,240 @@
     ],
     "doc": "PC-only fast touch-start branch used right after dismissing startup announcements. Live 2026-03-26 probing showed the announcement popup can reappear if the title page idles for several seconds, so this node clicks the TOUCH area quickly while the title logo is already visible.",
     "timeout": 120000
+  },
+  "StartGame_LoginPortal_PC": {
+    "recognition": "TemplateMatch",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        640,
+        335
+      ],
+      "detect_roi": [
+        448,
+        309,
+        384,
+        52
+      ],
+      "settle_delay": 1200,
+      "retry_times": 1,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "controller_send_cursor",
+        "cursor_send",
+        "controller_post_cursor",
+        "cursor_post",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "prefer_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_miss_all": [
+        "StartGame_LoginPortal_PC"
+      ],
+      "require_verify": true,
+      "lenient_verify": true
+    },
+    "roi": [
+      448,
+      309,
+      384,
+      52
+    ],
+    "template": [
+      "StartGameLoginGoogleButtonPC.png"
+    ],
+    "threshold": 0.9,
+    "post_delay": 300,
+    "max_hit": 3,
+    "next": [
+      "StartGame_GoogleAccountChoose_PC",
+      "StartGame_LoginNoticeConfirm_PC",
+      "StartGame_DataDownloadConfirm_PC",
+      "StartGame_LoadingPage",
+      "StartGame_LoginPortal_PC"
+    ],
+    "doc": "PC-only startup login bridge. Live 2026-03-26 probing showed the embedded login portal can be advanced by clicking the cached `Google Login` button, but it must use cursor-aware intrusive delivery rather than background-safe message clicks. Keep this node ahead of `TitleLogoPC` checks so the background title art does not hijack the login popup."
+  },
+  "StartGame_GoogleAccountChoose_PC": {
+    "recognition": "OCR",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        800,
+        304
+      ],
+      "detect_roi": [
+        292,
+        210,
+        696,
+        300
+      ],
+      "settle_delay": 1800,
+      "retry_times": 1,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "controller_send_cursor",
+        "cursor_send",
+        "controller_post_cursor",
+        "cursor_post",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "prefer_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_miss_all": [
+        "StartGame_GoogleAccountChoose_PC"
+      ],
+      "require_verify": true,
+      "lenient_verify": true
+    },
+    "roi": [
+      292,
+      210,
+      696,
+      300
+    ],
+    "expected": [
+      ".*请选择账号.*",
+      ".*使用其他账号.*"
+    ],
+    "post_delay": 300,
+    "max_hit": 3,
+    "next": [
+      "StartGame_LoginNoticeConfirm_PC",
+      "StartGame_DataDownloadConfirm_PC",
+      "StartGame_LoadingPage",
+      "StartGame_LoginPortal_PC",
+      "StartGame_GoogleAccountChoose_PC"
+    ],
+    "doc": "PC-only Google account chooser handler. Current live flow uses a saved Google session and exposes a stable first-account row plus `使用其他账号`; click the first saved account and then continue into the saved-login confirm or normal loading chain."
+  },
+  "StartGame_LoginNoticeConfirm_PC": {
+    "recognition": "OCR",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        639,
+        476
+      ],
+      "detect_roi": [
+        428,
+        170,
+        424,
+        340
+      ],
+      "settle_delay": 2200,
+      "retry_times": 1,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "controller_send_cursor",
+        "cursor_send",
+        "controller_post_cursor",
+        "cursor_post",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "prefer_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_miss_all": [
+        "StartGame_LoginNoticeConfirm_PC"
+      ],
+      "require_verify": true,
+      "lenient_verify": true
+    },
+    "roi": [
+      428,
+      170,
+      424,
+      340
+    ],
+    "expected": [
+      ".*登录通知.*",
+      ".*自动登录.*",
+      ".*保存.*认证.*",
+      ".*确认.*"
+    ],
+    "post_delay": 300,
+    "max_hit": 3,
+    "next": [
+      "StartGame_DataDownloadConfirm_PC",
+      "StartGame_Update_Data",
+      "StartGame_LoadingPage",
+      "StartGame_TouchStart_Quick_PC",
+      "StartGame_TouchStart",
+      "StartGame_Logo",
+      "StartGame_LoginNoticeConfirm_PC"
+    ],
+    "doc": "PC-only saved-login confirmation handler. After choosing the saved Google account, the client presents a `登录通知 / 自动登录` confirm popup. Dismiss it and then return to the shared data-download/loading/title chain."
+  },
+  "StartGame_DataDownloadConfirm_PC": {
+    "recognition": "TemplateMatch",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        696,
+        514
+      ],
+      "detect_roi": [
+        427,
+        170,
+        426,
+        150
+      ],
+      "settle_delay": 800,
+      "retry_times": 1,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "controller_send_cursor",
+        "cursor_send",
+        "controller_post_cursor",
+        "cursor_post",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "require_verify": false
+    },
+    "roi": [
+      427,
+      170,
+      426,
+      150
+    ],
+    "template": [
+      "StartGameDataDownloadPromptPC.png"
+    ],
+    "threshold": 0.86,
+    "post_delay": 30000,
+    "max_hit": 2,
+    "next": [
+      "StartGame_Update_Data_DownLoading",
+      "StartGame_Loading",
+      "StartGame_LoadingPage",
+      "StartGame_TouchStart"
+    ],
+    "doc": "PC-only startup data-download confirm. The shared Android `StartGame_Update_Data` logic remains the main semantics, but a dedicated template gate is inserted first because the PC dialog sits on top of the title page and can otherwise be mistaken for a plain `TitleLogoPC` scene."
   },
   "StartGame_MainMsgBox_Remove": {
     "recognition": "OCR",
@@ -171,6 +423,37 @@
     ],
     "threshold": 0.8,
     "doc": "PC override: close the common centered-popup X button before falling back to blind blank-area clicks."
+  },
+  "StartGame_BackMapPageOG": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "[JumpBack]StartGame_PVPSet",
+      "[JumpBack]StartGame_Special",
+      "[JumpBack]StartGame_NewChar",
+      "[JumpBack]StartGame_SeasonSet",
+      "[JumpBack]StartGame_AtPack_GlupyDiner",
+      "[JumpBack]StartGame_AtPack_FantasiaSquare",
+      "[JumpBack]StartGame_AtPack_GoldenColosseum",
+      "StartGame_FinBackMapPage",
+      "[JumpBack]StartGame_BackMapPage"
+    ],
+    "post_delay": 2000,
+    "focus": "SM.返回箱庭",
+    "roi": [
+      98,
+      656,
+      66,
+      32
+    ],
+    "expected": [
+      ".*(抽|鎶|娊|鑷).*(乐|涔).*"
+    ],
+    "target": [
+      120,
+      35
+    ],
+    "doc": "PC override: keep Android's return-to-map semantics after the home-page popup cleanup, but relax the home-label OCR gate because the live PC client often recognizes the left-bottom label as `抽乐` instead of the full `抽抽乐`."
   },
   "StartGame_UpdateCloseGame": {
     "action": "StopTask",
@@ -236,6 +519,10 @@
     "post_delay": 300,
     "max_hit": 20,
     "next": [
+      "StartGame_DataDownloadConfirm_PC",
+      "StartGame_LoginPortal_PC",
+      "StartGame_GoogleAccountChoose_PC",
+      "StartGame_LoginNoticeConfirm_PC",
       "StartGame_TouchStart_Quick_PC",
       "StartGame_LoadingPage",
       "StartGame_TouchStart",
