@@ -24,8 +24,7 @@ MAA_CLICK_METHODS = {
     "send_cursor": MaaWin32InputMethodEnum.SendMessageWithCursorPos,
 }
 
-INTRUSIVE_CLICK_MODES = {"post_cursor", "send_cursor", "real"}
-INTRUSIVE_CLICK_MODES.add("real_sendinput")
+LEGACY_INTRUSIVE_CLICK_MODES = {"post", "send", "post_cursor", "send_cursor", "real", "real_sendinput"}
 
 
 def _message_click(hwnd: int, x: int, y: int, use_send: bool) -> None:
@@ -345,10 +344,11 @@ def main() -> None:
         raise SystemExit("real foreground modes are only supported with --backend legacy")
     if args.move_only and args.mode not in {"real", "real_sendinput"}:
         raise SystemExit("--move-only is only supported with real foreground modes")
-    if (backend == "legacy" or args.mode in INTRUSIVE_CLICK_MODES) and not args.allow_intrusive_input:
+    requires_intrusive_opt_in = backend == "legacy" and args.mode in LEGACY_INTRUSIVE_CLICK_MODES
+    if requires_intrusive_opt_in and not args.allow_intrusive_input:
         raise SystemExit(
             "Refusing intrusive click mode because it may activate the window or move the cursor. "
-            "Use the default background-safe maa/post mode, or pass --allow-intrusive-input if you explicitly want that behavior."
+            "Use the background MAA backend, or pass --allow-intrusive-input if you explicitly want that behavior."
         )
 
     if _is_window_minimized(window.hwnd):

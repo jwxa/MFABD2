@@ -170,10 +170,14 @@ class _VisualDiffMixin:
         return self._coerce_bool(os.getenv(self._LENIENT_VERIFY_ENV), default=False)
 
     def _is_intrusive_click_strategy(self, strategy: str) -> bool:
-        return "cursor" in strategy or strategy in {"real", "seize"}
+        # MAA controller *_cursor modes carry cursor coordinates without moving the
+        # hardware pointer. Keep only legacy cursor injection / real pointer paths
+        # behind the intrusive gate.
+        return strategy in {"cursor_post", "cursor_send", "real", "seize"}
 
     def _is_intrusive_controller_mode(self, mode: str) -> bool:
-        return "cursor" in mode or mode == "seize"
+        # MAA post_cursor/send_cursor swipe modes do not physically move the mouse.
+        return mode == "seize"
 
     def _resolve_click_strategies(
         self,

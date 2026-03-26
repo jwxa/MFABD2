@@ -61,10 +61,10 @@ INPUT_METHODS = {
     "post_cursor": MaaWin32InputMethodEnum.PostMessageWithCursorPos,
 }
 
-INTRUSIVE_INPUT_METHODS = {"seize", "send_cursor", "post_cursor"}
+INTRUSIVE_INPUT_METHODS = {"seize"}
 INPUT_PROFILE_DEFAULTS = {
     "safe": {
-        "mouse": "post",
+        "mouse": "post_cursor",
         "keyboard": "post",
         "allow_intrusive": False,
         "prefer_intrusive": False,
@@ -111,12 +111,12 @@ def parse_args() -> argparse.Namespace:
         "--input-profile",
         choices=sorted(INPUT_PROFILE_DEFAULTS),
         default="safe",
-        help="PC input profile: safe keeps background-safe defaults, debug prefers intrusive cursor-based delivery.",
+        help="PC input profile: safe uses background cursor-position delivery without moving the hardware pointer; debug additionally enables intrusive fallbacks.",
     )
     parser.add_argument(
         "--mouse",
         choices=sorted(INPUT_METHODS),
-        help="Win32 mouse input backend override (defaults: safe=post, debug=post_cursor)",
+        help="Win32 mouse input backend override (defaults: safe=post_cursor, debug=post_cursor)",
     )
     parser.add_argument(
         "--keyboard",
