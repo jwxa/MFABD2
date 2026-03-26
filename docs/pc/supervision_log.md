@@ -1305,3 +1305,70 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
 - 当前判断：
   - 这一步已经证明：**PC 端点击移动有效，旧摇杆语义可以继续后退**
   - 但“单一固定点 576,205”还不足以直接稳定进入 `末日之书`，后续需要继续收敛 waypoint / 入口识别
+
+### 2026-03-26 / `LastNight` 入口正式收敛为“两段式”并重新打通到 `InBattle`
+
+- 本轮复盘后的关键修正：
+  - 继续沿用“固定点 `576,205` 直接进 `末日之书`”是不够的。
+  - live 现场表明，随机进场时角色可能先卡在树林/走廊边缘；此时正确顺序应为：
+    - 先向右上搜索 NPC 区域。
+    - 再点击 NPC 右侧的 `战斗` 位置。
+- 新证据：
+  - `debug_pyapi/nav_probe_real/20260326-033656_scaled_720.png`
+    - 一次 `real` 点击 `965,185` 后，队伍从树林死角回到开阔区并露出 NPC。
+  - `debug_pyapi/nav_probe_real2/20260326-033747_scaled_720.png`
+    - 再次点击同一搜索点后，NPC 右侧已出现蓝色 `战斗` 标识。
+  - `debug_pyapi/battleprobe_real/20260326-035446_scaled_720.png`
+    - 直接点击 `1068,217` 后，已成功打开 `末日之书` 菜单。
+  - `debug_pyapi/weekly_lastnight_gobattle_20260326-035645`
+    - 从该菜单继续运行 `Weekly_LastNight_GoBattle`，已重新验证到 `Weekly_LastNight_InBattle`。
+- 本轮落地的正式节点调整：
+  - `Weekly_LastNight_Move`
+    - 改成调度节点，不再直接执行旧固定点点击。
+    - 正式链默认先转入 `Weekly_LastNight_FindNpc_PC`，不再把模板直命中分支放在随机进场恢复链最前面。
+  - `Weekly_LastNight_FindNpc_PC`
+    - 新增，用 `real` 点击 `965,185` 搜索 NPC 区域。
+    - 该节点现作为随机落点 formal chain 的主恢复路径。
+  - `Weekly_LastNight_BattleMarkerClick_PC`
+    - 新增，用 `real` 点击 `1068,217` 进入 `末日之书` 菜单。
+  - `Weekly_LastNight_ReturnBattleEntrance_PC`
+    - 保留为“入口标识已直接可见”时的次级直达分支，继续尝试“大 ROI + 模板直命中”。
+    - 已补充 live 模板 `LastNightReturnBattleEntranceMarkerBlueLiveNpcPC.png`。
+- 监督判断：
+  - 用户补充的现场事实已经进一步确认：随机进场时，优先做“右上找 NPC”比优先找模板更稳，因为模板缺失时旧链容易把队伍继续带偏。
+  - `LastNight` 正式入口的主 blocker 已从“是否知道正确方向”收敛为“如何把当前两段式入口稳定并入更长的 formal chain”。
+  - 下一轮优先验证：
+    - `Weekly_LastNight_HomePage_Click_PC`
+    - `Weekly_LastNight_LeavButt -> Weekly_LastNight_End -> Global_ToHomePage`
+    - 之后再回到 `Weekly_Start / Daily / Activities`
+### 2026-03-26 / 启动页“公告事项(维护时间延长)”PC 专用收敛
+
+- 安卓一致性复核：
+  - 安卓原始 `StartGame_Error_AM` 语义是**错误终点叶子**，不是可恢复弹窗。
+  - 安卓原始 `Global_ToHomePage` contract 是**游戏内回主页**，不负责标题页/登录页恢复。
+- 本轮 PC 侧已落地：
+  - 新增 `StartGame_AnnouncementConfirm_PC`
+    - 只处理 PC 启动页可关闭公告。
+    - 识别词补充 `维护时间延长公告`。
+    - 实机确认有效交互为 `controller_send_cursor / send_cursor` 风格的 cursor-aware 点击。
+  - 新增 `StartGame_TouchStart_Quick_PC`
+    - 在公告关闭后的短窗口内快速点击 `TOUCH TO START`，避免标题页空等后公告再次盖回。
+  - `StartGame_Check_App_Alive` / `StartGame_LoadingPage`
+    - PC override 已改为优先走 `StartGame_AnnouncementConfirm_PC`。
+    - 不再把 recoverable 公告重新落回共享 `StartGame_Error_AM`。
+- 实机证据：
+  - `docs/pc/screenshots/startup_popup_send_cursor_series_20260326-120010_t0800ms_scaled_720.png`
+    - 证明点中“确认”后，可短暂回到标题/加载态。
+  - `docs/pc/screenshots/startup_popup_send_cursor_series3_20260326-120504_t3000ms_scaled_720.png`
+    - 证明若标题页空等，公告会再次出现。
+  - `debug_pyapi/startgame_announcementconfirm_pc_20260326-122752/summary.json`
+    - 证明旧结构会再次落回共享 `StartGame_Error_AM`，已作为不一致点修正。
+  - `debug_pyapi/startgame_announcementconfirm_pc_20260326-123110/summary.json`
+    - 证明修正后 PC 启动链不再错误落入共享 `StartGame_Error_AM`；当前 live 环境下仍会反复回到公告并停留在 PC 公告恢复链内部。
+- 当前监督结论：
+  - **结构性问题已收敛**：PC 启动公告不再污染安卓共享 `StartGame_Error_AM` 语义。
+  - **live blocker 仍存在**：在当前维护延长公告环境下，客户端会反复回到同一公告；这更接近外部环境/当前服务状态问题，而非纯配置路由错误。
+  - 在游戏重新稳定可进服后，应优先回归：
+    - `StartGame_Start`
+    - `Weekly_Start`
+    - `Daily / Activities`

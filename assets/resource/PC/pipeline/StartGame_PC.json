@@ -11,12 +11,27 @@
     "next": [
       "[JumpBack]StartGame_LinkError",
       "[JumpBack]StartGame_Error_API",
-      "StartGame_Error_AM",
+      "StartGame_AnnouncementConfirm_PC",
       "StartGame_Logo",
       "StartGame_LoadingPage"
     ],
     "post_delay": 2000,
     "doc": "PC override: skip pidof/Shell. Assume PC client is already running. Proceed to logo/loading detection."
+  },
+  "StartGame_LoadingPage": {
+    "next": [
+      "StartGame_Update_PGM",
+      "StartGame_Update_Data",
+      "[JumpBack]StartGame_PayFailed",
+      "StartGame_Error_API",
+      "StartGame_AnnouncementConfirm_PC",
+      "[JumpBack]StartGame_Setup_SoundTurnOff_Start",
+      "StartGame_TouchStart",
+      "StartGame_Loading",
+      "StartGame_LoadingPage",
+      "[JumpBack]StartGame_ModMsg"
+    ],
+    "doc": "PC override: keep Android loading-page semantics, but route recoverable startup announcement popups through the dedicated PC confirm node before falling through to the Android fatal maintenance leaf."
   },
   "StartGame_RunApp": {
     "enabled": false,
@@ -27,6 +42,7 @@
     "action": "Click",
     "next": [
       "[JumpBack]StartGame_PayFailed",
+      "StartGame_AnnouncementConfirm_PC",
       "StartGame_TouchStart",
       "StartGame_MainMsgBox_Remove",
       "[JumpBack]StartGame_PVPSet",
@@ -61,6 +77,48 @@
       468
     ],
     "doc": "PC override: recognize the stable title logo instead of the stylized TOUCH text, then click the fixed TOUCH TO START area once under forced 1280x720.",
+    "timeout": 120000
+  },
+  "StartGame_TouchStart_Quick_PC": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "[JumpBack]StartGame_PayFailed",
+      "StartGame_AnnouncementConfirm_PC",
+      "StartGame_TouchStart",
+      "StartGame_MainMsgBox_Remove",
+      "[JumpBack]StartGame_PVPSet",
+      "[JumpBack]StartGame_Special",
+      "[JumpBack]Daily_Busin_Quick_BackPVEPage_Str",
+      "[JumpBack]StartGame_NewChar",
+      "[JumpBack]StartGame_SeasonSet",
+      "[JumpBack]PVP_PerOperationsMain_Error",
+      "[JumpBack]StartGame_BackMapPage",
+      "[JumpBack]StartGame_AtPack_FantasiaSquare",
+      "[JumpBack]StartGame_AtPack_GoldenColosseum",
+      "[JumpBack]Global_WaitingForLoading",
+      "StartGame_SandPlayPage"
+    ],
+    "pre_delay": 700,
+    "post_delay": 10000,
+    "post_wait_freezes": 2000,
+    "max_hit": 1,
+    "focus": "SM.TO Touch (PC Logo Quick)",
+    "roi": [
+      760,
+      190,
+      350,
+      140
+    ],
+    "template": [
+      "TitleLogoPC.png"
+    ],
+    "threshold": 0.75,
+    "target": [
+      970,
+      468
+    ],
+    "doc": "PC-only fast touch-start branch used right after dismissing startup announcements. Live 2026-03-26 probing showed the announcement popup can reappear if the title page idles for several seconds, so this node clicks the TOUCH area quickly while the title logo is already visible.",
     "timeout": 120000
   },
   "StartGame_MainMsgBox_Remove": {
@@ -129,5 +187,61 @@
   },
   "StartGame_UpdateShopEnd": {
     "enabled": false
+  },
+  "StartGame_AnnouncementConfirm_PC": {
+    "recognition": "OCR",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        640,
+        518
+      ],
+      "detect_roi": [
+        452,
+        168,
+        376,
+        392
+      ],
+      "settle_delay": 1000,
+      "retry_times": 1,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "controller_send_cursor",
+        "cursor_send",
+        "controller_post_cursor",
+        "cursor_post",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "require_verify": false
+    },
+    "roi": [
+      452,
+      168,
+      376,
+      392
+    ],
+    "expected": [
+      "公告事项",
+      "维护时间延长公告",
+      "无法连线和使用游戏",
+      "定期维护和更新"
+    ],
+    "post_delay": 300,
+    "max_hit": 20,
+    "next": [
+      "StartGame_TouchStart_Quick_PC",
+      "StartGame_LoadingPage",
+      "StartGame_TouchStart",
+      "StartGame_Logo",
+      "StartGame_AnnouncementConfirm_PC"
+    ],
+    "doc": "PC-only recoverable startup announcement handler. Live 2026-03-26 probing proved the centered confirm button responds to cursor-aware send_cursor delivery, and the popup can reappear if the title page idles after dismissal. Dismiss it, wait about 1 second for the title page to settle, then immediately try the quick touch-start branch before falling back to the normal loading/touch flow. The shared Android StartGame_Error_AM leaf keeps its original fatal-maintenance semantics."
   }
 }

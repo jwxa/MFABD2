@@ -179,8 +179,8 @@
       "Weekly_MoreBook_LastNight",
       "Weekly_LastNight_HomePageSwipe",
       "Weekly_LastNight_StoryMapToHome_PC",
-      "Weekly_LastNight_ReturnBattleEntrance_PC",
       "Weekly_LastNight_Move",
+      "Weekly_LastNight_ReturnBattleEntrance_PC",
       "Weekly_LastNight_MenuPage"
     ],
     "post_delay": 3500,
@@ -313,8 +313,8 @@
     "next": [
       "[JumpBack]Global_WaitingForLoading",
       "Weekly_LastNight_Ind",
-      "Weekly_LastNight_ReturnBattleEntrance_PC",
       "Weekly_LastNight_Move",
+      "Weekly_LastNight_ReturnBattleEntrance_PC",
       "Weekly_MoreBook_LastNight"
     ],
     "post_delay": 8000,
@@ -407,8 +407,8 @@
     "recognition": "OCR",
     "action": "Click",
     "next": [
-      "Weekly_LastNight_ReturnBattleEntrance_PC",
       "Weekly_LastNight_Move",
+      "Weekly_LastNight_ReturnBattleEntrance_PC",
       "Weekly_LastNight_MenuPage",
       "Weekly_MoreBook_LastNight",
       "Weekly_LastNight_HomePageSwipe"
@@ -432,8 +432,8 @@
     "recognition": "OCR",
     "action": "Click",
     "next": [
-      "Weekly_LastNight_ReturnBattleEntrance_PC",
       "Weekly_LastNight_Move",
+      "Weekly_LastNight_ReturnBattleEntrance_PC",
       "Weekly_LastNight_MenuPage",
       "Weekly_MoreBook_LastNight",
       "Weekly_LastNight_HomePageSwipe"
@@ -460,21 +460,16 @@
     "custom_action_param": {
       "target_mode": "reco_box_center",
       "detect_roi": [
-        360,
-        100,
-        420,
-        320
+        480,
+        120,
+        700,
+        220
       ],
-      "settle_delay": 1800,
+      "settle_delay": 2400,
       "retry_times": 1,
       "threshold": 4.0,
       "short_side": 720,
       "strategies": [
-        "message_post",
-        "message_send",
-        "controller_postthread",
-        "controller_post",
-        "controller_send",
         "real"
       ],
       "allow_intrusive": true,
@@ -499,12 +494,13 @@
     "post_delay": 2800,
     "max_hit": 2,
     "roi": [
-      536,
-      166,
-      92,
-      80
+      480,
+      120,
+      700,
+      220
     ],
     "template": [
+      "LastNightReturnBattleEntranceMarkerBlueLiveNpcPC.png",
       "LastNightReturnBattleEntranceHudG_PC.png",
       "LastNightReturnBattleEntranceMarkerRedLivePC.png",
       "LastNightReturnBattleEntranceMarkerRedTightLivePC.png",
@@ -520,7 +516,7 @@
       "LastNightReturnBattleEntranceMarkerPC.png"
     ],
     "threshold": 0.68,
-    "doc": "PC formal split: on the `返回战场` continuation HUD, the user confirmed the floor `战斗` entrance marker itself is now the correct click-to-move target after the client input mode was switched to Android-like ground clicking. Keep the live blue/red marker template set, but replace the old d-pad drag with a click on the matched marker box center so the character pathfinds toward battle directly; if the scene changes into loading/battle, hand over immediately, and if it merely falls back to the older stats HUD/menu chain, continue through the shared follow-up nodes."
+    "doc": "PC secondary direct-hit split: on the `返回战场` continuation HUD, the floor `战斗` entrance marker itself is still a valid click-to-move target after the client input mode was switched to Android-like ground clicking. Keep the live blue/red marker template set for scenes where the marker is already visible, but do not treat this as the primary recovery path for random map spawns; when it misses, the formal chain should fall back to the dedicated right-up NPC search step."
   },
   "Weekly_LastNight_HomePageSwipe_MapHudStop_PC": {
     "recognition": "OCR",
@@ -695,29 +691,126 @@
         ]
       }
     ],
+    "next": [
+      "Weekly_LastNight_FindNpc_PC",
+      "Weekly_LastNight_MenuPage",
+      "Weekly_LastNight_ReturnBattleEntrance_PC"
+    ],
+    "post_delay": 500,
+    "max_hit": 3,
+    "doc": "PC formal move dispatcher: keep the shared Last Night field recognizers, but stop issuing the old single fixed click. Random card-entry spawns now default to the dedicated right-up NPC-search branch first, because the formal goal is to locate the NPC corridor and then click the `战斗` marker on her right; the template direct-hit branch stays behind it as a secondary fallback only for scenes where the marker is already visible."
+  },
+  "Weekly_LastNight_FindNpc_PC": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          40,
+          20,
+          340,
+          120
+        ],
+        "expected": [
+          "最高伤害",
+          "战斗分布"
+        ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          40,
+          430,
+          180,
+          70
+        ],
+        "expected": [
+          "天赋技能"
+        ]
+      }
+    ],
     "action": "Custom",
     "custom_action": "SmartClick",
     "custom_action_param": {
       "target": [
-        576,
-        205
+        965,
+        185
       ],
       "detect_roi": [
-        320,
-        120,
-        765,
-        420
+        820,
+        40,
+        360,
+        260
       ],
-      "settle_delay": 1500,
-      "retry_times": 1,
+      "settle_delay": 2600,
+      "retry_times": 0,
       "threshold": 4.0,
       "short_side": 720,
       "strategies": [
-        "message_post",
-        "message_send",
-        "controller_postthread",
-        "controller_post",
-        "controller_send",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120
+    },
+    "next": [
+      "Weekly_LastNight_BattleMarkerClick_PC",
+      "Weekly_LastNight_MenuPage",
+      "Weekly_LastNight_Move"
+    ],
+    "post_delay": 800,
+    "max_hit": 4,
+    "doc": "PC primary formal search step: when the party lands in a random Last Night field offset and the `战斗` marker is not on screen yet, click a user-validated right-up corridor point to re-center near the NPC. Live probes on 2026-03-26 showed this same point first exposes the NPC and then hands over to the near-NPC battle-entry click."
+  },
+  "Weekly_LastNight_BattleMarkerClick_PC": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          40,
+          20,
+          340,
+          120
+        ],
+        "expected": [
+          "最高伤害",
+          "战斗分布"
+        ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          40,
+          430,
+          180,
+          70
+        ],
+        "expected": [
+          "天赋技能"
+        ]
+      }
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        1068,
+        217
+      ],
+      "detect_roi": [
+        920,
+        140,
+        220,
+        180
+      ],
+      "settle_delay": 2500,
+      "retry_times": 0,
+      "threshold": 4.0,
+      "short_side": 720,
+      "strategies": [
         "real"
       ],
       "allow_intrusive": true,
@@ -728,16 +821,19 @@
       "verify_hit_any": [
         "Global_WaitingForLoading",
         "Weekly_LastNight_InBattle",
-        "Weekly_LastNight_MenuPage"
+        "Weekly_LastNight_MenuPage",
+        "Weekly_LastNight_Move"
       ]
     },
     "next": [
+      "[JumpBack]Global_WaitingForLoading",
+      "Weekly_LastNight_InBattle",
       "Weekly_LastNight_MenuPage",
       "Weekly_LastNight_Move"
     ],
-    "post_delay": 500,
-    "max_hit": 3,
-    "doc": "PC formal move: after the client input mode was switched to Android-like click-to-move, the shared Last Night traversal should no longer drag the on-screen d-pad. Accept either the older stats HUD (`最高伤害 / 战斗分布`) or the newer live field overlay (`天赋技能`) as the same exploration state, then click the user-confirmed `战斗` entrance position near 576,205 to path toward `末日之书`."
+    "post_delay": 800,
+    "max_hit": 2,
+    "doc": "PC formal battle-entry click: after the search step has re-centered the camera near the NPC, a real click at the live near-NPC battle marker position opens `末日之书` on current 1280x720 captures. Keep this as a separate node so random spawn recovery and final battle-entry click remain independently tunable."
   },
   "Weekly_LastNight_GoBattle": {
     "recognition": "OCR",
