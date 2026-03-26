@@ -1436,3 +1436,25 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
   3. 在该尾部问题收口后，继续正式回归：
      - `Weekly_Start`
      - `Daily / Activities`
+## 2026-03-26 / P2 延续：`Weekly_Start` 正式链当前 blocker 收敛为首页分流识别
+
+- 本轮回归：
+  - 命令：`python scripts/pc_run_task.py Weekly_Start --input-profile debug --allow-intrusive-input --timeout 420 --save-on-error --stdout-level warn`
+  - 输出目录：`debug_pyapi/weekly_start_20260326-180233`
+- 结果：
+  - 任务状态失败。
+  - `summary.json` 已依次触发：
+    - `Weekly_Arcade_Start`
+    - `Weekly_VisitCabin_Start`
+    - `Weekly_LastNight_Start`
+  - 但三者都没有在当前主页场景上稳定完成，最终落在 `Weekly_Start` 首页分流错误处理环。
+- 当前 live 现场：
+  - `docs/pc/screenshots/after_weekly_start_fail_pidfix_20260326-180458_scaled_720.png`
+  - 画面显示客户端停留在正常主页，右上角 Home / 邮箱 / 网格菜单仍可见，说明当前 blocker 不是启动链失效，而是 **Weekly 首页分流节点对 PC 当前主页背景/活动位的识别还不稳**。
+- 当前判断：
+  - P1 主链已基本打通后，新的 formal blocker 已前移到 `Weekly_Start` 的入口分发层。
+  - 下一步应优先复核：
+    - `Weekly_Arcade_Start`
+    - `Weekly_VisitCabin_Start`
+    - `Weekly_LastNight_Start`
+  - 看它们在 PC 当前主页下分别依赖了哪些安卓特征，是否需要补 PC 模板或改用更稳的主页图标/入口判定。
