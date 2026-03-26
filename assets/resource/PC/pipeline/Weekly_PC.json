@@ -72,22 +72,55 @@
     "doc": "PC override: live 2026-03-25 probing showed the homepage arcade tile ignores tested background click variants (`post`/`send`) even though OCR can still stably locate the `街机游戏` label. Reuse the Android OCR gate, but switch the action to a deterministic SmartClick(real) at the validated 269,188 hotspot and require `Weekly_Arcade_InCk` verification before continuing."
   },
   "Weekly_LastNight_HomePage": {
-    "recognition": "OCR",
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          98,
+          656,
+          66,
+          32
+        ],
+        "expected": [
+          ".*乐"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          32,
+          136,
+          108,
+          86
+        ],
+        "template": [
+          "MainBotmBusinGE.png",
+          "MainBotmBusin_F_GE.png"
+        ],
+        "threshold": 0.6
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          256,
+          84,
+          100,
+          111
+        ],
+        "template": [
+          "MainBotmUnionGE.png",
+          "MainBotmUnionAcGE.png"
+        ],
+        "threshold": 0.6
+      },
+    ],
     "action": "DoNothing",
     "next": [
       "Weekly_LastNight_HomePage_PopupCloseX_PC",
       "Weekly_LastNight_HomePage_Click_PC"
     ],
-    "roi": [
-      98,
-      656,
-      66,
-      32
-    ],
-    "expected": [
-      ".*乐"
-    ],
-    "doc": "PC override: before touching the homepage LAST NIGHT banner, first try the validated centered-popup close-X path, then fall through directly to the formal entry click. The Android-style blind blank tap at 60,460 is intentionally excluded from the formal PC weekly chain because live 2026-03-25 runs showed that point can open the wardrobe/layout page when no popup is present."
+    "doc": "PC override: keep the Android-style homepage gate, but add template fallbacks for the confirmed PC `经营` / `工会` icons because the left-bottom `抽抽乐` OCR can degrade into garbage on live PC homepage frames. Once a homepage state is confirmed, close the centered popup X first and then continue into the validated `返回战场` formal click."
   },
   "Weekly_LastNight_HomePage_PopupCloseX_PC": {
     "recognition": "TemplateMatch",
@@ -134,17 +167,18 @@
   },
   "Weekly_LastNight_HomePage_Click_PC": {
     "action": "Custom",
+    "timeout": 60000,
     "custom_action": "SmartClick",
     "custom_action_param": {
       "target": [
-        1175,
-        652
+        1033,
+        676
       ],
       "detect_roi": [
-        1070,
-        585,
-        190,
-        120
+        900,
+        580,
+        260,
+        110
       ],
       "settle_delay": 4200,
       "retry_times": 0,
@@ -164,22 +198,22 @@
       "press_ms": 90,
       "post_click_wait_ms": 120,
       "verify_hit_any": [
-        "Weekly_MoreBook_LastNight",
-        "Weekly_LastNight_HomePageSwipe",
-        "Weekly_LastNight_StoryMapToHome_PC",
         "Weekly_LastNight_ReturnBattleEntrance_PC",
         "Weekly_LastNight_Move",
-        "Weekly_LastNight_MenuPage"
+        "Weekly_LastNight_MenuPage",
+        "Weekly_LastNight_StoryMapToHome_PC",
+        "Weekly_LastNight_HomePage",
+        "Weekly_LastNight_HomePageSwipe"
       ],
       "require_verify": true
     },
     "next": [
-      "Weekly_MoreBook_LastNight",
-      "Weekly_LastNight_HomePageSwipe",
-      "Weekly_LastNight_StoryMapToHome_PC",
-      "Weekly_LastNight_Move",
       "Weekly_LastNight_ReturnBattleEntrance_PC",
-      "Weekly_LastNight_MenuPage"
+      "Weekly_LastNight_Move",
+      "Weekly_LastNight_MenuPage",
+      "Weekly_LastNight_StoryMapToHome_PC",
+      "Weekly_LastNight_HomePage",
+      "Weekly_LastNight_HomePageSwipe"
     ],
     "post_delay": 3500,
     "roi": [
@@ -191,7 +225,7 @@
     "expected": [
       ".*抽.*乐"
     ],
-    "doc": "PC override: keep the Android semantics here. On the live PC homepage, the left `返回战场` panel is a fast return into the story-map branch and will loop with `StoryMapToHome`. The stable Android-equivalent entry is the right-side stacked Firechip preview at 1175,652, which opens the game-card collection page so the shared `Weekly_MoreBook_LastNight` / swipe chain can continue. Try background-safe clicks first and fall back to `real` only if needed."
+    "doc": "PC override: restore the formal homepage entry to the validated `返回战场` hotspot at 1033,676. Live 2026-03-26 regression runs showed the later 1175/1180 right-card hotspots can drift into MoreBook/detail or story/dialogue branches, which masks the formal battle chain. Keep the same safe-first SmartClick stack plus `real`, but only accept map/menu-style landings that can still continue the Android-aligned `末日之书 -> 去战斗` path."
   },
   "Weekly_LastNight_StoryMapToHome_PC": {
     "recognition": "And",
@@ -223,7 +257,7 @@
           "LastNightStoryDpadPC.png"
         ],
         "threshold": 0.75
-      }
+      },
     ],
     "action": "Custom",
     "custom_action": "SmartClick",
@@ -390,47 +424,22 @@
       32
     ],
     "target": [
-      1175,
-      652
+      1033,
+      676
     ],
     "expected": [
       ".*抽.*乐"
     ],
-    "doc": "PC debug chain: click the homepage LAST NIGHT preview card and continue only until the map HUD is reached, without reusing the placeholder long-press branch."
+    "doc": "PC debug chain: click the same validated homepage `返回战场` hotspot as the formal chain, then continue only until the map HUD is reached."
   },
   "Weekly_LastNight_HomePage_LastNightTextProbe_PC": {
     "recognition": "OCR",
     "action": "Click",
     "next": [
-      "Weekly_LastNight_Move",
       "Weekly_LastNight_ReturnBattleEntrance_PC",
       "Weekly_LastNight_MenuPage",
-      "Weekly_MoreBook_LastNight",
-      "Weekly_LastNight_HomePageSwipe"
-    ],
-    "roi": [
-      98,
-      656,
-      66,
-      32
-    ],
-    "target": [
-      1009,
-      641
-    ],
-    "expected": [
-      ".*抽.*乐"
-    ],
-    "doc": "PC bounded probe: click the center of the live LAST NIGHT label found by the full-screen OCR probe, instead of the older far-right preview-card hotspot."
-  },
-  "Weekly_LastNight_HomePage_ReturnBattleProbe_PC": {
-    "recognition": "OCR",
-    "action": "Click",
-    "next": [
+      "Weekly_LastNight_StoryMapToHome_PC",
       "Weekly_LastNight_Move",
-      "Weekly_LastNight_ReturnBattleEntrance_PC",
-      "Weekly_LastNight_MenuPage",
-      "Weekly_MoreBook_LastNight",
       "Weekly_LastNight_HomePageSwipe"
     ],
     "roi": [
@@ -446,7 +455,57 @@
     "expected": [
       ".*抽.*乐"
     ],
-    "doc": "PC bounded probe: click the confirmed homepage `返回战场` hotspot under the LAST NIGHT label. The newer live probe shows 1033,676 is a stable entry into the shared Last Night map HUD, so this node now re-checks the dedicated entrance-marker HUD, generic map/menu states, and only then falls back to collection-page paths."
+    "doc": "PC bounded probe: click the validated homepage `返回战场` hotspot instead of the older LAST NIGHT label / preview-card guesses, then only accept recoverable map or menu landings."
+  },
+  "Weekly_LastNight_HomePage_ReturnBattleProbe_PC": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          98,
+          656,
+          66,
+          32
+        ],
+        "expected": [
+          ".*乐"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          32,
+          136,
+          108,
+          86
+        ],
+        "template": [
+          "MainBotmBusinGE.png",
+          "MainBotmBusin_F_GE.png"
+        ],
+        "threshold": 0.6
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          256,
+          84,
+          100,
+          111
+        ],
+        "template": [
+          "MainBotmUnionGE.png",
+          "MainBotmUnionAcGE.png"
+        ],
+        "threshold": 0.6
+      },
+    ],
+    "action": "DoNothing",
+    "next": [
+      "Weekly_LastNight_HomePage_Click_PC"
+    ],
+    "doc": "PC alias entry: reuse the same homepage gate as `Weekly_LastNight_HomePage`, then dispatch into the shared validated `返回战场` SmartClick path at 1033,676 instead of maintaining a second stale homepage hotspot."
   },
   "Weekly_LastNight_ReturnBattleEntrance_PC": {
     "recognition": "TemplateMatch",
@@ -455,9 +514,9 @@
     "custom_action_param": {
       "target_mode": "reco_box_center",
       "detect_roi": [
-        480,
-        120,
-        700,
+        640,
+        220,
+        440,
         220
       ],
       "settle_delay": 2400,
@@ -473,44 +532,30 @@
       "press_ms": 80,
       "post_click_wait_ms": 120,
       "verify_hit_any": [
-        "Global_WaitingForLoading",
-        "Weekly_LastNight_InBattle",
         "Weekly_LastNight_MenuPage",
         "Weekly_LastNight_Move"
       ]
     },
     "next": [
-      "[JumpBack]Global_WaitingForLoading",
-      "Weekly_LastNight_InBattle",
       "Weekly_LastNight_MenuPage",
+      "Weekly_LastNight_FindNpc_PC",
       "Weekly_LastNight_Move",
       "Weekly_LastNight_ReturnBattleEntrance_PC"
     ],
     "post_delay": 2800,
     "max_hit": 2,
     "roi": [
-      480,
-      120,
-      700,
+      640,
+      220,
+      440,
       220
     ],
     "template": [
       "LastNightReturnBattleEntranceMarkerBlueLiveNpcPC.png",
-      "LastNightReturnBattleEntranceHudG_PC.png",
       "LastNightReturnBattleEntranceMarkerRedLivePC.png",
-      "LastNightReturnBattleEntranceMarkerRedTightLivePC.png",
-      "LastNightReturnBattleEntranceHudF_PC.png",
-      "LastNightReturnBattleEntranceHudE_PC.png",
-      "LastNightReturnBattleEntranceMarkerRedLoosePC.png",
-      "LastNightReturnBattleEntranceMarkerBlueLoosePC.png",
-      "LastNightReturnBattleEntranceHudC_PC.png",
-      "LastNightReturnBattleEntranceHudD_PC.png",
-      "LastNightReturnBattleEntranceHudB_PC.png",
-      "LastNightReturnBattleEntranceHudA_PC.png",
-      "LastNightReturnBattleEntranceMarkerTightPC.png",
-      "LastNightReturnBattleEntranceMarkerPC.png"
+      "LastNightReturnBattleEntranceMarkerRedTightLivePC.png"
     ],
-    "threshold": 0.68,
+    "threshold": 0.78,
     "doc": "PC secondary direct-hit split: on the `返回战场` continuation HUD, the floor `战斗` entrance marker itself is still a valid click-to-move target after the client input mode was switched to Android-like ground clicking. Keep the live blue/red marker template set for scenes where the marker is already visible, but do not treat this as the primary recovery path for random map spawns; when it misses, the formal chain should fall back to the dedicated right-up NPC search step."
   },
   "Weekly_LastNight_HomePageSwipe_MapHudStop_PC": {
@@ -659,6 +704,7 @@
   },
   "Weekly_LastNight_Move": {
     "recognition": "Or",
+    "action": "DoNothing",
     "any_of": [
       {
         "recognition": "OCR",
@@ -684,6 +730,18 @@
         "expected": [
           "天赋技能"
         ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          1000,
+          70,
+          260,
+          110
+        ],
+        "expected": [
+          "去找避难所管理员"
+        ]
       }
     ],
     "next": [
@@ -692,8 +750,8 @@
       "Weekly_LastNight_ReturnBattleEntrance_PC"
     ],
     "post_delay": 500,
-    "max_hit": 3,
-    "doc": "PC formal move dispatcher: keep the shared Last Night field recognizers, but stop issuing the old single fixed click. Random card-entry spawns now default to the dedicated right-up NPC-search branch first, because the formal goal is to locate the NPC corridor and then click the `战斗` marker on her right; the template direct-hit branch stays behind it as a secondary fallback only for scenes where the marker is already visible."
+    "max_hit": 6,
+    "doc": "PC formal move dispatcher: explicitly override the inherited Android `LongPress` so this node becomes a pure field-state splitter on PC. Random card-entry spawns now default to the dedicated right-up NPC-search branch first, because the formal goal is to locate the NPC corridor and then click the `战斗` marker on her right; the template direct-hit branch stays behind it as a secondary fallback only for scenes where the marker is already visible."
   },
   "Weekly_LastNight_FindNpc_PC": {
     "recognition": "Or",
@@ -722,6 +780,18 @@
         "expected": [
           "天赋技能"
         ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          1000,
+          70,
+          260,
+          110
+        ],
+        "expected": [
+          "去找避难所管理员"
+        ]
       }
     ],
     "action": "Custom",
@@ -732,32 +802,35 @@
         185
       ],
       "detect_roi": [
-        820,
-        40,
-        360,
-        260
+        560,
+        160,
+        520,
+        300
       ],
-      "settle_delay": 2600,
+      "settle_delay": 3200,
       "retry_times": 0,
-      "threshold": 4.0,
+      "threshold": 3.0,
       "short_side": 720,
       "strategies": [
         "real"
       ],
       "allow_intrusive": true,
+      "prefer_intrusive": false,
       "foreground_activate_ms": 180,
       "foreground_hover_ms": 120,
       "press_ms": 80,
       "post_click_wait_ms": 120
     },
     "next": [
-      "Weekly_LastNight_BattleMarkerClick_PC",
       "Weekly_LastNight_MenuPage",
+      "Weekly_LastNight_BattleMarkerClick_PC",
+      "Weekly_LastNight_ReturnBattleEntrance_PC",
+      "Weekly_LastNight_FindNpc_PC",
       "Weekly_LastNight_Move"
     ],
     "post_delay": 800,
-    "max_hit": 4,
-    "doc": "PC primary formal search step: when the party lands in a random Last Night field offset and the `战斗` marker is not on screen yet, click a user-validated right-up corridor point to re-center near the NPC. Live probes on 2026-03-26 showed this same point first exposes the NPC and then hands over to the near-NPC battle-entry click."
+    "max_hit": 6,
+    "doc": "PC primary formal search step: when the party lands in a random Last Night field offset and the `战斗` marker is not on screen yet, click a user-validated right-up corridor point to re-center near the NPC. Once the camera is pulled back near the NPC corridor, hand over to the dedicated `Weekly_LastNight_BattleMarkerClick_PC` fixed click first; keep `Weekly_LastNight_ReturnBattleEntrance_PC` only as the secondary direct-hit fallback for scenes where the live marker is already visible."
   },
   "Weekly_LastNight_BattleMarkerClick_PC": {
     "recognition": "Or",
@@ -786,6 +859,18 @@
         "expected": [
           "天赋技能"
         ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          1000,
+          70,
+          260,
+          110
+        ],
+        "expected": [
+          "去找避难所管理员"
+        ]
       }
     ],
     "action": "Custom",
@@ -809,20 +894,17 @@
         "real"
       ],
       "allow_intrusive": true,
+      "prefer_intrusive": false,
       "foreground_activate_ms": 180,
       "foreground_hover_ms": 120,
       "press_ms": 80,
       "post_click_wait_ms": 120,
       "verify_hit_any": [
-        "Global_WaitingForLoading",
-        "Weekly_LastNight_InBattle",
         "Weekly_LastNight_MenuPage",
         "Weekly_LastNight_Move"
       ]
     },
     "next": [
-      "[JumpBack]Global_WaitingForLoading",
-      "Weekly_LastNight_InBattle",
       "Weekly_LastNight_MenuPage",
       "Weekly_LastNight_Move"
     ],
@@ -1664,9 +1746,10 @@
   },
   "Weekly_LastNight_End": {
     "next": [
+      "Global_ToHomePage_Enter",
       "[JumpBack]Global_ToHomePage"
     ],
-    "doc": "PC override: the shared Android `Global_BackToQC1` recovery depends on the quick-card template `BusinQuickIcoGE.png`, which does not match the confirmed PC post-LastNight scene. Reuse the already-validated PC `Global_ToHomePage` chain instead of building a separate QC1 recovery branch for this single weekly exit."
+    "doc": "PC override: the shared Android `Global_BackToQC1` recovery depends on the quick-card template `BusinQuickIcoGE.png`, which does not match the confirmed PC post-LastNight scene. Live 2026-03-26 runs also showed the intrusive `离开` click can land directly on the homepage, so accept `Global_ToHomePage_Enter` first and only fall back to the shared PC `Global_ToHomePage` recovery chain when the exit lands elsewhere."
   },
   "Weekly_VisitCabin_Start": {
     "next": [
