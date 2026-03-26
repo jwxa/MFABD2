@@ -21,6 +21,33 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
 
 ## 监督决策记录
 
+### 决策 2C：`StartGame_Start` 先按“主页态 safe 收口”最小修复闭环，再继续后续生产任务
+
+- **时间**：2026-03-27
+- **现象**：
+  - 历史运行 `debug_pyapi/startgame_start_20260326-175226` 已证明 PC 启动链能够回到主页
+  - 真实失败点在于到主页后仍继续进入 `StartGame_MainMsgBox_Remove -> StartGame_BackMapPage2`，最终把空白点击循环耗尽
+  - 本轮从当前主页态复跑 `StartGame_Start` 时，又额外暴露出 `StartGame_Check_App_Alive` 对“客户端已在游戏内”缺少收口分支
+- **分析**：
+  - Android 语义里的 `StartGame_MainMsgBox_Remove` 是“主页弹窗清理入口”，但 PC 当前场景里更需要一个“主页已就绪即可停止”的落点
+  - 直接大改整条启动链风险过高，最小修复应该集中在：
+    - 主页清理尾部增加 PC 成功落点
+    - `Check_App_Alive` 增加主页/箱庭短路入口
+- **决策**：
+  - 新增 `StartGame_HomeReady_PC`
+  - 以左侧 `经营管理` 图标模板作为 safe 模式主页锚点，不再继续误走 `StartGame_BackMapPage2`
+  - `StartGame_Check_App_Alive.next` 增补 `StartGame_MainMsgBox_Remove` / `StartGame_SandPlayPage`
+- **验证结果**：
+  - `debug_pyapi/startgame_mainmsgbox_remove_20260327-044353`
+    - `StartGame_HomeReady_PC` 命中成功
+  - `debug_pyapi/startgame_start_20260327-044456`
+    - `StartGame_Start` 在 `safe` 模式下直接成功结束
+    - `latest_node = StartGame_HomeReady_PC`
+- **影响**：
+  - `StartGame_Start` 已从“主页尾差 blocker”推进到“主页态可正式成功”
+  - 后续优先级可以按生产顺序继续切到 `Daily_HomePage`
+  - 冷启动标题页/登录页的整链回归仍可后补，但不再阻塞当前顺序推进
+
 ### 决策 1：Codex 任务已完成，无法非交互式 resume
 
 - **时间**：2026-03-21
@@ -1476,3 +1503,69 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
 - 监督结论：
   - `Weekly_Start` 的“冷却跳过导致整体失败” blocker 已解除
   - 后续优先级重新回到需要真实执行的 formal 链路回归：`Weekly_LastNight`、`Daily`、`Activities`
+
+### 2026-03-26 / `Weekly_LastNight_HomePage_Click_PC` 源码回退修正：`1180,652` 不是 formal 入口
+
+- 新的对照事实：
+  - 文档和更早 live 结论已经明确，当前 `Weekly_LastNight` formal 入口应是主页右下 `返回战场` 热点 `1033,676`。
+  - 但源码一度漂移到 `Weekly_LastNight_HomePage_Click_PC.target = [1180,652]`，并重新接受 `Weekly_MoreBook_LastNight` 作为成功兜底。
+  - 这会把错误入口重新包装成“可接受落点”，导致 formal chain 在源码层回退到剧情/详情支路而不自知。
+- 本轮决策：
+  - 把 `Weekly_LastNight_HomePage_Click_PC.target` 修回 `1033,676`。
+  - 同时移除 `Weekly_MoreBook_LastNight` 的成功兜底，只保留 map/menu/story-map 这类仍可回到安卓主语义的落点。
+  - `Weekly_LastNight_HomePage` / `Weekly_LastNight_HomePage_ReturnBattleProbe_PC` / `Global_ToHomePage(_Enter)` 一并补 `经营/工会` 模板兜底，避免 homepage OCR 垃圾串再次把回归结论污染成“认不到主页”。
+- 影响：
+  - formal 入口源码已重新与文档对齐。
+  - 下一轮再回主页后，`Weekly_LastNight` 不应再被 `1180,652` 这类错误热区带回剧情链。
+
+### 2026-03-26 / `Global_ToHomePage_LastNightStoryControls_PC`：对白页恢复已建模，但 `F3` / `ESC` 仍不足以脱离剧情态
+
+- 当前 live 现场：
+  - `docs/pc/screenshots/live_check_now_20260326-212944_scaled_720.png`
+  - `PC_FullscreenOCR_Probe` 命中 `孤独生还者拉德尔 / 鸣哇啊啊！`，说明客户端确实停在 `LastNight` 对白页。
+- 本轮代码落地：
+  - 新增 `Global_ToHomePage_LastNightStoryControls_PC`
+    - 先用对白框姓名 OCR `.*拉德尔.*` 锚定当前剧情页
+    - 再用后台安全点击命中右上 `F3` 热点 `1193,42`
+  - 运行时副本已同步到 `install/resource/PC/pipeline/Global_PC.json`
+- live 结果：
+  - `debug_pyapi/global_tohomepage_lastnightstorycontrols_pc_20260326-215439`
+  - `debug_pyapi/global_tohomepage_lastnightstorycontrols_pc_20260326-215801`
+  - 节点现在已经能稳定识别 `孤独生还者拉德尔` 并执行后台 `PostMessageA` 点击；日志里可见：
+    - `mode_=PostMessageA`
+    - `with_cursor_pos_=false`
+    - `point=[1193,42]`
+  - 但收尾截图仍停在对白页：
+    - `docs/pc/screenshots/after_storycontrols_chain_20260326-215530_scaled_720.png`
+    - `docs/pc/screenshots/after_storycontrols_chain_slow_20260326-215913_scaled_720.png`
+  - 追加按键探针同样无效：
+    - `docs/pc/screenshots/after_key_f3_send_20260326-220248_scaled_720.png`
+    - `docs/pc/screenshots/after_key_esc_send_20260326-220406_scaled_720.png`
+- 监督结论：
+  - 该节点现在具备“稳定识别 + 稳定执行”的最小能力，但 **还不具备稳定恢复** 的能力。
+  - 当前 blocker 已明确收缩为：`Global_ToHomePage` 仍缺一条真正能把 `拉德尔` 对白页拉回可恢复态的 PC 语义。
+  - 因此，本轮不能继续声称 `Weekly_LastNight` formal chain 已完成 live homepage 回归；后续需要先解决对白页恢复，或等待用户手动把会话拉回主页/地图态后再做正式链验证。
+### 2026-03-26 / `Global_ToHomePage` 故事地图恢复已通；`Weekly_LastNight_HomePage_Click_PC` 追加主页复入 fallback
+
+- 现场变化：
+  - 用户手动点击右上快速跳过后，live 现场从 `拉德尔` 对白页切到了带主线目标文本的故事地图自由探索页。
+  - 该场景右上 Home 图标可见，但不属于 `末日之书` 正式战斗入口场景，继续走 `FindNpc / BattleMarkerClick` 会偏离 formal 目标。
+- 实测结果：
+  - `python scripts/pc_run_task.py Global_ToHomePage --input-profile debug --timeout 90`
+    - 成功命中 `Global_ToHomePage_HomeButton`
+    - 后续 `Global_ToHomePage_Enter` 命中主页，说明这类“误入故事地图”恢复链已可用
+  - `python scripts/pc_run_task.py Weekly_LastNight_HomePage_Click_PC --input-profile debug --timeout 120`
+    - `1033,676` 点击执行成功
+    - 但 on-error 截图显示最终仍停在主页
+    - 结合点击前截图可确认：主页中心存在大图广告，第一次 formal 点击先把广告打掉，未真正进入 `返回战场`
+- 已落地修正：
+  - `assets/resource/PC/pipeline/Weekly_PC.json`
+  - `install/resource/PC/pipeline/Weekly_PC.json`
+    - `Weekly_LastNight_HomePage_Click_PC.verify_hit_any += Weekly_LastNight_HomePage`
+    - `Weekly_LastNight_HomePage_Click_PC.next += Weekly_LastNight_HomePage`
+  - 含义：
+    - 若第一次点击只负责清广告、页面仍为主页，则立即复入 `Weekly_LastNight_HomePage`
+    - 由包装层继续执行“先清弹窗，再点返回战场”，避免 clean homepage 超时
+- 结论：
+  - 当前 formal blocker 已从“剧情/对白恢复失败”进一步缩小为“主页广告吞掉第一次入口点击”。
+  - 本轮修正保持最小化，不改变已验证的 `1033,676` 入口语义，只补复入恢复。

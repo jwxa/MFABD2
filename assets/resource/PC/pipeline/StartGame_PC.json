@@ -16,11 +16,13 @@
       "StartGame_GoogleAccountChoose_PC",
       "StartGame_LoginNoticeConfirm_PC",
       "StartGame_DataDownloadConfirm_PC",
+      "StartGame_MainMsgBox_Remove",
+      "StartGame_SandPlayPage",
       "StartGame_Logo",
       "StartGame_LoadingPage"
     ],
     "post_delay": 2000,
-    "doc": "PC override: skip pidof/Shell. Assume the PC client is already running, but probe PC-only startup gates such as announcement, login portal, and data-download confirm before falling back to the normal logo/loading detection."
+    "doc": "PC override: skip pidof/Shell. Assume the PC client is already running, but probe PC-only startup gates first, then accept already-in-game homepage/sandbox landings before falling back to the normal logo/loading detection."
   },
   "StartGame_LoadingPage": {
     "next": [
@@ -379,6 +381,7 @@
     "anchor": "StartGame_Setup_Change",
     "next": [
       "StartGame_MainMsgBox_Remove_CloseX_PC",
+      "StartGame_HomeReady_PC",
       "[JumpBack]StartGame_BackMapPage2",
       "Setup_Entry2",
       "StartGame_BackMapPageOG"
@@ -405,6 +408,7 @@
     "action": "Click",
     "next": [
       "StartGame_MainMsgBox_Remove_CloseX_PC",
+      "StartGame_HomeReady_PC",
       "[JumpBack]StartGame_BackMapPage2",
       "Setup_Entry2",
       "StartGame_BackMapPageOG"
@@ -424,9 +428,62 @@
     "threshold": 0.8,
     "doc": "PC override: close the common centered-popup X button before falling back to blind blank-area clicks."
   },
+  "StartGame_HomeReady_PC": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      32,
+      136,
+      108,
+      86
+    ],
+    "template": [
+      "MainBotmBusinGE.png",
+      "MainBotmBusin_F_GE.png"
+    ],
+    "threshold": 0.6,
+    "focus": "SM.PC home ready",
+    "doc": "PC override: when the left-side business icon is already visible and no popup close-X matches, stop the StartGame tail here instead of exhausting the blind blank-area cleanup loop."
+  },
   "StartGame_BackMapPageOG": {
     "recognition": "OCR",
-    "action": "Click",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        120,
+        35
+      ],
+      "detect_roi": [
+        0,
+        0,
+        240,
+        120
+      ],
+      "settle_delay": 1800,
+      "retry_times": 1,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 100,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "StartGame_FinBackMapPage",
+        "StartGame_SandPlayPage"
+      ],
+      "require_verify": true,
+      "lenient_verify": true
+    },
     "next": [
       "[JumpBack]StartGame_PVPSet",
       "[JumpBack]StartGame_Special",
@@ -449,11 +506,7 @@
     "expected": [
       ".*(抽|鎶|娊|鑷).*(乐|涔).*"
     ],
-    "target": [
-      120,
-      35
-    ],
-    "doc": "PC override: keep Android's return-to-map semantics after the home-page popup cleanup, but relax the home-label OCR gate because the live PC client often recognizes the left-bottom label as `抽乐` instead of the full `抽抽乐`."
+    "doc": "PC override: keep Android's return-to-map semantics after the home-page popup cleanup, but relax the home-label OCR gate because the live PC client often recognizes the left-bottom label as `抽乐` instead of the full `抽抽乐`. The actual top-left back arrow also needs verified PC click semantics, so use `SmartClick` and only accept success once the map HUD run icon is back."
   },
   "StartGame_UpdateCloseGame": {
     "action": "StopTask",
