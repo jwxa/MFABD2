@@ -1458,3 +1458,21 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
     - `Weekly_VisitCabin_Start`
     - `Weekly_LastNight_Start`
   - 看它们在 PC 当前主页下分别依赖了哪些安卓特征，是否需要补 PC 模板或改用更稳的主页图标/入口判定。
+### 2026-03-26 / `Weekly_Start` 冷却跳过 error loop 已解除
+
+- 直接原因：
+  - `agent/action/cartridge_lib.py` 里的 `CheckCoolDownAction` 返回 `false` 代表“冷却中/跳过”，不是动作异常
+  - 旧的 PC `on_error -> [JumpBack]Global_ToHomePage` 会在“当前已在主页”时因为 `Global_ToHomePage.inverse=true` 反向失败，持续重试直到超时
+- 最小修复：
+  - 去掉以下 PC 节点上的该 on_error
+    - `Weekly_Arcade_Start`
+    - `Weekly_VisitCabin_Start`
+    - `Weekly_LastNight_Start`
+  - 给 `Weekly_Start.next` 追加 `Global_Hub_End`
+- 回归证据：
+  - `debug_pyapi/weekly_start_20260326-204314`
+  - 任务最终 `Tasker.Task.Succeeded`
+  - `maa.log` 未再出现 `error handling loop detected`
+- 监督结论：
+  - `Weekly_Start` 的“冷却跳过导致整体失败” blocker 已解除
+  - 后续优先级重新回到需要真实执行的 formal 链路回归：`Weekly_LastNight`、`Daily`、`Activities`

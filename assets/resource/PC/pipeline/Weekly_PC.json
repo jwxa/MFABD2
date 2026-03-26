@@ -3,9 +3,10 @@
     "next": [
       "[JumpBack]Weekly_Arcade_Hub",
       "[JumpBack]Weekly_VisitCabin_Hub",
-      "[JumpBack]Weekly_LastNight_Hub"
+      "[JumpBack]Weekly_LastNight_Hub",
+      "Global_Hub_End"
     ],
-    "doc": "PC override: keep the P4 weekly validation scope aligned with the currently adapted PC tasks only. Weekly fishing remains a separate P5 semi-auto module (`Fishing_Entry`), so excluding it here avoids the homepage loop caused by reusing an unfinished fishing entry flow inside the weekly umbrella task."
+    "doc": "PC override: keep the P4 weekly validation scope aligned with the currently adapted PC tasks only. Weekly fishing remains a separate P5 semi-auto module (`Fishing_Entry`), so excluding it here avoids the homepage loop caused by reusing an unfinished fishing entry flow inside the weekly umbrella task. Append `Global_Hub_End` so the weekly umbrella task exits cleanly after every PC-adapted branch has either completed or been skipped by cooldown, instead of timing out on an exhausted JumpBack hub list."
   },
   "Weekly_Arcade_HomePage": {
     "roi": [
@@ -20,10 +21,7 @@
     "doc": "PC override: homepage bottom-left label is often OCRed as 抽乐/自抽乐, so relax the Android exact gate before entering weekly arcade."
   },
   "Weekly_Arcade_Start": {
-    "on_error": [
-      "[JumpBack]Global_ToHomePage"
-    ],
-    "doc": "PC override: when the weekly arcade cooldown gate returns false, treat it as a skip and immediately normalize back to the home-page recovery chain before dispatching the next weekly branch."
+    "doc": "PC override: keep the Android cooldown semantics here. A false `CheckCoolDown` result should skip the arcade branch and return control to `Weekly_Start`; routing that failure through `Global_ToHomePage` caused the PC runner to re-enter the branch instead of skipping it."
   },
   "Weekly_Arcade_GoIn": {
     "recognition": "OCR",
@@ -267,10 +265,7 @@
     "doc": "PC weekly fallback: after entering Last Night, some live saves first land on a story-map page with the on-screen d-pad instead of the shared battle/menu flow. The user confirmed that the correct continuation is to click the top-right Home icon on that page, return to the homepage, and then let the existing Last Night home-entry chain resume."
   },
   "Weekly_LastNight_Start": {
-    "on_error": [
-      "[JumpBack]Global_ToHomePage"
-    ],
-    "doc": "PC override: if the Last Night cooldown gate short-circuits or the branch errors before entering the book page, normalize back to the shared home recovery chain instead of leaving the weekly runner on an arbitrary page."
+    "doc": "PC override: keep the Android cooldown semantics here. A false `CheckCoolDown` result should skip the Last Night branch; forcing `on_error -> Global_ToHomePage` on the PC homepage produced an inverse-gate retry loop and blocked the weekly umbrella task."
   },
   "Weekly_MoreBook_LastNight": {
     "recognition": "TemplateMatch",
@@ -1679,10 +1674,7 @@
       "Weekly_VisitCabin_HomePage",
       "[JumpBack]Global_ToHomePage"
     ],
-    "on_error": [
-      "[JumpBack]Global_ToHomePage"
-    ],
-    "doc": "PC override: keep the Android cooldown gate, but also accept the already-open `我的小屋` page as a valid continuation state on PC. Live 2026-03-25 runs showed the client can already be inside cabin layout/view mode when this weekly branch starts; in that case, continue straight into `Weekly_VisitCabin_TabChg` instead of treating the page as an error and jumping back home."
+    "doc": "PC override: keep the Android cooldown gate, but also accept the already-open `我的小屋` page as a valid continuation state on PC. Live 2026-03-25 runs showed the client can already be inside cabin layout/view mode when this weekly branch starts; in that case, continue straight into `Weekly_VisitCabin_TabChg` instead of treating the page as an error and jumping back home. A false `CheckCoolDown` result must still skip the branch directly; the earlier PC-specific `on_error -> Global_ToHomePage` looped forever when the runner was already on the homepage."
   },
   "Weekly_VisitCabin_TabChg": {
     "recognition": "OCR",
