@@ -48,6 +48,65 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
   - 后续优先级可以按生产顺序继续切到 `Daily_HomePage`
   - 冷启动标题页/登录页的整链回归仍可后补，但不再阻塞当前顺序推进
 
+### 决策 2D：`Global_ToHomePage_LastNightStoryControls_PC` 的对白跳过应改用 `F2`，不再继续走 `F3`
+
+- **时间**：2026-03-27
+- **现象**：
+  - 用户 live 观察确认：右上 `F2` 是“快速跳过对白”，而 `F3` 只是“加速对白”
+  - 旧实现 `Global_ToHomePage_LastNightStoryControls_PC` 使用 `F3` 热点 `1193,42`
+  - 这虽然偶尔也能把对白推进掉，但效率明显更差，并不符合真实 UI 语义
+- **分析**：
+  - `docs/pc/screenshots/live_dialogue_for_template_20260324-204319_manifest.json` 记录了对白图标裁剪 ROI 为 `[980,0,250,95]`
+  - 结合 `assets/resource/PC/image/LastNightDialogueOverlayIconsPC.png` 中 `F1/F2/F3` 的相对位置，可把 `F2` 中心近似反推到 `1097,42`
+  - 因为当前目标是“尽快脱离对白态”，使用 `F2` 比继续复用 `F3` 更符合 KISS 和真实行为
+- **决策**：
+  - 将 `assets/resource/PC/pipeline/Global_PC.json` 以及运行副本中的 `Global_ToHomePage_LastNightStoryControls_PC.target` 从 `1193,42` 改为 `1097,42`
+  - 节点说明同步改为“`F2` 快速跳过对白”，并把 `F3` 保留为历史探索结论
+- **影响**：
+  - 后续再回到 `拉德尔` 等对白页时，PC 恢复链会优先执行真正的快速跳过
+  - 2026-03-26 关于 `F3` 的历史实验记录仍保留，但不再代表当前实现
+
+### 决策 2E：`QuickHunt_Start` 先按最小 PC override 打通正式链路，`Global_ToSandBox_Reset` 留作非阻塞优化
+
+- **时间**：2026-03-27
+- **现象**：
+  - 用户确认 PC 顶部免费次数显示与安卓一致，真实文本同样是 `0/60`
+  - 旧的 `QuickHunt_NoRiceAP_Skip` / `QuickHunt_NoTorchesAP_Skip` 在 PC 上经常只识别到单个 `0`
+  - `QuickHunt_CrystalCave` 在 PC 720p 现场里还可能直接落在“快速狩猎数量弹窗”，导致安卓旧入口识别先超时
+- **分析**：
+  - 当前 blocker 不是正则，而是 ROI 过窄，导致 OCR 只截到了 `0/60` 的左半边
+  - 若直接改安卓共享链，会把已稳定的移动端逻辑一起带动，风险高于收益
+  - 更符合 KISS/YAGNI 的方案是只在 `Battle_PC.json` 里做最小 override：
+    - 统一修正 PC 720p 头部 ROI
+    - 给 `CrystalCave` 增加“已在数量弹窗”分支
+    - 保持安卓原始 `CollectMapCrystalCave` 作为最终回退
+- **决策**：
+  - `QuickHunt_NoRiceAP_Skip` 与 `QuickHunt_NoTorchesAP_Skip` 统一改为 `roi = [1048,24,84,34]`
+  - `QuickHunt_NoRiceAP_Skip` 继续保留 `expected = ^0/\\d+$`，并在命中后通过 `PatchBatch` 将运行时 `QuickHunt_Hub.next` 改为：
+    - `[JumpBack]QuickHunt_AdventureRoute`
+    - `[JumpBack]QuickHunt_CrystalCave`
+    - `Global_Hub_End`
+  - `QuickHunt_CrystalCave.next` 改为：
+    - `QuickHunt_NoTorchesAP_Skip`
+    - `QuickHunt_FastBattleMAXTouchCrystalCave`
+    - `QuickHunt_CollectMapCrystalCave`
+  - 新增 `QuickHunt_FastBattleMAXTouchCrystalCave`
+    - `roi = [650,372,190,60]`
+    - `target = [782,389]`
+- **验证结果**：
+  - `debug_pyapi/quickhunt_crystalcave_20260327-133252`
+    - 已能命中 `QuickHunt_FastBattleMAXTouchCrystalCave`
+  - `debug_pyapi/quickhunt_crystalcave_20260327-133706`
+    - `QuickHunt_NoTorchesAP_Skip` 已识别完整 `0/60`
+    - `succeeded = true`
+  - `debug_pyapi/quickhunt_start_20260327-133839`
+    - `QuickHunt_Start` 最终成功收口到 `Global_Hub_End`
+    - `job_status.succeeded = true`
+- **影响**：
+  - `QuickHunt_Start` 已从“主链 blocker”下降为“已通待优化”
+  - 剩余问题收敛为 `Global_ToSandBox_Reset` 在少数实景页的 false-negative / timeout，不再阻塞正式任务完成
+  - 后续优先级可以转向 `Event_HomePage` / `Redemption_HomePage`
+
 ### 决策 1：Codex 任务已完成，无法非交互式 resume
 
 - **时间**：2026-03-21

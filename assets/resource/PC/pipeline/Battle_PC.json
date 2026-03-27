@@ -1,0 +1,611 @@
+{
+  "QuickHunt_Hub": {
+    "next": [
+      "[JumpBack]QuickHunt_StoryMapToHome_PC",
+      "[JumpBack]QuickHunt_FieldHudToHome_PC",
+      "[JumpBack]QuickHunt_HomeEntry_PC",
+      "[JumpBack]QuickHunt_MapReady_PC",
+      "[JumpBack]QuickHunt_MapBlockedReady_PC",
+      "[JumpBack]QuickHunt_OpenGui",
+      "[JumpBack]QuickHunt_HuntingGrounds",
+      "[JumpBack]QuickHunt_AdventureRoute",
+      "[JumpBack]QuickHunt_CrystalCave"
+    ],
+    "focus": "B.M 快速狩猎调度器",
+    "doc": "PC override: before the shared Android `OpenGui -> Run` branch, first absorb the confirmed PC entry states: the on-foot story-map HUD (`Home` + on-screen d-pad), the live field HUD (`Home` + `SPACE`), the real homepage quick-hunt tile, and the two already-open hunting-map variants (`快速狩猎` button / `难度挑战` button). This keeps the downstream hunting-map flow unchanged while avoiding the earlier `OpenGui -> Global_ToSandBox -> QC1` detour when QuickHunt starts from a PC-specific landing."
+  },
+  "QuickHunt_StoryMapToHome_PC": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1132,
+          4,
+          122,
+          77
+        ],
+        "green_mask": true,
+        "template": [
+          "MainHomeIceGE.png",
+          "MainHomeRIceGE.png"
+        ],
+        "threshold": 0.6
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          88,
+          522,
+          128,
+          131
+        ],
+        "template": [
+          "LastNightStoryDpadPC.png"
+        ],
+        "threshold": 0.75
+      }
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        1193,
+        42
+      ],
+      "detect_roi": [
+        980,
+        0,
+        300,
+        120
+      ],
+      "settle_delay": 2200,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "QuickHunt_HomeEntry_PC",
+        "Global_ToHomePage_Enter"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "QuickHunt_HomeEntry_PC",
+      "QuickHunt_StoryMapToHome_PC"
+    ],
+    "post_delay": 2500,
+    "focus": "BM.PC 故事地图 HUD -> 首页",
+    "doc": "PC override: after `QC1` the client can land on an on-foot story-map HUD that only exposes the top-right `Home` icon plus the on-screen d-pad. Reuse the validated intrusive home click from the weekly chain, then continue directly into the homepage quick-hunt entry instead of falling back to Android's sandbox `Run` detector."
+  },
+  "QuickHunt_FieldHudToHome_PC": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1132,
+          4,
+          122,
+          77
+        ],
+        "green_mask": true,
+        "template": [
+          "MainHomeIceGE.png",
+          "MainHomeRIceGE.png"
+        ],
+        "threshold": 0.6
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          1080,
+          628,
+          120,
+          70
+        ],
+        "expected": [
+          ".*SPACE.*"
+        ]
+      }
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        1186,
+        46
+      ],
+      "detect_roi": [
+        960,
+        0,
+        320,
+        120
+      ],
+      "settle_delay": 2200,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "QuickHunt_HomeEntry_PC",
+        "Global_ToHomePage_Enter"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "QuickHunt_HomeEntry_PC",
+      "QuickHunt_FieldHudToHome_PC"
+    ],
+    "post_delay": 2500,
+    "focus": "BM.PC 实景 HUD -> 首页",
+    "doc": "PC override: after some quick-hunt attempts the client can drop into a live field HUD that still shows the top-right `Home` icon plus the bottom-right `SPACE` skill prompt instead of the earlier d-pad overlay. Treat that as another valid pre-home state and reuse the same verified Home click before continuing to the homepage quick-hunt tile."
+  },
+  "QuickHunt_HomeEntry_PC": {
+    "recognition": "OCR",
+    "roi": [
+      1120,
+      136,
+      140,
+      92
+    ],
+    "expected": [
+      ".*快.*狩.*猎.*"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        8,
+        -33
+      ],
+      "detect_roi": [
+        1090,
+        110,
+        180,
+        130
+      ],
+      "settle_delay": 3500,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "QuickHunt_MapReady_PC",
+        "Global_WaitingForLoading"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "QuickHunt_MapReady_PC",
+      "[JumpBack]Global_WaitingForLoading",
+      "QuickHunt_HomeEntry_PC"
+    ],
+    "post_delay": 3500,
+    "focus": "BM.PC 首页快速狩猎入口",
+    "doc": "PC override: the real homepage can reorder the right-side tiles, and the older quick-hunt template can false-positive on the adjacent `GUIDE/进行记录` card. Use the right-column `快速狩猎` OCR box itself as the SmartClick anchor; avoid wrapping it in an `And` gate here, because `reco_box_center` follows the parent recognition box and earlier builds therefore mis-clicked the homepage `抽乐` slot instead of the quick-hunt tile."
+  },
+  "QuickHunt_NoRiceMapReady_PC": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          1048,
+          24,
+          84,
+          34
+        ],
+        "expected": [
+          "^0/\\d+$"
+        ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          1070,
+          624,
+          180,
+          48
+        ],
+        "expected": [
+          ".*蹇€熺嫨鐚?*"
+        ]
+      }
+    ],
+    "next": [
+      "Global_Hub_End"
+    ],
+    "focus": "BM.PC 蹇€熺嫨鐚庡湴鍥?鍏嶈垂绫抽キ鑰楀敖",
+    "doc": "PC override: when Quick Hunt is already sitting on the open hunting-map page and the header counter reads `0/xx`, stop the outer quick-hunt hub immediately. Without this top-level short-circuit, the shared jumpback branch returns to the PC hub, re-matches the map page, and then times out on `QuickHunt_HuntingGrounds.max_hit` even though the exhaustion state was already recognized correctly."
+  },
+  "QuickHunt_NoRiceMapBlocked_PC": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          1048,
+          24,
+          84,
+          34
+        ],
+        "expected": [
+          "^0/\\d+$"
+        ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          1090,
+          632,
+          170,
+          44
+        ],
+        "expected": [
+          ".*闅惧害鎸戞垬.*"
+        ]
+      }
+    ],
+    "next": [
+      "Global_Hub_End"
+    ],
+    "focus": "BM.PC 鐙╃寧鍦板浘鍙楅檺鐐逛綅-鍏嶈垂绫抽キ鑰楀敖",
+    "doc": "PC override: the same no-rice short-circuit must also cover the locked-node hunting-map variant whose bottom-right action reads `闅惧害鎸戞垬` instead of `蹇€熺嫨鐚巂`; otherwise the PC hub can still re-enter a dead map state after the inner skip path has already fired."
+  },
+  "QuickHunt_MapReady_PC": {
+    "recognition": "OCR",
+    "roi": [
+      1070,
+      624,
+      180,
+      48
+    ],
+    "expected": [
+      ".*快速狩猎.*"
+    ],
+    "only_rec": true,
+    "next": [
+      "QuickHunt_HuntingGrounds"
+    ],
+    "focus": "BM.PC 快速狩猎地图已打开",
+    "doc": "PC override: confirm that the homepage quick-hunt tile has opened the shared hunting-map UI by matching the large bottom-right `快速狩猎` button. Once present, hand control back to the unchanged Android map dispatcher."
+  },
+  "QuickHunt_MapBlockedReady_PC": {
+    "recognition": "OCR",
+    "roi": [
+      1090,
+      632,
+      170,
+      44
+    ],
+    "expected": [
+      ".*难度挑战.*"
+    ],
+    "only_rec": true,
+    "next": [
+      "QuickHunt_CollectMap"
+    ],
+    "focus": "BM.PC 狩猎地图已打开-受限点位",
+    "doc": "PC override: after reward return or a locked-map landing, the hunting map can stay open but the bottom-right action changes from `快速狩猎` to `难度挑战`. Treat that as another valid already-open map state and resume from the PC collect-map hub instead of falling through to Android's `OpenGui` branch."
+  },
+  "QuickHunt_CollectMap": {
+    "next": [
+      "QuickHunt_NoRiceAP_Skip",
+      "[JumpBack]QuickHunt_BlockMapDialog_PC",
+      "QuickHunt_CollectMapHuntingGrounds",
+      "[JumpBack]QuickHunt_CollectMap_SwipLeft",
+      "[JumpBack]QuickHunt_CollectMap_SwipNoth"
+    ],
+    "focus": "BM.PC 快速狩猎-狩猎场开始",
+    "on_error": [
+      "[JumpBack]QuickHunt_CollectMap_Initialize_ErrEntry"
+    ],
+    "doc": "PC override: some homepage quick-hunt entries land on a locked story-map spot such as `废弃矿山`, which immediately raises a `难度挑战 / 立即前往` modal and hides the normal map-selection OCR. Absorb that PC-only blocker first, then continue with the shared hunting-ground selection flow."
+  },
+  "QuickHunt_BlockMapDialog_PC": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          560,
+          224,
+          180,
+          62
+        ],
+        "expected": [
+          ".*难度挑战.*"
+        ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          732,
+          409,
+          126,
+          52
+        ],
+        "expected": [
+          ".*立即前往.*"
+        ]
+      }
+    ],
+    "action": "Click",
+    "target": [
+      850,
+      223
+    ],
+    "post_delay": 1200,
+    "next": [
+      "QuickHunt_CollectMapHuntingGrounds",
+      "QuickHunt_BlockMapDialog_PC"
+    ],
+    "focus": "BM.PC 难度挑战弹窗关闭",
+    "doc": "PC override: if the hunting map opens on a locked story node, a centered `难度挑战 / 立即前往` modal blocks the normal map OCR. Close it with the verified top-right `X`, then immediately continue to select `野猪洞穴`."
+  },
+  "QuickHunt_CollectMapHuntingGrounds": {
+    "recognition": "OCR",
+    "roi": [
+      548,
+      367,
+      150,
+      30
+    ],
+    "expected": [
+      ".*野猪洞穴.*"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        0,
+        -33
+      ],
+      "detect_roi": [
+        520,
+        320,
+        240,
+        120
+      ],
+      "settle_delay": 2200,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "QuickHunt_FastBattleMAXTouchHuntingGrounds",
+        "QuickHunt_QuickBattleButton"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "QuickHunt_FastBattleMAXTouchHuntingGrounds",
+      "[JumpBack]QuickHunt_QuickBattleButton"
+    ],
+    "timeout": 5000,
+    "pre_wait_freezes": 500,
+    "focus": "BM.PC 狩猎地图选择野猪洞穴",
+    "doc": "PC override: after closing the locked-map modal, the live map keeps `1.野猪洞穴` visible near the center-left but it is not selected yet. Use the OCR box for that label as the click anchor, shift upward onto the marker itself, and verify that the flow advances into either the bottom-right `快速狩猎` button or the quick-battle MAX modal."
+  },
+  "QuickHunt_FastBattleMAXTouchHuntingGrounds": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "QuickHunt_FastBattleStart"
+    ],
+    "focus": "BM.PC 狩猎场次数选择 MAX",
+    "roi": [
+      650,
+      372,
+      190,
+      60
+    ],
+    "expected": [
+      "MAX"
+    ],
+    "target": [
+      782,
+      389
+    ],
+    "doc": "PC override: after opening the quick-hunt modal, the quantity selector sits centered and the working `MAX` hotspot is on the right side of the selector row. Replace Android's stale ROI/target with the verified 720p modal coordinates."
+  },
+  "QuickHunt_QuickBattleButton": {
+    "recognition": "OCR",
+    "action": "Click",
+    "focus": "BB.PC 快速狩猎-启动！",
+    "roi": [
+      1040,
+      620,
+      220,
+      60
+    ],
+    "only_rec": true,
+    "expected": [
+      ".*快速狩猎.*"
+    ],
+    "target": [
+      1160,
+      648
+    ],
+    "post_wait_freezes": 500,
+    "max_hit": 50,
+    "doc": "PC override: the live 720p hunting-map page uses a larger bottom-right `快速狩猎` pill button than Android. Match that full button area and click the validated center hotspot at 1160,648 instead of the old Android text ROI."
+  },
+  "QuickHunt_NoFreeAP": {
+    "recognition": "ColorMatch",
+    "next": [
+      "QuickHunt_CollectMap"
+    ],
+    "focus": "BB.PC 免费AP不足",
+    "roi": [
+      649,
+      532,
+      133,
+      31
+    ],
+    "lower": [
+      241,
+      0,
+      0
+    ],
+    "upper": [
+      255,
+      139,
+      133
+    ],
+    "count": 40,
+    "doc": "PC override: after a quick-hunt attempt that exhausts the free AP budget, the client already returns to the map layer. Re-enter the shared PC collect-map hub directly instead of forcing Android's stale reset click."
+  },
+  "QuickHunt_NoRiceAP_Skip": {
+    "focus": "BM.PC 免费米饭耗尽，跳过打米饭",
+    "recognition": "OCR",
+    "roi": [
+      1048,
+      24,
+      84,
+      34
+    ],
+    "expected": [
+      "^0/\\d+$"
+    ],
+    "action": "Custom",
+    "custom_action": "PatchBatch",
+    "custom_action_param": {
+      "patches": {
+        "QuickHunt_Hub": {
+          "next": [
+            "[JumpBack]QuickHunt_AdventureRoute",
+            "[JumpBack]QuickHunt_CrystalCave",
+            "Global_Hub_End"
+          ]
+        }
+      }
+    },
+    "doc": "PC override: the shared Android ROI clips the right half of the PC 720p rice counter and only leaves a bare `0`, even though the live client still shows the normal `0/60` format. Widen and slightly raise the header ROI so OCR sees the full `0/xx` string and keep the shared skip semantics: once hunting-ground rice is exhausted, patch the live PC hub to continue with `AdventureRoute -> CrystalCave -> Global_Hub_End` instead of re-entering the already-open map branch and failing on `QuickHunt_HuntingGrounds.max_hit`."
+  },
+  "QuickHunt_NoTorchesAP_Skip": {
+    "focus": "BM.PC 鍏嶈垂鐏妸鑰楀敖锛岃烦杩囨墦鍦ｇ煶娲炵┐",
+    "recognition": "OCR",
+    "roi": [
+      1048,
+      24,
+      84,
+      34
+    ],
+    "expected": "^0/\\d+$",
+    "next": [
+      "Global_ToSandBox"
+    ],
+    "doc": "PC override: the crystal-cave free-attempt counter is rendered in the same widened 720p header slot as hunting-ground rice. Reuse the verified `0/xx` ROI so the exhausted case short-circuits before the modal branch falls through to repeated `MAX -> 狩猎` clicks on a disabled quick-hunt dialog."
+  },
+  "QuickHunt_CrystalCave": {
+    "next": [
+      "QuickHunt_NoTorchesAP_Skip",
+      "QuickHunt_FastBattleMAXTouchCrystalCave",
+      "QuickHunt_CollectMapCrystalCave"
+    ],
+    "max_hit": 1,
+    "doc": "PC override: the 720p client can already be sitting inside the crystal-cave quick-hunt quantity modal when this branch starts, so Android's old left-header `ColorMatch` gate never fires. First reuse the shared `0/xx` exhausted check, then try the verified PC MAX hotspot for the already-open modal, and only fall back to Android's map-selection click when the modal is not present yet."
+  },
+  "QuickHunt_FastBattleMAXTouchCrystalCave": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "QuickHunt_CrystalCave_End",
+      "[JumpBack]QuickHunt_FastBattleStart"
+    ],
+    "roi": [
+      650,
+      372,
+      190,
+      60
+    ],
+    "expected": [
+      "MAX"
+    ],
+    "target": [
+      782,
+      389
+    ],
+    "focus": "BM.PC 鍦ｇ煶娲炵┐娆℃暟閫夋嫨 MAX",
+    "doc": "PC override: the crystal-cave quantity modal uses the same centered 720p layout as the hunting-ground quick-hunt dialog, while Android's original ROI is too loose and misses the live button state. Re-anchor the MAX recognition to the verified modal row and reuse the same click hotspot."
+  },
+  "QuickHunt_FastBattleReward": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "QuickHunt_CollectMap"
+    ],
+    "post_wait_freezes": {
+      "target": [
+        306,
+        274,
+        183,
+        162
+      ],
+      "rate_limit": 250,
+      "time": 500
+    },
+    "focus": "BB.PC 快速狩猎-结算-战利品页面返回",
+    "roi": [
+      551,
+      623,
+      168,
+      51
+    ],
+    "target": [
+      1,
+      1
+    ],
+    "expected": [
+      "^(?=.*[点击画面])(?=.*[即可])(?=.*[返回]).{4,12}$"
+    ],
+    "doc": "PC override: the reward page itself is close enough to Android to reuse the same OCR/click, but once it closes the client is already back on the map. Resume from the PC collect-map hub instead of running Android's reset click at 139,197, which drifts into the `角斗士斗兽场` side tab on 720p PC."
+  }
+}
