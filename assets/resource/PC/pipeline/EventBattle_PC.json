@@ -1,0 +1,354 @@
+{
+  "Event_GoinEvent": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "Event_Event_Main",
+      "[JumpBack]Global_WaitingForLoading",
+      "Event_GoinEvent"
+    ],
+    "post_delay": 2000,
+    "focus": "EM.PC 从主页面进入活动",
+    "roi": [
+      88,
+      650,
+      90,
+      40
+    ],
+    "expected": [
+      "抽抽乐"
+    ],
+    "target": [
+      1118,
+      387
+    ],
+    "doc": "PC override: the homepage still shows the same `抽抽乐` entry text as Android, but the inherited Android ROI is too tight on the live 720p client and clips the label into `抽乐`. Widen the bottom-left OCR anchor first, while keeping the proven event-card click target unchanged."
+  },
+  "Event_Battle_IsMenu": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          500,
+          190,
+          220,
+          60
+        ],
+        "expected": [
+          "在战斗中获胜"
+        ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          120,
+          0,
+          220,
+          60
+        ],
+        "expected": [
+          "^普通战斗\\d+$"
+        ]
+      }
+    ],
+    "post_delay": 1000,
+    "focus": "EM.PC 活动.战斗关卡页面",
+    "next": [
+      "Event_FastNormalBattleUnavailable_PC",
+      "Event_FastNormalBattle"
+    ],
+    "timeout": 4000,
+    "on_error": [
+      "Event_Event_Main_Return",
+      "[JumpBack]Global_BackPageHub_Once"
+    ],
+    "doc": "PC override: the stage page can appear either as the reward-objective panel (`在战斗中获胜`) or as the top-left title `普通战斗1`. The inherited Android ROI misses both on the live 720p layout, so widen the recognition to the real title/objective areas before dispatching into fast-battle or skip logic."
+  },
+  "Event_FastNormalBattleUnavailable_PC": {
+    "recognition": "OCR",
+    "roi": [
+      860,
+      628,
+      250,
+      70
+    ],
+    "expected": [
+      "^战斗\\D?\\d+$"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        82,
+        33
+      ],
+      "detect_roi": [
+        0,
+        0,
+        240,
+        120
+      ],
+      "settle_delay": 1800,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 80,
+      "verify_hit_any": [
+        "Event_Event_Main_Return",
+        "Global_WaitingForLoading"
+      ],
+      "require_verify": true
+    },
+    "post_delay": 1800,
+    "next": [
+      "Event_FastNormalBattleUnavailable_EventMain_PC",
+      "[JumpBack]Global_WaitingForLoading",
+      "Event_FastNormalBattleUnavailable_PC"
+    ],
+    "focus": "EM.PC 活动.快速战斗未开放",
+    "doc": "PC override: on accounts where seasonal-event quick battle is not unlocked yet, the bottom-right primary button stays `战斗 1` instead of `快速战斗`. Treat that as a skip condition for the quick-battle task: use the verified real top-left back click once, then stop at the seasonal-event hub so the parent `Event_Event_Main` chain can continue with the remaining event branches just like Android."
+  },
+  "Event_FastNormalBattleUnavailable_EventMain_PC": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          765,
+          5,
+          170,
+          70
+        ],
+        "expected": [
+          "活动服装"
+        ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          175,
+          574,
+          729,
+          134
+        ],
+        "expected": [
+          "普通战斗",
+          "魔兽追踪者"
+        ]
+      }
+    ],
+    "focus": "EM.PC 活动.快速战斗未开放后回到活动主页",
+    "next": [
+      "Global_Hub_End"
+    ],
+    "doc": "PC override: the first back from the `战斗 1` stage page does not land on the homepage; it returns to the seasonal-event hub. Recognize that intermediate hub explicitly and end the current `[JumpBack]Event_Battle_Hub` child there, so the parent `Event_Event_Main` umbrella task can continue with `魔兽追踪者` / `小游戏` instead of timing out on homepage-only fallbacks."
+  },
+  "Event_FastNormalBattleUnavailable_LeaveEvent_PC": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          765,
+          5,
+          170,
+          70
+        ],
+        "expected": [
+          "活动服装"
+        ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          175,
+          574,
+          729,
+          134
+        ],
+        "expected": [
+          "普通战斗",
+          "魔兽追踪者"
+        ]
+      }
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        112,
+        33
+      ],
+      "detect_roi": [
+        0,
+        0,
+        240,
+        120
+      ],
+      "settle_delay": 1800,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 80,
+      "verify_hit_any": [
+        "Global_ToHomePage_Enter",
+        "Global_WaitingForLoading"
+      ],
+      "require_verify": true
+    },
+    "post_delay": 1800,
+    "next": [
+      "Global_ToHomePage_Enter",
+      "[JumpBack]Global_WaitingForLoading",
+      "Global_ToHomePage_Reset",
+      "Event_FastNormalBattleUnavailable_LeaveEvent_PC"
+    ],
+    "focus": "EM.PC 活动.快速战斗未开放后离开活动主页",
+    "doc": "PC override: after the first back only rewinds to the seasonal-event hub, use one more verified event-hub-specific top-left back click to leave the hub for the real homepage. The hub uses a round white back button whose center sits noticeably to the right of the generic `82,33` arrow hotspot, so click the confirmed event-page center instead of reusing the shared reset target."
+  },
+  "Even_MamonoFollowUp_InMamono": {
+    "roi": [
+      620,
+      600,
+      180,
+      70
+    ],
+    "expected": [
+      "魔兽追踪者"
+    ],
+    "doc": "PC override: on the seasonal-event hub, the `魔兽追踪者` entry sits as a compact bottom label under the third icon, not across the huge Android-wide middle panel. Tighten the OCR ROI to the real bottom icon label so the hub click remains stable on 720p and stops re-scanning an out-of-range box after the page has already switched."
+  },
+  "Even_MamonoFollowUp_MamonoEnter": {
+    "next": [
+      "Even_MamonoFollowUp_SkipUnconfigured_PC",
+      "Even_MamonoFollowUp_QuickBattle_color",
+      "Even_MamonoFollowUp_lvck",
+      "Even_MamonoFollowUp_InMamono",
+      "[JumpBack]Even_MamonoFollowUp_lvdown"
+    ],
+    "roi": [
+      120,
+      8,
+      220,
+      56
+    ],
+    "expected": [
+      ".*魔兽.*"
+    ],
+    "doc": "PC override: after entering the tracker page, the left-top `魔兽` title is wider and sits farther left than Android's narrow ROI. Expand the anchor to the real header strip so the chain recognizes the tracker page immediately instead of falling back to the hub-entry node and timing out."
+  },
+  "Even_MamonoFollowUp_SkipUnconfigured_PC": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      600,
+      72,
+      220,
+      110
+    ],
+    "template": [
+      "MamonoLv1UnconfiguredPC.png"
+    ],
+    "threshold": 0.88,
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        112,
+        33
+      ],
+      "detect_roi": [
+        0,
+        0,
+        240,
+        120
+      ],
+      "settle_delay": 1800,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 80,
+      "verify_hit_any": [
+        "Event_Event_Main_Return",
+        "Global_WaitingForLoading"
+      ],
+      "require_verify": true
+    },
+    "post_delay": 1800,
+    "next": [
+      "Even_MamonoFollowUp_SkipReturnMain_PC",
+      "[JumpBack]Global_WaitingForLoading",
+      "Even_MamonoFollowUp_SkipUnconfigured_PC"
+    ],
+    "doc": "PC override: the current live tracker state `LV.1 + 9900/9900 + 阶段最高伤害量 0` represents an unconfigured/not-yet-played Mamono page on this account. Use a dedicated header template to recognize that state and back out cleanly to the seasonal-event hub instead of stalling on the Android-only hp/color probes."
+  },
+  "Even_MamonoFollowUp_SkipReturnMain_PC": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          765,
+          5,
+          170,
+          70
+        ],
+        "expected": [
+          "活动服装"
+        ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          175,
+          574,
+          729,
+          134
+        ],
+        "expected": [
+          "普通战斗",
+          "魔兽追踪者"
+        ]
+      }
+    ],
+    "next": [
+      "Global_Hub_End"
+    ],
+    "doc": "PC override: after backing out of the unconfigured Mamono page, confirm the flow has returned to the seasonal-event hub and end the current `[JumpBack]Event_Mamono_Hub` child there so the umbrella event task can continue."
+  },
+  "Even_MamonoFollowUp_lv1NoMet": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      620,
+      136,
+      220,
+      50
+    ],
+    "template": [
+      "MamonoLv1NoMetPC.png"
+    ],
+    "threshold": 0.9,
+    "doc": "PC override: the Android color probe for `lv1 未打过` is too brittle on the PC tracker page, and cropped OCR still proved unstable on the `阶段最高伤害量 | 0` strip. Reuse the confirmed live 720p crop as a dedicated template and keep the shared skip semantics once that banner is visible."
+  }
+}

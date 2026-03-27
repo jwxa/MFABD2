@@ -21,6 +21,45 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
 
 ## 监督决策记录
 
+### 决策 2F：`Event_HomePage` 先把 `战斗1` skip 接回 `Event_Event_Main` 父链，不提前跳首页
+
+- **时间**：2026-03-27
+- **现象**：
+  - live run `debug_pyapi/event_battle_hub_20260327-193219` 证明：
+    - `Event_Battle_IsMenu` 已能命中 `在战斗中获胜`
+    - `Event_FastNormalBattleUnavailable_PC` 已能命中底部 `战斗1`
+    - 第一次左上返回也确实生效
+  - 但失败截图显示第一次返回后的页面不是首页，而是季节活动主页面 `The EROSION`
+  - 旧实现把这个状态继续喂给 `Global_ToHomePage_Enter / Reset`，导致 `Event_Battle_Hub` 子链超时
+  - 随后完整回归 `debug_pyapi/event_homepage_20260327-194021` 暴露出更关键的语义问题：
+    - `Event_Event_Main` 是父节点，会顺序跑 `Battle -> 魔兽追踪者 -> 小活动`
+    - 如果 Battle 子链把页面提前带回首页，父节点接下来的 `Event_Mamono_Hub / Event_MiniGame_Hub` 就会在错误页面上继续执行，污染整个 `Event_HomePage`
+- **分析**：
+  - 当前 live 账号的 Battle 分支真实语义不是“战斗1 -> 回首页”，而是“战斗1 -> 返回活动主页面 -> 结束 Battle 子链”
+  - 因此更符合安卓父链 contract 的修法是：
+    - `Event_FastNormalBattleUnavailable_PC` 第一次返回后显式识别活动主页面
+    - 命中活动主页面后直接 `Global_Hub_End` 结束当前 `[JumpBack]Event_Battle_Hub` 子链
+    - 把是否继续 `魔兽追踪者 / 小活动` 的决定权交还给父节点 `Event_Event_Main`
+  - 为调试活动主页面自身的返回热区，仍保留了 `Event_FastNormalBattleUnavailable_LeaveEvent_PC` 辅助节点；实测 `debug_pyapi/event_fastnormalbattleunavailable_leaveevent_pc_20260327-193939` 已证明活动主页面左上白色圆形返回按钮中心应为 `112,33`，而不是通用 `82,33`
+- **决策**：
+  - `assets/resource/PC/pipeline/EventBattle_PC.json`
+    - `Event_FastNormalBattleUnavailable_PC.verify_hit_any` 去掉首页验证，只保留 `Event_Event_Main_Return / Global_WaitingForLoading`
+    - `Event_FastNormalBattleUnavailable_PC.next` 改为优先落到新节点 `Event_FastNormalBattleUnavailable_EventMain_PC`
+    - 新增 `Event_FastNormalBattleUnavailable_EventMain_PC -> Global_Hub_End`
+    - `Event_FastNormalBattleUnavailable_LeaveEvent_PC` 仅保留为活动主页面独立返回探针/辅助节点，不再作为 Battle 子链主路径
+- **验证结果**：
+  - `debug_pyapi/event_homepage_20260327-194509`
+    - Battle 分支执行顺序已变为：
+      - `Event_FastNormalBattleUnavailable_PC`
+      - `Event_FastNormalBattleUnavailable_EventMain_PC`
+      - `Global_Hub_End`
+    - 说明 Battle skip 已正确回到活动主页面并结束子链，不再提前跳首页
+- **影响**：
+  - `Event_HomePage` 当前主 blocker 已从 `普通战斗1 / 战斗1` 收口问题，前移到：
+    - `Even_MamonoFollowUp_*` 的 PC 页面识别/skip 语义
+    - `Event_MiniGame_Hub` 的正式适配
+  - 同时进一步确认：**本轮失败不是起跑时窗口没有强制到 720p 导致**；各次回归起跑前均已 `1280x720`
+
 ### 决策 2C：`StartGame_Start` 先按“主页态 safe 收口”最小修复闭环，再继续后续生产任务
 
 - **时间**：2026-03-27
