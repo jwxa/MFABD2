@@ -12,8 +12,8 @@ from maa.controller import Win32Controller
 from maa.custom_action import CustomAction
 from maa.context import Context
 from maa.define import MaaWin32InputMethodEnum, MaaWin32ScreencapMethodEnum
-from maa.toolkit import Toolkit
 import utils
+from utils import pc_window
 
 
 _CLICK_INPUT_METHODS = {
@@ -80,6 +80,7 @@ class _VisualDiffMixin:
     _ALLOW_INTRUSIVE_ENV = "MFABD2_PC_ALLOW_INTRUSIVE_INPUT"
     _PREFER_INTRUSIVE_ENV = "MFABD2_PC_PREFER_INTRUSIVE_INPUT"
     _LENIENT_VERIFY_ENV = "MFABD2_PC_LENIENT_VERIFY"
+    _CLIENT_GUARD_ENV = "MFABD2_PC_GUARD_CLIENT_SIZE"
 
     def _load_params(self, argv: CustomAction.RunArg, action_name: str) -> dict:
         if not argv.custom_action_param:
@@ -168,6 +169,11 @@ class _VisualDiffMixin:
         if isinstance(params, dict) and "lenient_verify" in params:
             return self._coerce_bool(params.get("lenient_verify"), default=False)
         return self._coerce_bool(os.getenv(self._LENIENT_VERIFY_ENV), default=False)
+
+    def _resolve_guard_client_size(self, params: dict | None = None) -> bool:
+        if isinstance(params, dict) and "guard_client_size" in params:
+            return self._coerce_bool(params.get("guard_client_size"), default=True)
+        return self._coerce_bool(os.getenv(self._CLIENT_GUARD_ENV), default=True)
 
     def _is_intrusive_click_strategy(self, strategy: str) -> bool:
         # MAA controller *_cursor modes carry cursor coordinates without moving the
@@ -280,20 +286,11 @@ class _VisualDiffMixin:
         return any_ok and all_ok and miss_ok
 
     def _resolve_pc_hwnd(self) -> int | None:
-        try:
-            windows = Toolkit.find_desktop_windows()
-        except Exception as exc:
-            utils.mfaalog.error(f"[Py] 查询桌面窗口失败: {exc}")
+        hwnd = pc_window.find_bd2_hwnd()
+        if hwnd is None:
+            utils.mfaalog.error("[Py] 未找到 BrownDust II 窗口句柄")
             return None
-
-        for window in windows:
-            class_name = getattr(window, "class_name", "")
-            window_name = getattr(window, "window_name", "")
-            if class_name == "UnityWndClass" and "BrownDust II" in window_name:
-                return int(window.hwnd)
-
-        utils.mfaalog.error("[Py] 未找到 BrownDust II 窗口句柄")
-        return None
+        return hwnd
 
     def _run_cursor_pos_swipe(
         self,
@@ -332,17 +329,40 @@ class _VisualDiffMixin:
         return True
 
     def _get_client_size(self, hwnd: int) -> tuple[int, int] | None:
-        user32 = ctypes.WinDLL("user32", use_last_error=True)
-        get_client_rect = user32.GetClientRect
-        get_client_rect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
-        get_client_rect.restype = wintypes.BOOL
-
-        rect = wintypes.RECT()
-        if not get_client_rect(hwnd, ctypes.byref(rect)):
+        size = pc_window.get_client_size(hwnd)
+        if size is None:
             utils.mfaalog.warning("[Py] SmartClick failed to query client size")
             return None
+        return size
 
-        return rect.right - rect.left, rect.bottom - rect.top
+    def _ensure_pc_client_size(
+        self,
+        short_side: int,
+        params: dict | None = None,
+        action_name: str = "PC action",
+    ) -> bool:
+        if not self._resolve_guard_client_size(params):
+            return True
+
+        hwnd = self._resolve_pc_hwnd()
+        if hwnd is None:
+            return False
+
+        expected_width, expected_height = pc_window.expected_client_size(short_side)
+        resized = pc_window.ensure_client_size(
+            hwnd,
+            expected_width,
+            expected_height,
+            activate_on_restore=False,
+            reason=f" ({action_name})",
+        )
+        if resized is None:
+            utils.mfaalog.warning(
+                f"[Py] {action_name} client-size guard failed: "
+                f"expected={expected_width}x{expected_height}"
+            )
+            return False
+        return True
 
     def _scaled_to_client_point(
         self,
@@ -989,12 +1009,15 @@ class SmartSwipe(_VisualDiffMixin, CustomAction):
 
             duration = int(params.get("duration", 500))
             end_hold = int(params.get("end_hold", 1000))
+            short_side = int(params.get("short_side", 720))
             settle_delay = int(params.get("settle_delay", 500)) / 1000.0
             retry_times = int(params.get("retry_times", 1))
             threshold = float(params.get("threshold", 3.0))
 
             if not (proxy_node and begin_area and end_area and detect_roi):
                 utils.mfaalog.error("[Py] SmartSwipe 缺少关键参数")
+                return False
+            if not self._ensure_pc_client_size(short_side, params, action_name="SmartSwipe"):
                 return False
 
             def action_runner() -> bool:
@@ -1064,6 +1087,8 @@ class SmartClick(_VisualDiffMixin, CustomAction):
             if not isinstance(strategies, (list, tuple)) or not strategies:
                 utils.mfaalog.error("[Py] SmartClick missing strategies")
                 return False
+            if not self._ensure_pc_client_size(short_side, params, action_name="SmartClick"):
+                return False
 
             return self._run_click_until_changed(
                 context=context,
@@ -1111,6 +1136,8 @@ class SmartScroll(_VisualDiffMixin, CustomAction):
 
             if not detect_roi:
                 utils.mfaalog.error("[Py] SmartScroll 缺少 detect_roi")
+                return False
+            if not self._ensure_pc_client_size(short_side, params, action_name="SmartScroll"):
                 return False
 
             if begin_area and end_area:

@@ -29,6 +29,7 @@ if deps_path.exists():
     sys.path.insert(0, str(deps_path))
 
 from utils import mfaalog # 日志
+from utils import pc_window
 from utils import venv_ops # 虚拟化
 
 # 环境治理逻辑 (虚拟化 + 模式判断)
@@ -119,6 +120,9 @@ def main():
     # 设置 stdout 为 utf-8 (防止中文乱码)
     if sys.version_info >= (3, 7):
         sys.stdout.reconfigure(encoding='utf-8') # type: ignore
+
+    dpi_mode = pc_window.enable_dpi_awareness()
+    mfaalog.info(f"[Agent] DPI awareness: {dpi_mode}")
 
     print(f"Agent 正在启动... 根目录: {project_root}")
     PersistentStore.load() 

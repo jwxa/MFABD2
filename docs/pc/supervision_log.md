@@ -1667,3 +1667,27 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
 - 结论：
   - 当前 formal blocker 已从“剧情/对白恢复失败”进一步缩小为“主页广告吞掉第一次入口点击”。
   - 本轮修正保持最小化，不改变已验证的 `1033,676` 入口语义，只补复入恢复。
+### 2026-03-27 / 全局窗口缩放复核：问题核心不是外框，而是 agent 运行期缺少 `client-size guard`
+
+- 用户新质疑：
+  - 活动页返回热区 `112,33` 的局部调参仍让人存疑，因为肉眼看到的窗口外框长宽和前几轮并不一致。
+  - 用户担心“720p 检查只验证了画面，不代表窗体缩放不会继续影响点击”。
+- 本轮复核结果：
+  - `pc_run_task.py` / `pc_capture.py` 之前就已经按 client area 强制到 `1280x720`，不是按外框强拉，因此“外框大小变化”本身并不是直接坐标系来源。
+  - 但这套保证只发生在起跑前；真正跑任务的 agent 进程此前没有显式开启 DPI awareness，也没有在 `SmartClick` / `SmartScroll` 等执行前统一复核当前 client 是否仍是 `1280x720`。
+  - 换句话说，之前缺的不是“再改一个返回热区”，而是“补一层运行期的全局尺寸守护”。
+- 本轮代码落地：
+  - `agent/main.py`
+    - 新增 `pc_window.enable_dpi_awareness()`。
+  - `agent/utils/pc_window.py`
+    - 新增共享 Win32 工具，统一窗口查找、client 尺寸读取、client resize 与守护逻辑。
+  - `agent/action/smart_scroller.py`
+    - `SmartSwipe` / `SmartClick` / `SmartScroll` 默认在执行前复核 `short_side=720 => 1280x720 client`。
+  - `agent/action/pipeline_manager.py`
+    - `PatchAndClick` 也补了同一守护。
+- 监督结论：
+  - 用户这次质疑是成立的，但根因应从“外框变了所以坐标错”修正为“agent 运行期没有持续守住 client-size，所以局部热区调参可能被全局尺寸漂移污染”。
+  - 从这个时间点起，PC 点击偏移问题优先按“先看 client guard 是否触发，再看单点热区是否真需要调”来排查。
+- 校验：
+  - 已通过静态编译：
+    - `python -m py_compile agent/main.py agent/utils/pc_window.py agent/action/smart_scroller.py agent/action/pipeline_manager.py`
