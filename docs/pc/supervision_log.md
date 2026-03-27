@@ -21,6 +21,104 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
 
 ## 监督决策记录
 
+### 决策 2H：`Event_GoinEvent` 已在 PC `safe/post_cursor` 下完成正式链闭环
+
+- **时间**：2026-03-27
+- **现象**：
+  - 在 Battle 子链已能正确停回活动主页之后，`Event_HomePage` 剩余风险集中在两处：
+    - `Even_MamonoFollowUp_*` 仍可能掉回安卓色核分支，无法从当前账号的 `LV.1 + 阶段最高伤害量 0` 页面稳定跳过
+    - `Event_MiniGame_JumpBackTOHome` 还会把活动页误当成可直接使用右上 Home 的普通页面
+  - 用户同时明确要求：正式脚本优先 OCR / 模板特征点击，坐标只保留为受窗体尺寸守护约束的白名单兜底
+- **分析**：
+  - `Mamono` 当前 live 页面的核心语义已经稳定出现在 OCR 上，继续依赖整块模板或安卓色核没有必要
+  - `MiniGame` 收尾后的真实落点仍是活动主页，因此最稳的回收方式是复用已经验证过的活动主页左上返回链，而不是继续跳 `Global_ToHomePage_HomeButton`
+  - 只要把 Battle / Mamono / MiniGame 三段都接回正确父链或首页，`Event_GoinEvent` 就可以直接闭环，不需要再拆新的 PC 专用大分支
+- **决策**：
+  - `assets/resource/PC/pipeline/EventBattle_PC.json`
+    - `Even_MamonoFollowUp_SkipUnconfigured_PC`
+      - 改为 `OCR(阶段最高伤害量) + OCR(LV.1)` 组合门
+    - 新增 `Even_MamonoFollowUp_UnconfiguredAfterLvck_PC`
+      - 在 `Even_MamonoFollowUp_lvck` 命中 `LV.1` 后优先短路未配置页
+    - 新增 `Even_MamonoFollowUp_BackInner_PC`
+      - `TemplateMatch(EventBattleStageBackButtonPC.png)`
+      - `SmartClick(target_mode=reco_box_center, target_offset=[17,3])`
+    - `Event_MiniGame_JumpBackTOHome.next`
+      - 改为 `Event_FastNormalBattleUnavailable_LeaveEvent_PC`
+      - 复用活动主页左上圆形返回按钮链
+- **验证结果**：
+  - `debug_pyapi/event_mamono_hub_20260327-223103`
+    - `Tasker.Task.Succeeded`
+    - `latest_node = Global_Hub_End`
+  - `debug_pyapi/event_goinevent_20260327-223521`
+    - `Tasker.Task.Succeeded`
+    - 关键节点顺序已覆盖：
+      - `Event_FastNormalBattleUnavailable_BackFromBattle_PC`
+      - `Even_MamonoFollowUp_BackInner_PC`
+      - `Event_MiniGame_JumpBackTOHome`
+      - `Event_FastNormalBattleUnavailable_LeaveEvent_BackButton_PC`
+      - `Global_ToHomePage_Enter`
+- **影响**：
+  - `Event_HomePage` 已从“进行中 blocker”降为“当前活动已通模块”
+  - 后续如再遇活动链问题，优先按“语义识别页 -> 专用返回按钮模板 -> 父链收口”思路扩展，不回退到热区硬编码
+
+### 决策 2G：`Event_HomePage` 活动相关返回正式改为模板框点击，绝对坐标退回历史探针
+
+- **时间**：2026-03-27
+- **现象**：
+  - 用户明确补充新的正式实现原则：
+    - 尽量使用 OCR / 模板特征来点击
+    - 绝对坐标不靠谱
+    - 如果一定要坐标，必须实时监控窗体长宽，或者任务开始后固定窗口尺寸直到脚本结束
+  - 之前 `EventBattle_PC.json` 里活动相关返回仍保留了三个硬编码热点：
+    - `Event_FastNormalBattleUnavailable_PC` 用 `82,33`
+    - `Event_FastNormalBattleUnavailable_LeaveEvent_PC` 用 `112,33`
+    - `Even_MamonoFollowUp_SkipUnconfigured_PC` 用 `112,33`
+  - 同期 live 证据已证明：
+    - 活动主页左上是白色圆形返回按钮，和普通小箭头页不是同一种按钮
+    - 当前 PC live 会出现运行期 `client size` 漂移，继续依赖热点坐标会放大尺寸抖动风险
+- **分析**：
+  - 现有 `SmartClick` 已支持 `target_mode=reco_box_center`，无需再改动作层；最小修复应集中在 pipeline 结构上，把“页面识别”和“返回按钮点击”拆成两个节点
+  - 对 Battle 页 / 魔兽内页，live 左上返回实际是胶囊形返回按钮，应该直接使用对应 live 模板，而不是继续借用通用小箭头
+  - 对活动主页，左上返回应使用 live 截图裁剪得到的新模板 `EventHubBackButtonPC.png`
+  - 这样既符合用户“特征优先”要求，也能直接复用已提交的运行期窗口尺寸守护
+- **决策**：
+  - `assets/resource/PC/pipeline/EventBattle_PC.json`
+    - `Event_FastNormalBattleUnavailable_PC`
+      - 改为纯 OCR 识别页语义
+      - `next -> Event_FastNormalBattleUnavailable_BackFromBattle_PC`
+    - 新增 `Event_FastNormalBattleUnavailable_BackFromBattle_PC`
+      - `TemplateMatch(EventBattleStageBackButtonPC.png)`
+      - `SmartClick(target_mode=reco_box_center, target_offset=[17,3])`
+      - `verify_hit_any = [Event_Event_Main_Return, Global_WaitingForLoading]`
+    - `Event_FastNormalBattleUnavailable_LeaveEvent_PC`
+      - 改为纯活动主页语义识别
+      - `next -> Event_FastNormalBattleUnavailable_LeaveEvent_BackButton_PC`
+    - 新增 `Event_FastNormalBattleUnavailable_LeaveEvent_BackButton_PC`
+      - `TemplateMatch(EventHubBackButtonPC.png)`
+      - `SmartClick(target_mode=reco_box_center)`
+      - `verify_hit_any = [Global_ToHomePage_Enter, Global_WaitingForLoading]`
+    - `Even_MamonoFollowUp_SkipUnconfigured_PC`
+      - 改为纯未配置魔兽页识别
+      - `next -> Even_MamonoFollowUp_BackInner_PC`
+    - 新增 `Even_MamonoFollowUp_BackInner_PC`
+      - `TemplateMatch(EventBattleStageBackButtonPC.png)`
+      - `SmartClick(target_mode=reco_box_center, target_offset=[17,3])`
+      - `verify_hit_any = [Event_Event_Main_Return, Global_WaitingForLoading]`
+  - 新增点击策略顺序优先包含：
+    - `controller_post_cursor`
+    - `controller_send_cursor`
+    - 再回退到其它后台策略和最终 `real`
+- **验证结果**：
+  - `debug_pyapi/event_fastnormalbattleunavailable_backfrombattle_pc_20260327-221752`
+    - `Tasker.Task.Succeeded`
+    - `latest_node = Global_Hub_End`
+  - `debug_pyapi/event_fastnormalbattleunavailable_leaveevent_pc_20260327-221828`
+    - `Tasker.Task.Succeeded`
+    - `latest_node = Global_ToHomePage_Enter`
+- **影响**：
+  - `Event_HomePage` 当前已从“依赖人工热区修正”推进到“页面语义 + 返回按钮模板”的正式实现形态
+  - 后续若再发现活动页左上返回失效，应优先从模板/ROI/阈值入手，而不是继续加新的固定坐标
+
 ### 决策 2F：`Event_HomePage` 先把 `战斗1` skip 接回 `Event_Event_Main` 父链，不提前跳首页
 
 - **时间**：2026-03-27

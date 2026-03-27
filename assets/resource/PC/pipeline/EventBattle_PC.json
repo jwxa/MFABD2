@@ -76,12 +76,31 @@
     "expected": [
       "^战斗\\D?\\d+$"
     ],
+    "next": [
+      "Event_FastNormalBattleUnavailable_BackFromBattle_PC"
+    ],
+    "focus": "EM.PC 活动.快速战斗未开放",
+    "doc": "PC override: on accounts where seasonal-event quick battle is not unlocked yet, the bottom-right primary button stays `战斗 1` instead of `快速战斗`. Treat that as a skip condition for the quick-battle task, but do not hard-code a left-top back coordinate. First confirm the stage page via OCR, then dispatch into a dedicated back-button template node so the click remains tied to the real PC feature instead of a stale hotspot."
+  },
+  "Event_FastNormalBattleUnavailable_BackFromBattle_PC": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      0,
+      0,
+      180,
+      90
+    ],
+    "template": [
+      "EventBattleStageBackButtonPC.png"
+    ],
+    "threshold": 0.88,
     "action": "Custom",
     "custom_action": "SmartClick",
     "custom_action_param": {
-      "target": [
-        82,
-        33
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        17,
+        3
       ],
       "detect_roi": [
         0,
@@ -94,6 +113,13 @@
       "threshold": 6.0,
       "short_side": 720,
       "strategies": [
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
         "real"
       ],
       "allow_intrusive": true,
@@ -113,8 +139,8 @@
       "[JumpBack]Global_WaitingForLoading",
       "Event_FastNormalBattleUnavailable_PC"
     ],
-    "focus": "EM.PC 活动.快速战斗未开放",
-    "doc": "PC override: on accounts where seasonal-event quick battle is not unlocked yet, the bottom-right primary button stays `战斗 1` instead of `快速战斗`. Treat that as a skip condition for the quick-battle task: use the verified real top-left back click once, then stop at the seasonal-event hub so the parent `Event_Event_Main` chain can continue with the remaining event branches just like Android."
+    "focus": "EM.PC 活动.快速战斗未开放后返回活动主页",
+    "doc": "PC override: the `战斗1` stage page uses a long capsule-shaped left-top back button, not the generic small arrow or the round event-hub button. Match that live PC capsule button directly and click via a template-relative offset so the action stays feature-based without falling back to a stale absolute hotspot."
   },
   "Event_FastNormalBattleUnavailable_EventMain_PC": {
     "recognition": "Or",
@@ -180,13 +206,28 @@
         ]
       }
     ],
+    "next": [
+      "Event_FastNormalBattleUnavailable_LeaveEvent_BackButton_PC"
+    ],
+    "focus": "EM.PC 活动.快速战斗未开放后离开活动主页",
+    "doc": "PC override: after the first back only rewinds to the seasonal-event hub, do one more hub-specific leave step to reach the real homepage. Keep this node as the page-semantic gate only, then hand off to a dedicated round-button template click so the hub exit no longer depends on the old `112,33` probe."
+  },
+  "Event_FastNormalBattleUnavailable_LeaveEvent_BackButton_PC": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      60,
+      0,
+      140,
+      90
+    ],
+    "template": [
+      "EventHubBackButtonPC.png"
+    ],
+    "threshold": 0.82,
     "action": "Custom",
     "custom_action": "SmartClick",
     "custom_action_param": {
-      "target": [
-        112,
-        33
-      ],
+      "target_mode": "reco_box_center",
       "detect_roi": [
         0,
         0,
@@ -198,6 +239,13 @@
       "threshold": 6.0,
       "short_side": 720,
       "strategies": [
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
         "real"
       ],
       "allow_intrusive": true,
@@ -218,8 +266,14 @@
       "Global_ToHomePage_Reset",
       "Event_FastNormalBattleUnavailable_LeaveEvent_PC"
     ],
-    "focus": "EM.PC 活动.快速战斗未开放后离开活动主页",
-    "doc": "PC override: after the first back only rewinds to the seasonal-event hub, use one more verified event-hub-specific top-left back click to leave the hub for the real homepage. The hub uses a round white back button whose center sits noticeably to the right of the generic `82,33` arrow hotspot, so click the confirmed event-page center instead of reusing the shared reset target."
+    "focus": "EM.PC 活动主页返回首页",
+    "doc": "PC override: the event hub uses a round white back button whose clickable center is visually right-shifted compared with the generic arrow page. Match the real hub button and click the recognition box center so homepage return stays feature-based."
+  },
+  "Event_MiniGame_JumpBackTOHome": {
+    "next": [
+      "Event_FastNormalBattleUnavailable_LeaveEvent_PC"
+    ],
+    "doc": "PC override: when the mini-game branch is skipped or finishes rewinding, the client is still on the seasonal-event hub rather than on a generic scene with a working top-right Home button. Reuse the already validated event-hub left-top back flow instead of jumping straight into `Global_ToHomePage_HomeButton`."
   },
   "Even_MamonoFollowUp_InMamono": {
     "roi": [
@@ -252,24 +306,82 @@
     ],
     "doc": "PC override: after entering the tracker page, the left-top `魔兽` title is wider and sits farther left than Android's narrow ROI. Expand the anchor to the real header strip so the chain recognizes the tracker page immediately instead of falling back to the hub-entry node and timing out."
   },
+  "Even_MamonoFollowUp_lvck": {
+    "next": [
+      "Even_MamonoFollowUp_UnconfiguredAfterLvck_PC",
+      "Even_MamonoFollowUp_lv1NoMet",
+      "Even_MamonoFollowUp_MmnHpNoCk_Clr"
+    ],
+    "doc": "PC override: on the live tracker page, the reliable `LV.1` OCR gate is already on the critical path. Insert a PC-only unconfigured-page check here before the Android color-core branches so the account can back out immediately when the page is still at `阶段最高伤害量 0`."
+  },
   "Even_MamonoFollowUp_SkipUnconfigured_PC": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          560,
+          60,
+          320,
+          150
+        ],
+        "expected": [
+          "阶段最高伤害量"
+        ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          900,
+          70,
+          110,
+          60
+        ],
+        "expected": [
+          "LV.1"
+        ]
+      }
+    ],
+    "next": [
+      "Even_MamonoFollowUp_BackInner_PC"
+    ],
+    "doc": "PC override: the current live tracker state `LV.1 + 9900/9900 + 阶段最高伤害量 0 + 去战斗` is OCR-stable on PC. Replace the earlier full-banner template gate with an OCR combination so the unconfigured Mamono page is detected by semantics first, which also aligns better with the user's OCR-first rule."
+  },
+  "Even_MamonoFollowUp_UnconfiguredAfterLvck_PC": {
+    "recognition": "OCR",
+    "roi": [
+      620,
+      138,
+      220,
+      44
+    ],
+    "expected": [
+      "阶段最高伤害量.*0"
+    ],
+    "next": [
+      "Even_MamonoFollowUp_BackInner_PC"
+    ],
+    "doc": "PC override: once `Even_MamonoFollowUp_lvck` has already confirmed `LV.1`, a follow-up OCR hit on `阶段最高伤害量 0` is enough to classify the page as the current account's unconfigured Mamono state. Short-circuit here before the inherited Android color probes."
+  },
+  "Even_MamonoFollowUp_BackInner_PC": {
     "recognition": "TemplateMatch",
     "roi": [
-      600,
-      72,
-      220,
-      110
+      0,
+      0,
+      180,
+      90
     ],
     "template": [
-      "MamonoLv1UnconfiguredPC.png"
+      "EventBattleStageBackButtonPC.png"
     ],
     "threshold": 0.88,
     "action": "Custom",
     "custom_action": "SmartClick",
     "custom_action_param": {
-      "target": [
-        112,
-        33
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        17,
+        3
       ],
       "detect_roi": [
         0,
@@ -282,6 +394,13 @@
       "threshold": 6.0,
       "short_side": 720,
       "strategies": [
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
         "real"
       ],
       "allow_intrusive": true,
@@ -301,7 +420,7 @@
       "[JumpBack]Global_WaitingForLoading",
       "Even_MamonoFollowUp_SkipUnconfigured_PC"
     ],
-    "doc": "PC override: the current live tracker state `LV.1 + 9900/9900 + 阶段最高伤害量 0` represents an unconfigured/not-yet-played Mamono page on this account. Use a dedicated header template to recognize that state and back out cleanly to the seasonal-event hub instead of stalling on the Android-only hp/color probes."
+    "doc": "PC override: on the unconfigured Mamono inner page, the left-top back control uses the same capsule-shaped button as the battle stage page rather than the generic small arrow. Match that capsule button directly and click via a template-relative offset so the return remains feature-based."
   },
   "Even_MamonoFollowUp_SkipReturnMain_PC": {
     "recognition": "Or",
