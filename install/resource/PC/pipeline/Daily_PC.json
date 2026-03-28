@@ -331,104 +331,80 @@
   "Daily_Busin_DecorCoin_PickUp": {
     "recognition": "Or",
     "any_of": [
-        {
-          "recognition": "TemplateMatch",
-          "template": "UI_BusinCoinPC_TablePlateMasked.png",
-          "roi": [
-            353,
-            98,
-            911,
-            449
-          ],
-          "green_mask": true,
-          "threshold": 0.55
-        },
-        {
-          "recognition": "TemplateMatch",
-          "template": "UI_BusinCoinPC_TablePlateMasked.png",
-          "roi": [
-            88,
-            360,
-            266,
-            230
-          ],
-          "green_mask": true,
-          "threshold": 0.55
-        },
-        {
-          "recognition": "TemplateMatch",
-          "template": "UI_BusinCoinPC_Masked.png",
-          "roi": [
-            353,
-            98,
-            911,
-            449
-          ],
-          "green_mask": true,
-          "threshold": 0.55
-        },
-        {
-          "recognition": "TemplateMatch",
-          "template": "UI_BusinCoinPC_Masked.png",
-          "roi": [
-            88,
-            360,
-            266,
-            230
-          ],
-          "green_mask": true,
-          "threshold": 0.55
-        },
-        {
-          "recognition": "TemplateMatch",
-          "template": "UI_BusinCoinPC_HubBurgerMasked.png",
-          "roi": [
-            353,
-            98,
-            911,
-            449
-          ],
-          "green_mask": true,
-          "threshold": 0.55
-        },
-        {
-          "recognition": "TemplateMatch",
-          "template": "UI_BusinCoinPC_HubBurgerMasked.png",
-          "roi": [
-            88,
-            360,
-            266,
-            230
-          ],
-          "green_mask": true,
-          "threshold": 0.55
-        },
-        {
-          "recognition": "TemplateMatch",
-          "template": "UI_BusinCoinPC_HubSeafoodMasked.png",
-          "roi": [
-            353,
-            98,
-            911,
-            449
-          ],
-          "green_mask": true,
-          "threshold": 0.55
-        },
-        {
-          "recognition": "TemplateMatch",
-          "template": "UI_BusinCoinPC_HubSeafoodMasked.png",
-          "roi": [
-            88,
-            360,
-            266,
-            230
-          ],
-          "green_mask": true,
-          "threshold": 0.55
-        }
+      {
+        "recognition": "TemplateMatch",
+        "template": "UI_BusinCoinPC_BubbleMasked.png",
+        "roi": [
+          353,
+          40,
+          911,
+          507
+        ],
+        "green_mask": true,
+        "threshold": 0.64
+      },
+      {
+        "recognition": "TemplateMatch",
+        "template": "UI_BusinCoinPC_BubbleMaskedAlt.png",
+        "roi": [
+          353,
+          40,
+          911,
+          507
+        ],
+        "green_mask": true,
+        "threshold": 0.64
+      },
+      {
+        "recognition": "TemplateMatch",
+        "template": "UI_BusinCoinPC_BubbleMasked.png",
+        "roi": [
+          88,
+          360,
+          266,
+          230
+        ],
+        "green_mask": true,
+        "threshold": 0.64
+      },
+      {
+        "recognition": "TemplateMatch",
+        "template": "UI_BusinCoinPC_BubbleMaskedAlt.png",
+        "roi": [
+          88,
+          360,
+          266,
+          230
+        ],
+        "green_mask": true,
+        "threshold": 0.64
+      }
     ],
-    "action": "Click",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "detect_roi": [
+        353,
+        40,
+        911,
+        507
+      ],
+      "settle_delay": 200,
+      "retry_times": 0,
+      "threshold": 9999.0,
+      "short_side": 720,
+      "strategies": [
+        "cursor_send"
+      ],
+      "allow_intrusive": true,
+      "prefer_intrusive": false,
+      "assume_success_after_cursor": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 60,
+      "press_ms": 60,
+      "post_click_wait_ms": 100
+    },
     "focus": "拾取装饰币",
     "post_delay": 1500,
     "next": [
@@ -440,7 +416,7 @@
       "Daily_Busin_DecorCoin_Move_1",
       "Daily_Busin_DecorCoin_Move_2"
     ],
-    "doc": "PC override: keep the Android pickup loop, but match against four live 2026-03-28 diner dish piles captured from both the Move_1 and Hub camera states so the PC restaurant loop survives view changes without reintroducing the old cutlery false positives."
+    "doc": "PC override: align DecorCoin pickup semantics with Android `UI_BusinCoin.png`: match the small white speech-bubble marker instead of the table contents, and mask the bubble interior to pure green so both user-confirmed PC bubble variants (BusinCoin1/BusinCoin2) are covered by dedicated outline templates while keeping pickup dispatched via SmartClick(cursor_send) against the recognition-box center."
   },
   "Daily_Busin_DecorCoin_GuestOverlayClose_PC": {
     "recognition": "OCR",
@@ -461,9 +437,14 @@
       44
     ],
     "post_delay": 800,
+    "timeout": 5000,
     "next": [
       "Daily_Busin_DecorCoin_IsFull_Binary",
       "Daily_Busin_DecorCoin_PickUp"
+    ],
+    "on_error": [
+      "Daily_Busin_DecorCoin_Move_1",
+      "Daily_Busin_DecorCoin_Move_2"
     ],
     "doc": "PC override: a failed diner click can open the centered 查看客人 / 查看常客 overlay instead of collecting a table. Close the overlay and immediately resume the normal Android decor-coin loop."
   },
