@@ -1,0 +1,103 @@
+{
+  "PCLoginTouchTest_Start": {
+    "action": "DoNothing",
+    "next": [
+      "PCLoginTouchTest_HomePage",
+      "PCLoginTouchTest_HomeButton",
+      "StartGame_AnnouncementConfirm_PC",
+      "StartGame_LoginPortal_PC",
+      "StartGame_GoogleAccountChoose_PC",
+      "StartGame_LoginNoticeConfirm_PC",
+      "StartGame_DataDownloadConfirm_PC",
+      "StartGame_LoadingPage",
+      "PCLoginTouchTest_Touch"
+    ],
+    "timeout": 60000,
+    "doc": "PC login test dispatcher: if already at home page -> done; else if a map/sandbox Home button exists click it; otherwise reuse the formal PC startup gates for announcement, login portal, account chooser, saved-login confirm, and data-download confirm before falling back to TOUCH."
+  },
+  "PCLoginTouchTest_HomePage": {
+    "recognition": "OCR",
+    "roi": [
+      98,
+      656,
+      66,
+      32
+    ],
+    "expected": [
+      ".*(抽|鎶|娊|鑷).*(乐|涔).*"
+    ],
+    "next": [
+      "PCLoginTouchTest_Done"
+    ],
+    "doc": "Unified landing-state detection: align with the current PC `Global_ToHomePage` semantics and only require the left-bottom `抽抽乐` OCR text, because the old Android-style blue highlight ColorMatch is no longer stable on the live PC homepage."
+  },
+  "PCLoginTouchTest_HomeButton": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1122,
+          646,
+          40,
+          38
+        ],
+        "template": [
+          "pin.png"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1047,
+          516,
+          107,
+          110
+        ],
+        "template": [
+          "Run.png"
+        ],
+        "green_mask": true
+      }
+    ],
+    "action": "Click",
+    "target": [
+      1186,
+      46
+    ],
+    "post_delay": 2000,
+    "next": [
+      "PCLoginTouchTest_HomePage",
+      "PCLoginTouchTest_Start"
+    ],
+    "doc": "Android-aligned rule: only after pin/run confirms a map or sandbox scene, click the fixed top-right Home entry and then re-check whether the flow has landed on the home page."
+  },
+  "PCLoginTouchTest_Touch": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "roi": [
+      760,
+      190,
+      350,
+      140
+    ],
+    "template": [
+      "TitleLogoPC.png"
+    ],
+    "threshold": 0.75,
+    "target": [
+      970,
+      468
+    ],
+    "max_hit": 1,
+    "post_delay": 8000,
+    "next": [
+      "PCLoginTouchTest_Start"
+    ],
+    "doc": "Recognize the stable title logo and click the fixed TOUCH TO START area once."
+  },
+  "PCLoginTouchTest_Done": {
+    "action": "StopTask",
+    "doc": "Done."
+  }
+}

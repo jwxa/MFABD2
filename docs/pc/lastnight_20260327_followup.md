@@ -46,3 +46,11 @@
    - `Global_ToHomePage`
    - `Weekly_LastNight_HomePage`
    - `Weekly_LastNight_GoBattle`
+
+## 当前决策
+
+- `Weekly_LastNight` 工业走廊 formal case 先暂挂，不再作为当前主线 blocker。
+- 本轮之后优先转去推进其余遗留任务，顺序按：
+  1. `P3 Daily / Activities / Pass / Mail` 的 safe/default 输入生产化回归
+  2. `P1` 首页成功落点与 clean success 收口
+  3. 最后再回到 `Weekly_LastNight` 做截图校点与整链打通

@@ -1,0 +1,234 @@
+{
+  "Pass_HomePage": {
+    "next": [
+      "Pass_LuckyDrawBack_PC",
+      "Pass_EnterPass",
+      "Pass_InToPass",
+      "[JumpBack]Global_ToHomePage"
+    ],
+    "doc": "PC override: recover from the previously mis-entered lucky-draw page, allow continuing when the task is already inside the real pass page, and only then try the home-page pass entry."
+  },
+  "Pass_LuckyDrawBack_PC": {
+    "recognition": "OCR",
+    "roi": [
+      140,
+      0,
+      220,
+      70
+    ],
+    "expected": [
+      ".*\u62bd.*\u4e50"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        82,
+        33
+      ],
+      "detect_roi": [
+        0,
+        0,
+        260,
+        120
+      ],
+      "settle_delay": 1800,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "assume_success_after_cursor": true,
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 120
+    },
+    "post_delay": 2200,
+    "next": [
+      "Pass_HomePage"
+    ],
+    "doc": "PC override: earlier Android coordinates can enter the lucky-draw page by mistake. If the task starts there, use the real top-left back arrow to unwind before resuming the normal pass flow."
+  },
+  "Pass_InToPass": {
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          98,
+          656,
+          66,
+          32
+        ],
+        "expected": [
+          ".*\u62bd.*\u4e50"
+        ]
+      },
+      {
+        "recognition": "ColorMatch",
+        "roi": [
+          104,
+          664,
+          51,
+          17
+        ],
+        "method": 40,
+        "lower": [
+          0,
+          0,
+          218
+        ],
+        "upper": [
+          149,
+          5,
+          255
+        ],
+        "count": 24
+      }
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        1098,
+        176
+      ],
+      "detect_roi": [
+        980,
+        120,
+        260,
+        210
+      ],
+      "settle_delay": 2200,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "verify_hit_any": [
+        "Pass_EnterPass"
+      ],
+      "require_verify": true,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "assume_success_after_cursor": true,
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 120
+    },
+    "post_delay": 2500,
+    "doc": "PC override: the real pass entry is the right-side \u901a\u884c\u8bc1 icon, not the Android coordinate that currently opens the lucky-draw page. Keep the relaxed home-label threshold, but require the click to land on the real \u901a\u884c\u8bc1 page."
+  },
+  "Pass_EnterPass": {
+    "roi": [
+      150,
+      0,
+      185,
+      60
+    ],
+    "expected": [
+      ".*(\u901a\u884c\u8bc1|\u884c\u8bc1)"
+    ],
+    "next": [
+      "Pass_SelectPassTask1"
+    ],
+    "doc": "PC override: the real pass page still uses the generic \u901a\u884c\u8bc1 title. Once inside, skip the Android-only left-list template and go straight to the task tab."
+  },
+  "Pass_SelectPassTask1": {
+    "recognition": "ColorMatch",
+    "action": "Click",
+    "target": [
+      1059,
+      459
+    ],
+    "post_delay": 2000,
+    "next": [
+      "Pass_GetAll"
+    ],
+    "doc": "PC override: the MISSION tab sits left of the Android target. Use a plain click here because the tab can already be selected, and SmartClick page-diff verification would turn that benign no-op into a false failure."
+  },
+  "Pass_GetAll": {
+    "roi": [
+      880,
+      494,
+      145,
+      42
+    ],
+    "expected": [
+      ".*\u5168.*\u83b7\u5f97"
+    ],
+    "target": [
+      950,
+      514
+    ],
+    "next": [
+      "Pass_GetAllBack",
+      "Pass_Back"
+    ],
+    "doc": "PC override: tighten the \u5168\u90e8\u83b7\u5f97 button ROI to the actual gray button. If nothing is claimable and no confirmation appears, fall through to Pass_Back instead of hanging."
+  },
+  "Pass_Back": {
+    "roi": [
+      150,
+      0,
+      185,
+      60
+    ],
+    "expected": [
+      ".*(\u901a\u884c\u8bc1|\u884c\u8bc1)"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        82,
+        33
+      ],
+      "detect_roi": [
+        0,
+        0,
+        260,
+        120
+      ],
+      "settle_delay": 1800,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "assume_success_after_cursor": true,
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 120
+    },
+    "post_delay": 2200,
+    "doc": "PC override: on the real pass page, clicking the title OCR box does not leave the page. Use the actual top-left back arrow with cursor-capable fallback strategies."
+  }
+}

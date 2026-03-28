@@ -1,19 +1,54 @@
 {
   "Global_ToHomePage": {
-    "recognition": "OCR",
-    "roi": [
-      98,
-      656,
-      66,
-      32
-    ],
-    "expected": [
-      ".*(抽|鎶|娊|鑷).*(乐|涔).*"
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          98,
+          656,
+          66,
+          32
+        ],
+        "expected": [
+          ".*(抽|鎶|娊|鑷).*(乐|涔).*"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          32,
+          136,
+          108,
+          86
+        ],
+        "template": [
+          "MainBotmBusinGE.png",
+          "MainBotmBusin_F_GE.png"
+        ],
+        "threshold": 0.7
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          256,
+          84,
+          100,
+          111
+        ],
+        "template": [
+          "MainBotmUnionGE.png",
+          "MainBotmUnionAcGE.png"
+        ],
+        "threshold": 0.6
+      }
     ],
     "inverse": true,
     "next": [
       "Global_ToHomePage_CardCollection_PC",
       "Global_ToHomePage_ActivityOverlay",
+      "Global_ToHomePage_LastNightStoryControls_PC",
+      "Global_ToHomePage_DialogueSkipConfirm_PC",
       "Global_ToHomePage_LastNightResult_PC",
       "Global_ToHomePage_GrowthVerify_PC",
       "Global_ToHomePage_LastNightMapHud_PC",
@@ -24,18 +59,15 @@
       "Global_ToHomePage_LoginTouch_PC",
       "Global_ToHomePage_Reset"
     ],
-    "doc": "PC override: keep the Android-style inverse home detector semantics, but drop Android's blue-label ColorMatch gate because the live PC homepage label is no longer the same saturated blue. Recent 2026-03-26 regressions showed `Global_ToHomePage_Enter` could already confirm the homepage while this inverse gate still looped forever, so the PC start node now reuses the same OCR-only semantics and stops cleanly once the client is already home."
+    "doc": "PC override: keep the Android-style inverse home detector semantics, but add template fallbacks for the confirmed PC `经营` / `工会` icons because the left-bottom `抽抽乐` OCR can degrade into garbage on live homepage frames. Tighten the `经营` template threshold to 0.70 so Glupy inner/preview pages with ~0.61-0.66 false positives do not short-circuit the recovery chain before the dedicated diner cleanup nodes can run."
   },
   "Global_ToHomePage_CardCollection_PC": {
-    "recognition": "OCR",
+    "recognition": "Or",
     "roi": [
       110,
       0,
       240,
       70
-    ],
-    "expected": [
-      ".*珍藏集"
     ],
     "action": "Custom",
     "custom_action": "SmartClick",
@@ -60,6 +92,8 @@
         "controller_postthread",
         "controller_post",
         "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
         "real"
       ],
       "allow_intrusive": true,
@@ -67,15 +101,10 @@
       "foreground_hover_ms": 100,
       "press_ms": 70,
       "post_click_wait_ms": 120,
-      "verify_hit_any": [
-        "Global_ToHomePage_ActivityOverlay",
-        "Global_ToHomePage_GlupyPreview_PC",
-        "Global_ToHomePage_Enter",
-        "Global_ToHomePage_HomeButton",
-        "Global_ToHomePage_GlupyInnerHome_PC",
-        "Global_ToHomePage_Reset"
-      ],
-      "require_verify": true
+      "require_verify": true,
+      "verify_miss_all": [
+        "Global_ToHomePage_CardCollection_PC"
+      ]
     },
     "next": [
       "Global_ToHomePage_CardCollection_PC",
@@ -86,7 +115,34 @@
       "Global_ToHomePage_GlupyInnerHome_PC",
       "Global_ToHomePage_Reset"
     ],
-    "doc": "PC override: the game-card collection page uses a dedicated top-left title instead of the normal home/button landmarks. The top-left back arrow is visible here, but message-only clicks can fail on the live PC collection view, so keep safe clicks first and add a `real` fallback plus explicit home-page verification before rejoining the shared recovery chain."
+    "doc": "PC override: recognize exact story-card title or legacy collection title before backing out.",
+    "any_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          136,
+          0,
+          240,
+          64
+        ],
+        "expected": [
+          ".*剧情游戏卡.*"
+        ],
+        "threshold": 0.8
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          110,
+          0,
+          240,
+          70
+        ],
+        "expected": [
+          ".*卡.*珍藏集.*"
+        ]
+      }
+    ]
   },
   "Global_ToHomePage_BgmOverlayGuard_PC": {
     "recognition": "TemplateMatch",
@@ -180,6 +236,145 @@
       "Global_ToHomePage_Reset"
     ],
     "doc": "PC override: when the semi-transparent activity overlay is still open, close the overlay first and only then accept the Glupy preview or a normal home state. Use a large center-panel diff ROI so button hover/press flashes do not masquerade as a successful page close."
+  },
+  "Global_ToHomePage_LastNightStoryControls_PC": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          420,
+          110,
+          320,
+          90
+        ],
+        "expected": [
+          ".*拉德尔.*"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          940,
+          0,
+          337,
+          95
+        ],
+        "template": [
+          "LastNightDialogueOverlayIconsPC.png"
+        ],
+        "threshold": 0.72
+      }
+    ],
+    "action": "Custom",
+    "post_delay": 2200,
+    "max_hit": 8,
+    "next": [
+      "Global_ToHomePage_DialogueSkipConfirm_PC",
+      "Global_ToHomePage_HomeButton",
+      "Global_ToHomePage_Enter",
+      "Global_ToHomePage_LastNightMapHud_PC",
+      "Global_ToHomePage_LastNightStoryControls_PC",
+      "Global_ToHomePage"
+    ],
+    "doc": "PC override: when the dialogue overlay is visible, click the top-right skip/F2 control first, then hand off to the confirm-popup or home recovery chain.",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        1090,
+        40
+      ],
+      "detect_roi": [
+        940,
+        0,
+        337,
+        95
+      ],
+      "settle_delay": 1400,
+      "retry_times": 0,
+      "threshold": 10.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Global_ToHomePage_DialogueSkipConfirm_PC",
+        "Global_ToHomePage_HomeButton",
+        "Global_ToHomePage_Enter",
+        "Global_ToHomePage_LastNightMapHud_PC"
+      ],
+      "require_verify": true
+    }
+  },
+  "Global_ToHomePage_DialogueSkipConfirm_PC": {
+    "recognition": "OCR",
+    "roi": [
+      438,
+      160,
+      402,
+      404
+    ],
+    "expected": [
+      ".*跳过对话.*"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        697,
+        520
+      ],
+      "detect_roi": [
+        438,
+        160,
+        402,
+        404
+      ],
+      "settle_delay": 1400,
+      "retry_times": 1,
+      "threshold": 10.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_miss_all": [
+        "Global_ToHomePage_DialogueSkipConfirm_PC"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "Global_ToHomePage_HomeButton",
+      "Global_ToHomePage_Enter",
+      "Global_ToHomePage_LastNightMapHud_PC",
+      "Global_ToHomePage_LastNightStoryControls_PC",
+      "Global_ToHomePage"
+    ],
+    "post_delay": 2000,
+    "doc": "PC override: after clicking the top-right `F2` skip control, the client can raise a centered `跳过对话` confirmation popup. Confirm it explicitly before trying any Home/map recovery so the generic dialogue flow becomes `识别右上角跳过控件 -> 确认跳过对话 -> Home/首页`."
   },
   "Global_ToHomePage_LastNightResult_PC": {
     "recognition": "OCR",
@@ -404,17 +599,50 @@
     "doc": "PC override: the confirmed Glupy Diner preview banner is treated as a usable homepage variant. Stop the generic reset chain here instead of clicking the preview page's top-left arrow, because that arrow enters the event pack on PC."
   },
   "Global_ToHomePage_Enter": {
-    "recognition": "OCR",
-    "roi": [
-      98,
-      656,
-      66,
-      32
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          98,
+          656,
+          66,
+          32
+        ],
+        "expected": [
+          ".*(抽|鎶|娊|鑷).*(乐|涔).*"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          32,
+          136,
+          108,
+          86
+        ],
+        "template": [
+          "MainBotmBusinGE.png",
+          "MainBotmBusin_F_GE.png"
+        ],
+        "threshold": 0.7
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          256,
+          84,
+          100,
+          111
+        ],
+        "template": [
+          "MainBotmUnionGE.png",
+          "MainBotmUnionAcGE.png"
+        ],
+        "threshold": 0.6
+      }
     ],
-    "expected": [
-      ".*(抽|鎶|娊|鑷).*(乐|涔).*"
-    ],
-    "doc": "PC override: accept shorter PC OCR results such as 鎶戒箰/鑷娊涔? for the left-bottom home label."
+    "doc": "PC override: accept the homepage either through the relaxed `抽抽乐` OCR or through the confirmed PC `经营` / `工会` template landmarks. Tighten the `经营` matcher to 0.70 so Glupy diner variants stop routing here as fake homes while true homepage captures still hit through the much stronger icon match."
   },
   "Global_ToHomePage_GlupyInnerHome_PC": {
     "recognition": "TemplateMatch",
@@ -548,6 +776,360 @@
     ],
     "focus": "PC title logo -> touch",
     "doc": "PC override: when the task starts from the title screen, recognize the stable BROWN DUST II logo and click the fixed TOUCH TO START area once, then hand control back to the normal home recovery chain."
+  },
+  "Global_ToSandBox_Enter": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1122,
+          646,
+          40,
+          38
+        ],
+        "template": [
+          "pin.png"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1047,
+          516,
+          107,
+          110
+        ],
+        "template": [
+          "Run.png"
+        ],
+        "green_mask": true
+      }
+    ],
+    "focus": "G.已复位到箱庭",
+    "doc": "PC override: keep Android-style sandbox completion semantics and only accept the confirmed map HUD landmarks (`pin` / `Run`). A standalone top-right Home icon is no longer accepted here because live 2026-03-27 QuickHunt probing showed the Glupy diner inner page can expose the same Home region and falsely short-circuit `Global_ToSandBox`."
+  },
+  "Global_BackToQC1": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      120,
+      40,
+      240,
+      160
+    ],
+    "template": [
+      "GlupyQuickCardEntryPC.png",
+      "GlupyQuickCardEntryAltPC.png"
+    ],
+    "threshold": 0.6,
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        -12,
+        -14
+      ],
+      "detect_roi": [
+        80,
+        40,
+        320,
+        220
+      ],
+      "settle_delay": 2200,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Global_BackToQC1_Menu",
+        "Global_BackToQC1_Pvemap",
+        "Global_BackToQC1_Fin",
+        "Global_WaitingForLoading"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "Global_BackToQC1_Menu",
+      "Global_BackToQC1_Pvemap",
+      "Global_BackToQC1_Fin",
+      "Global_BackToQC1"
+    ],
+    "post_delay": 2200,
+    "focus": "PC quick card reset entry",
+    "doc": "PC override: the Android-only `BusinQuickIcoGE.png` no longer matches the confirmed PC diner toolbar. Use the live 2026-03-27 Glupy `立即前往游戏卡` button sample, click slightly left/up from the wider template center so the press lands on the actual button body, and verify that the flow advances into the quick-card menu or map before continuing."
+  },
+  "Global_BackToQC1_Menu": {
+    "recognition": "OCR",
+    "roi": [
+      140,
+      548,
+      220,
+      70
+    ],
+    "expected": [
+      ".*剧情.*游戏卡.*"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        222,
+        583
+      ],
+      "detect_roi": [
+        120,
+        540,
+        280,
+        90
+      ],
+      "settle_delay": 1800,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Global_BackToQC1_Menu_Cor",
+        "Global_BackToQC1_Pvemap",
+        "Global_WaitingForLoading"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "Global_BackToQC1_Menu_Cor",
+      "Global_BackToQC1_Menu",
+      "Global_BackToQC1_Pvemap"
+    ],
+    "post_delay": 1800,
+    "focus": "PC quick card menu tab",
+    "doc": "PC override: on the PC quick-card drawer, the bottom tab text sits lower and wider than Android's ROI, so the inherited `剧情游戏卡` OCR often returns empty. Re-center the ROI on the visible tab label, click the fixed story-tab hotspot, and only continue after the tab highlight or card rail changes."
+  },
+  "Global_BackToQC1_Pvemap": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      40,
+      610,
+      1200,
+      95
+    ],
+    "template": [
+      "QuickCardAdventureReadyPC.png",
+      "QuickCardAdventureReadyAltPC.png"
+    ],
+    "threshold": 0.72,
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        -33,
+        -55
+      ],
+      "detect_roi": [
+        40,
+        600,
+        1200,
+        110
+      ],
+      "settle_delay": 5000,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Global_WaitingForLoading",
+        "Global_BackToQC1_Fin",
+        "Global_ToSandBox_Enter"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "Global_BackToQC1_Fin",
+      "Global_ToSandBox_Enter",
+      "Global_BackToQC1_Pvemap",
+      "[JumpBack]Global_WaitingForLoading"
+    ],
+    "post_delay": 5000,
+    "focus": "PC quick card adventure-ready story pack",
+    "doc": "PC override: the Android `KadaiGe.png` badge no longer exists on the PC story-card rail. Live 2026-03-27 frames instead expose a blue `可进行冒险难度` label under the story cards that can jump straight back into sandbox exploration. Match that label anywhere on the visible rail, then click left/up into the actual card art body so the PC-only top-right favorite pin is not triggered by mistake, and only accept the action once loading or the map HUD appears."
+  },
+  "Global_BackToQC1_Fin": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1122,
+          646,
+          40,
+          38
+        ],
+        "template": [
+          "pin.png"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1132,
+          4,
+          122,
+          77
+        ],
+        "green_mask": true,
+        "template": [
+          "MainHomeIceGE.png",
+          "MainHomeRIceGE.png"
+        ],
+        "threshold": 0.6
+      }
+    ],
+    "focus": "PC quick card map restored",
+    "doc": "PC override: after entering the selected story card, the PC client can land either on Android's pin-equipped chapter map or on an on-foot story-map HUD that only exposes the top-right Home icon. Accept either as a completed quick-card restore state so the recovery chain no longer treats the valid PC map landing as a failure."
+  },
+  "Global_BackToPve2#_CardMenu": {
+    "recognition": "OCR",
+    "expected": [
+      ".*卡.*珍藏集"
+    ],
+    "roi": [
+      175,
+      8,
+      176,
+      62
+    ],
+    "next": [
+      "Global_BackToPve2#_TouchPVEBook",
+      "[JumpBack]Global_BackToPve2#_PVEBookSwipe_Lift",
+      "[JumpBack]Global_BackToPve2#_PVEBookSwipe"
+    ],
+    "doc": "PC override: the card-collection title can OCR as `戏卡珍藏集` or otherwise drop the leading `游` on live PC frames. The actual state we need here is simply 'already inside the card collection menu', so accept any top-left title matching `卡...珍藏集` instead of Android's exact full phrase."
+  },
+  "Global_BackToPve2#_TouchPVEBook": {
+    "recognition": "TemplateMatch",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "detect_roi": [
+        80,
+        55,
+        1120,
+        180
+      ],
+      "settle_delay": 5000,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Global_WaitingForLoading",
+        "Global_BackToPve2#_FinBackMapPage"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "Global_BackToPve2#_FinBackMapPage",
+      "Global_BackToPve2#_TouchPVEBook",
+      "[JumpBack]Global_WaitingForLoading"
+    ],
+    "post_delay": 5000,
+    "focus": "G.复位用卡带已找到",
+    "roi": [
+      80,
+      55,
+      1120,
+      180
+    ],
+    "template": [
+      "Pve2CollectionLapisWitchPC.png",
+      "Cartridges/Q_sp2.png",
+      "pve2.png"
+    ],
+    "threshold": 0.8,
+    "doc": "PC override: restore the Android `pve2` semantics instead of detouring through the visible `Firechip` role card. The live PC card-collection page exposes Story_02 as the top-row `Lapis's Witch` thumbnail, so match a dedicated live crop first and retain `Cartridges/Q_sp2.png` / `pve2.png` only as semantic fallbacks. Search only inside the top story-row strip, then click the matched recognition box center so dynamic card ordering stays aligned with the original Story_02 route."
+  },
+  "Global_BackToPve2#_FinBackMapPage": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1122,
+          646,
+          40,
+          38
+        ],
+        "template": [
+          "pin.png"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1132,
+          4,
+          122,
+          77
+        ],
+        "green_mask": true,
+        "template": [
+          "MainHomeIceGE.png",
+          "MainHomeRIceGE.png"
+        ],
+        "threshold": 0.6
+      }
+    ],
+    "focus": "G.Global复位完成，结束~",
+    "doc": "PC override: after clicking the story pack, the client can land on either Android's pin-equipped chapter map or on the normal PC corridor/map HUD that only shows the top-right Home icon. Accept either as a completed reset-to-story-map state."
   },
   "PC_FullscreenOCR_Probe": {
     "recognition": "OCR",

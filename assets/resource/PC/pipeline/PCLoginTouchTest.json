@@ -4,52 +4,32 @@
     "next": [
       "PCLoginTouchTest_HomePage",
       "PCLoginTouchTest_HomeButton",
+      "StartGame_AnnouncementConfirm_PC",
+      "StartGame_LoginPortal_PC",
+      "StartGame_GoogleAccountChoose_PC",
+      "StartGame_LoginNoticeConfirm_PC",
+      "StartGame_DataDownloadConfirm_PC",
+      "StartGame_LoadingPage",
       "PCLoginTouchTest_Touch"
     ],
     "timeout": 60000,
-    "doc": "PC login test dispatcher: if already at home page -> done; else if a map/sandbox Home button exists click it; otherwise click TOUCH and re-check."
+    "doc": "PC login test dispatcher: if already at home page -> done; else if a map/sandbox Home button exists click it; otherwise reuse the formal PC startup gates for announcement, login portal, account chooser, saved-login confirm, and data-download confirm before falling back to TOUCH."
   },
   "PCLoginTouchTest_HomePage": {
-    "recognition": "And",
-    "all_of": [
-      {
-        "recognition": "OCR",
-        "roi": [
-          98,
-          656,
-          66,
-          32
-        ],
-        "expected": [
-          ".*抽.*乐"
-        ]
-      },
-      {
-        "recognition": "ColorMatch",
-        "roi": [
-          104,
-          664,
-          51,
-          17
-        ],
-        "method": 40,
-        "lower": [
-          0,
-          0,
-          218
-        ],
-        "upper": [
-          149,
-          5,
-          255
-        ],
-        "count": 150
-      }
+    "recognition": "OCR",
+    "roi": [
+      98,
+      656,
+      66,
+      32
+    ],
+    "expected": [
+      ".*(抽|鎶|娊|鑷).*(乐|涔).*"
     ],
     "next": [
       "PCLoginTouchTest_Done"
     ],
-    "doc": "Unified landing-state detection: home page is confirmed by the left-bottom 抽抽乐 text and highlight color."
+    "doc": "Unified landing-state detection: align with the current PC `Global_ToHomePage` semantics and only require the left-bottom `抽抽乐` OCR text, because the old Android-style blue highlight ColorMatch is no longer stable on the live PC homepage."
   },
   "PCLoginTouchTest_HomeButton": {
     "recognition": "Or",

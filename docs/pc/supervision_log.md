@@ -1813,3 +1813,32 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
     - `剧情游戏卡`
     - `Redemption_PC_ToPackByTitle`
     - `恶魔城` 卡带点击是否真实进包
+
+### 2026-03-28 / 历史脏改动审查：`Global` 与 `P3 fallback` 不是临时垃圾，应补成提交
+
+- 本轮审查对象：
+  - 已修改未提交：
+    - `assets/resource/PC/pipeline/Global_PC.json`
+    - `assets/resource/PC/pipeline/PCLoginTouchTest.json`
+    - `assets/resource/PC/pipeline/Daily_PC.json`
+    - `assets/resource/PC/pipeline/Activities_PC.json`
+    - `assets/resource/PC/pipeline/Pass_PC.json`
+    - 对应 install 副本
+  - 未跟踪模板：
+    - `GlupyQuickCardEntry*.png`
+    - `QuickCardAdventureReady*.png`
+    - `Pve2CollectionLapisWitchPC.png`
+    - `LastNightStoryDpadPC.png`
+    - `LastNightReturnBattleEntranceMarker*Live*.png`
+    - `RedemptionEvilCastle*.png`
+    - `RedemptionHomeStoryNavPC.png`
+    - `RedemptionStoryCardTabPC.png`
+- 审查结论：
+  - 上述 `Global_PC` 改动属于共享恢复链收口，已经被 `StartGame / Daily / Weekly / Setup / PVP / QuickHunt` 等上层主链间接依赖，不能视为旁支试验。
+  - `Daily / Activities / Pass` 的改动属于用户已认可的“必要时接受 `real` / intrusive fallback”的生产化收敛，不应继续以“debug 临时调参”形态悬挂。
+  - 模板文件按“是否被正式 pipeline 引用”筛选：被引用的补入版本控制；未被引用的 `tmp_*` / `candidate_*` / 未接线模板继续留作工作区探索样本。
+- 工程决策：
+  - 这批历史脏改动按两类提交：
+    - 共享恢复链与漏提交模板
+    - P3 `Daily / Activities / Pass` intrusive fallback
+  - 文档中明确保留 `🟡` 状态，不把“源码已收敛”误写成“正式链已全量 live 验证”。

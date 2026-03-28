@@ -12,10 +12,7 @@
     "action": "Custom",
     "custom_action": "SmartClick",
     "custom_action_param": {
-      "target": [
-        593,
-        635
-      ],
+      "target_mode": "reco_box_center",
       "detect_roi": [
         140,
         90,
@@ -32,13 +29,13 @@
       "require_verify": true,
       "short_side": 720,
       "strategies": [
-        "message_post",
-        "message_send",
-        "controller_postthread",
-        "controller_post",
-        "controller_send",
-        "controller_post_cursor"
-      ]
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 280,
+      "press_ms": 60,
+      "post_click_wait_ms": 180
     },
     "roi": [
       548,
@@ -143,7 +140,7 @@
         "roi": [
           915,
           496,
-          150,
+          152,
           42
         ],
         "template": [

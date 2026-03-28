@@ -41,8 +41,15 @@
         "controller_postthread",
         "controller_post",
         "controller_send",
-        "controller_post_cursor"
-      ]
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 120
     },
     "next": [
       "Daily_Union_ActivityOverlayGuard",
@@ -111,8 +118,15 @@
         "controller_postthread",
         "controller_post",
         "controller_send",
-        "controller_post_cursor"
-      ]
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 120
     },
     "next": [
       "Daily_Busin_ActivityOverlayGuard",
@@ -167,8 +181,15 @@
         "controller_postthread",
         "controller_post",
         "controller_send",
-        "controller_post_cursor"
-      ]
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 120
     },
     "roi": [
       200,
@@ -207,8 +228,15 @@
         "controller_postthread",
         "controller_post",
         "controller_send",
-        "controller_post_cursor"
-      ]
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 120
     },
     "roi": [
       200,
@@ -280,8 +308,15 @@
         "controller_postthread",
         "controller_post",
         "controller_send",
-        "controller_post_cursor"
-      ]
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 120
     },
     "post_delay": 500,
     "post_wait_freezes": 1000,

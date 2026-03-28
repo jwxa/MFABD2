@@ -43,9 +43,15 @@
         "controller_post",
         "controller_send",
         "controller_post_cursor",
-        "controller_send_cursor"
+        "controller_send_cursor",
+        "real"
       ],
-      "assume_success_after_cursor": true
+      "assume_success_after_cursor": true,
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 120
     },
     "post_delay": 2200,
     "next": [
@@ -117,9 +123,15 @@
         "controller_post",
         "controller_send",
         "controller_post_cursor",
-        "controller_send_cursor"
+        "controller_send_cursor",
+        "real"
       ],
-      "assume_success_after_cursor": true
+      "assume_success_after_cursor": true,
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 120
     },
     "post_delay": 2500,
     "doc": "PC override: the real pass entry is the right-side \u901a\u884c\u8bc1 icon, not the Android coordinate that currently opens the lucky-draw page. Keep the relaxed home-label threshold, but require the click to land on the real \u901a\u884c\u8bc1 page."
@@ -206,9 +218,15 @@
         "controller_post",
         "controller_send",
         "controller_post_cursor",
-        "controller_send_cursor"
+        "controller_send_cursor",
+        "real"
       ],
-      "assume_success_after_cursor": true
+      "assume_success_after_cursor": true,
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 120
     },
     "post_delay": 2200,
     "doc": "PC override: on the real pass page, clicking the title OCR box does not leave the page. Use the actual top-left back arrow with cursor-capable fallback strategies."
