@@ -1790,29 +1790,58 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
   - 已通过静态编译：
     - `python -m py_compile agent/main.py agent/utils/pc_window.py agent/action/smart_scroller.py agent/action/pipeline_manager.py`
 
-### 2026-03-28 / `Redemption_HomePage` 入口纠偏：底部 `珍藏集` 不是 formal 入口
+### 2026-03-28 / `StartGame_MainMsgBox_Remove` 已在真实 Home 广告页实测收口
+
+- 现场：
+  - 用户已回到 Home，但存在广告 banner / 公告弹窗。
+  - 第一次直接跑 `StartGame_MainMsgBox_Remove` 时实际并不在 Home，而在地图页，所以超时。
+  - 回到真实 Home 广告页后，复用现成脚本重跑成功。
+- 证据：
+  - `python .\\scripts\\pc_run_task.py StartGame_MainMsgBox_Remove --install-dir .\\install --input-profile debug --timeout 90 --save-draw`
+  - `debug_pyapi/startgame_mainmsgbox_remove_20260328-151146`
+    - `Tasker.Task.Succeeded`
+    - `latest_node = StartGame_HomeReady_PC`
+- 结论：
+  - `StartGame_MainMsgBox_Remove` 的 PC 语义成立，继续作为 Home 广告/公告弹窗栈的正式清理入口。
+  - 当前 `StartGame_Start` 残留风险已收敛到“冷启动整链回归”，不再包含“真实 Home 广告页无法清理”的 blocker。
+
+### 2026-03-28 / `Redemption_HomePage` 纠偏升级：不是 `剧情游戏卡` 前置，而是总览页直进 `Evil Castle`
 
 - 新的 live 证据：
   - 主页底部导航 `珍藏集` 会进入普通珍藏集总览，不是 `游戏卡珍藏集`。
   - 主页右下卡带缩略图才会进入真正的游戏卡页。
+  - 进入后不是先前假设的 `剧情游戏卡` 页签页，而是 `游戏卡珍藏集` 总览页。
+  - `debug_pyapi/redemption_homepage_20260328-152612/summary.json` 已证明：
+    - `Redemption_PC_ToPackByTitle` 命中 `Evil Castle`
+    - best score `0.947587`
+    - 点击成功后真实进入恶魔城地图
   - 关键截图：
     - `debug_pyapi/redemption_homepage_20260328-052339/on_error/Redemption_PC_ToCollectionHub_2026.03.28-05.24.19.516.png`
     - `debug_pyapi/card_thumb_probe_20260328/card_thumb_probe_20260328-053402_before_scaled_720.png`
     - `debug_pyapi/card_thumb_probe_20260328/card_thumb_probe_20260328-053402_t0800ms_scaled_720.png`
+    - `debug_pyapi/redemption_homepage_20260328-152612/on_error/Redemption_PC_ToPackByTitle_2026.03.28-15.26.53.80.png`
+    - `debug_pyapi/redemption_homepage_20260328-153250/on_error/Redemption_Evil_Redemption_Start_2026.03.28-15.33.18.726.png`
 - 本轮代码决策：
-  - 不再把 `Redemption_PC_ToCollectionHub` 绑在 `RedemptionHomeCollectionNavPC.png`。
-  - 改为新增 `RedemptionHomeCardThumbPC.png` / `RedemptionHomeCardThumbAltPC.png`，并把检测 ROI 改到主页右下区域 `1000,580,250,130`。
-  - 保持 Android 同语义主链：`主页 -> 游戏卡珍藏集 -> 剧情游戏卡 -> 恶魔城`。
+  - 不再把 `Redemption_PC_ToCollectionHub` 绑在底部 `珍藏集` 导航或 `RedemptionHomeCollectionNavPC.png`。
+  - 改为主页右下卡带缩略图入口，优先使用 `RedemptionHomeCardThumbLivePC.png` / `RedemptionHomeCardThumbLiveFullPC.png`。
+  - 删除 `Redemption_PC_SelectStoryCardTab` 作为 formal 前置；总览页 `.*卡.*珍藏集.*` 直接视为可操作书架态。
+  - `Redemption_PC_ToPackByTitle` 的 ROI 上移到总览页可见卡带行，并优先使用 live PC 的 `RedemptionEvilCastleLive*` 模板。
+  - 新增 `Redemption_Mapck`、`Redemption_Evil_Move`、`Redemption_Evil_Redemption_Approach_PC`，把 PC 地图 HUD 与“点击地面移动”接回正式链。
 - 当前监督判断：
-  - 这次失败不是阈值问题，也不是 720p 失效，而是“入口对象选错了”。
-  - 入口纠偏后，`Redemption_HomePage` 已从“未开始”进入“正式回归中”状态。
-  - 本轮后续 live 验证被外部现场阻断：当前会话里没有可枚举的游戏窗口，`pc_run_task.py --list-windows` 未找到 `BrownDust II / UnityWndClass`。
+  - 这轮最关键的误判已经纠正：blocker 不再是首页入口，也不是 `剧情游戏卡` 页签。
+  - 当前 PC formal chain 已推进到：
+    - `Home`
+    - `游戏卡珍藏集总览`
+    - `Evil Castle`
+    - `恶魔城地图`
+  - 当前剩余 blocker 是 `Redemption_Evil_Redemption_Start -> Redemption_Evil_Redemption_In`，即角色靠近台阶后仍未稳定触发/识别 `救赎之塔` 入口态。
+  - 多次运行前均打印 `client resize: before=1280x720 requested=1280x720 after=1280x720`，所以问题不在 720p，而在地图后二段入口语义。
 - 下一步：
   - 恢复游戏窗口后，直接重跑 `Redemption_HomePage`
-  - 若已进入 `游戏卡珍藏集`，继续验证：
-    - `剧情游戏卡`
-    - `Redemption_PC_ToPackByTitle`
-    - `恶魔城` 卡带点击是否真实进包
+  - 优先验证刚补的 `Redemption_Evil_Redemption_Approach_PC` 是否足以继续贴近入口。
+  - 若仍卡在 `Redemption_Evil_Redemption_In`：
+    - 优先检查入口是否根本不是 OCR 文本 `救赎之塔`
+    - 再决定是补入口模板，还是继续上移接近点
 
 ### 2026-03-28 / 历史脏改动审查：`Global` 与 `P3 fallback` 不是临时垃圾，应补成提交
 

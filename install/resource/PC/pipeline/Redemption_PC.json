@@ -5,12 +5,11 @@
       "Redemption_Evil_Settlement",
       "Redemption_PC_CardMenu",
       "Redemption_PC_CollectionMenu",
-      "Redemption_PC_SelectStoryCardTab",
       "Redemption_PC_HomePopupCleanup",
       "Redemption_PC_ToCollectionHub",
       "[JumpBack]Global_ToHomePage"
     ],
-    "doc": "PC override: align Redemption with the verified live PC chain `Home -> 珍藏集 -> 剧情游戏卡 -> 恶魔城/救赎之塔`, instead of the earlier homepage `剧情` detour that lands on the wrong collection branch and diverges from the Android-style story-card semantics."
+    "doc": "PC override: align Redemption with the verified live PC chain `Home -> collection overview -> Evil Castle`, instead of the earlier homepage `story` detour and mistaken `Story Cards` precondition."
   },
   "Redemption_PC_HomePopupCleanup": {
     "recognition": "TemplateMatch",
@@ -117,10 +116,12 @@
     "post_delay": 2600,
     "doc": "PC override: use the verified homepage right-bottom cartridge thumbnail instead of the bottom-nav `珍藏集` icon, because only the thumbnail leads into the real game-card collection page on live PC.",
     "template": [
+      "RedemptionHomeCardThumbLivePC.png",
+      "RedemptionHomeCardThumbLiveFullPC.png",
       "RedemptionHomeCardThumbPC.png",
       "RedemptionHomeCardThumbAltPC.png"
     ],
-    "threshold": 0.62
+    "threshold": 0.6
   },
   "Redemption_PC_CollectionMenu": {
     "recognition": "OCR",
@@ -134,10 +135,10 @@
       ".*卡.*珍藏集.*"
     ],
     "next": [
-      "Redemption_PC_SelectStoryCardTab",
-      "Redemption_PC_CardMenu"
+      "Redemption_PC_ToPackByTitle",
+      "Redemption_PC_CardShelfSwipe"
     ],
-    "doc": "PC override: accept the collection-hub title before switching into the `剧情游戏卡` branch."
+    "doc": "PC override: the live PC entry lands on the collection overview page, not a dedicated Story Cards tab. Once `Game Card Collection` is confirmed, search the visible shelves directly for Evil Castle."
   },
   "Redemption_PC_ToStoryHub": {
     "recognition": "TemplateMatch",
@@ -278,6 +279,11 @@
   },
   "Redemption_PC_CardMenu": {
     "recognition": "OCR",
+    "next": [
+      "Redemption_PC_ToPackByTitle",
+      "Redemption_PC_CardShelfSwipe"
+    ],
+    "doc": "PC override: treat the live collection overview itself as the usable shelf state. The earlier `Story Cards 12/20` requirement was a false assumption.",
     "roi": [
       136,
       0,
@@ -285,13 +291,8 @@
       64
     ],
     "expected": [
-      ".*剧情游戏卡.*"
-    ],
-    "next": [
-      "Redemption_PC_ToPackByTitle",
-      "Redemption_PC_CardShelfSwipe"
-    ],
-    "doc": "PC override: only treat the exact story-card title as the target shelf."
+      ".*卡.*珍藏集.*"
+    ]
   },
   "Redemption_PC_ToPackByTitle": {
     "recognition": "TemplateMatch",
@@ -304,10 +305,10 @@
         -45
       ],
       "detect_roi": [
-        250,
-        500,
-        1000,
-        205
+        220,
+        360,
+        1040,
+        240
       ],
       "settle_delay": 5200,
       "retry_times": 0,
@@ -343,49 +344,43 @@
     ],
     "post_delay": 4200,
     "roi": [
-      250,
-      500,
-      1000,
-      205
+      220,
+      360,
+      1040,
+      240
     ],
     "template": [
+      "RedemptionEvilCastleLiveCardPC.png",
+      "RedemptionEvilCastleLiveTightPC.png",
+      "RedemptionEvilCastleLiveLowerPC.png",
       "RedemptionEvilCastleTitlePC.png",
       "RedemptionEvilCastleLowerPC.png",
       "RedemptionEvilCastleCardPC.png",
       "Cartridges_EvilCas.png"
     ],
     "threshold": 0.65,
-    "doc": "PC override: search the bottom card rail with dedicated PC Evil Castle title/lower/full crops first, keep Android template only as fallback, and click upward into the card body so title-only matches still open the pack."
+    "doc": "PC override: search the collection overview's visible gameplay-card row for Evil Castle with live PC full/tight/lower crops first, then click upward into the card body so lower/title matches still open the pack."
   },
   "Redemption_PC_CardShelfSwipe": {
     "recognition": "OCR",
-    "roi": [
-      136,
-      0,
-      240,
-      64
-    ],
-    "expected": [
-      ".*剧情游戏卡.*"
-    ],
     "action": "Custom",
     "custom_action": "SmartSwipe",
     "custom_action_param": {
       "proxy_node": "Redemption_PC_CardShelfSwipe_Proxy",
       "action": "Swipe",
       "begin": [
-        640,
-        610
+        700,
+        470
       ],
       "end": [
         1040,
-        610
+        470
       ],
       "detect_roi": [
-        250,
-        500,
-        1000,
-        205
+        220,
+        360,
+        1040,
+        240
       ],
       "duration": 500,
       "settle_delay": 1400,
@@ -399,6 +394,116 @@
       "Redemption_PC_ToPackByTitle",
       "Redemption_PC_CardShelfSwipe"
     ],
-    "doc": "PC override: keep swiping only while the page title still OCRs as the story-card shelf. Reverse the earlier left-drag so the rail follows the verified live direction that reveals the Evil Castle card."
+    "doc": "PC override: when Evil Castle is not immediately visible on the collection overview, swipe across the visible gameplay-card row rather than the mistaken Story Cards shelf.",
+    "roi": [
+      136,
+      0,
+      240,
+      64
+    ],
+    "expected": [
+      ".*卡.*珍藏集.*"
+    ]
+  },
+  "Redemption_Mapck": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1132,
+          4,
+          122,
+          77
+        ],
+        "green_mask": true,
+        "template": [
+          "MainHomeIceGE.png",
+          "MainHomeRIceGE.png"
+        ],
+        "threshold": 0.6
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1040,
+          510,
+          122,
+          118
+        ],
+        "template": [
+          "RedemptionMapRunHudPC.png"
+        ],
+        "threshold": 0.72
+      }
+    ],
+    "next": [
+      "Redemption_Evil_Move"
+    ],
+    "doc": "PC override: accept the Evil Castle map HUD by the top-right Home icon or the bottom-right run-hud cluster so post-entry verification can continue on live PC."
+  },
+  "Redemption_Evil_Move": {
+    "action": "Click",
+    "next": [
+      "Redemption_Evil_Redemption_Start"
+    ],
+    "post_delay": 5000,
+    "target": [
+      651,
+      171
+    ],
+    "doc": "PC override: with click-to-move enabled, advance toward the upper-center tower entrance by clicking the ground instead of reusing Android's long-press pin movement."
+  },
+  "Redemption_Evil_Redemption_Start": {
+    "next": [
+      "Redemption_Evil_Redemption_In",
+      "Redemption_Evil_Redemption_Approach_PC"
+    ],
+    "doc": "PC override: after the first ground-click move, either detect the tower entrance directly or continue nudging toward the stairs while the map HUD is still visible."
+  },
+  "Redemption_Evil_Redemption_Approach_PC": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1132,
+          4,
+          122,
+          77
+        ],
+        "green_mask": true,
+        "template": [
+          "MainHomeIceGE.png",
+          "MainHomeRIceGE.png"
+        ],
+        "threshold": 0.6
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1040,
+          510,
+          122,
+          118
+        ],
+        "template": [
+          "RedemptionMapRunHudPC.png"
+        ],
+        "threshold": 0.72
+      }
+    ],
+    "action": "Click",
+    "target": [
+      640,
+      118
+    ],
+    "post_delay": 3500,
+    "max_hit": 3,
+    "next": [
+      "Redemption_Evil_Redemption_In",
+      "Redemption_Evil_Redemption_Approach_PC"
+    ],
+    "doc": "PC override: if the Evil Castle map HUD is still present after the first approach, click a higher point on the stairs to keep advancing toward the tower entrance."
   }
 }
