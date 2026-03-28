@@ -1,0 +1,404 @@
+{
+  "Redemption_HomePage": {
+    "next": [
+      "Redemption_Mapck",
+      "Redemption_Evil_Settlement",
+      "Redemption_PC_CardMenu",
+      "Redemption_PC_CollectionMenu",
+      "Redemption_PC_SelectStoryCardTab",
+      "Redemption_PC_HomePopupCleanup",
+      "Redemption_PC_ToCollectionHub",
+      "[JumpBack]Global_ToHomePage"
+    ],
+    "doc": "PC override: align Redemption with the verified live PC chain `Home -> 珍藏集 -> 剧情游戏卡 -> 恶魔城/救赎之塔`, instead of the earlier homepage `剧情` detour that lands on the wrong collection branch and diverges from the Android-style story-card semantics."
+  },
+  "Redemption_PC_HomePopupCleanup": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "Redemption_PC_HomePopupCloseX",
+      "Redemption_PC_ToCollectionHub"
+    ],
+    "post_delay": 900,
+    "roi": [
+      32,
+      136,
+      108,
+      86
+    ],
+    "template": [
+      "MainBotmBusinGE.png",
+      "MainBotmBusin_F_GE.png"
+    ],
+    "threshold": 0.6,
+    "target": [
+      60,
+      460
+    ],
+    "doc": "PC override: mirror Android's homepage blank-click popup cleanup before entering Redemption. This gives the centered homepage banner a cheap dismiss path even when the live popup does not expose a visible close-X."
+  },
+  "Redemption_PC_HomePopupCloseX": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "Redemption_PC_HomePopupCloseX",
+      "Redemption_PC_ToCollectionHub"
+    ],
+    "post_delay": 800,
+    "roi": [
+      830,
+      150,
+      220,
+      90
+    ],
+    "template": [
+      "PopupCloseXWhitePC.png",
+      "PopupCloseXDarkPC.png"
+    ],
+    "threshold": 0.8,
+    "doc": "PC override: before entering Redemption from the homepage, reuse the validated centered-popup close-X templates from the weekly chain. This keeps banner/notice popups from absorbing the bottom-bar `珍藏集` nav click."
+  },
+  "Redemption_PC_ToCollectionHub": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      1000,
+      580,
+      250,
+      130
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        0,
+        0
+      ],
+      "detect_roi": [
+        1000,
+        580,
+        250,
+        130
+      ],
+      "settle_delay": 3200,
+      "retry_times": 0,
+      "threshold": 10.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Redemption_PC_CollectionMenu",
+        "Redemption_PC_SelectStoryCardTab",
+        "Redemption_PC_CardMenu",
+        "Global_WaitingForLoading"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "Redemption_PC_CollectionMenu",
+      "Redemption_PC_SelectStoryCardTab",
+      "Redemption_PC_CardMenu",
+      "[JumpBack]Global_WaitingForLoading",
+      "Redemption_PC_ToCollectionHub"
+    ],
+    "post_delay": 2600,
+    "doc": "PC override: use the verified homepage right-bottom cartridge thumbnail instead of the bottom-nav `珍藏集` icon, because only the thumbnail leads into the real game-card collection page on live PC.",
+    "template": [
+      "RedemptionHomeCardThumbPC.png",
+      "RedemptionHomeCardThumbAltPC.png"
+    ],
+    "threshold": 0.62
+  },
+  "Redemption_PC_CollectionMenu": {
+    "recognition": "OCR",
+    "roi": [
+      110,
+      0,
+      240,
+      70
+    ],
+    "expected": [
+      ".*卡.*珍藏集.*"
+    ],
+    "next": [
+      "Redemption_PC_SelectStoryCardTab",
+      "Redemption_PC_CardMenu"
+    ],
+    "doc": "PC override: accept the collection-hub title before switching into the `剧情游戏卡` branch."
+  },
+  "Redemption_PC_ToStoryHub": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      200,
+      610,
+      240,
+      100
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        0,
+        -8
+      ],
+      "detect_roi": [
+        200,
+        610,
+        240,
+        100
+      ],
+      "settle_delay": 3200,
+      "retry_times": 0,
+      "threshold": 10.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Redemption_PC_SelectStoryCardTab",
+        "Redemption_PC_CardMenu",
+        "Global_WaitingForLoading"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "Redemption_PC_SelectStoryCardTab",
+      "Redemption_PC_CardMenu",
+      "[JumpBack]Global_WaitingForLoading",
+      "Redemption_PC_ToStoryHub"
+    ],
+    "post_delay": 2600,
+    "doc": "PC override: use the verified homepage `??` nav thumbnail/template instead of OCR regex so the Redemption entry reliably leaves the homepage and reaches the story hub under the live 720p PC skin.",
+    "template": [
+      "RedemptionHomeStoryNavPC.png"
+    ],
+    "threshold": 0.7
+  },
+  "Redemption_PC_SelectStoryCardTab": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          74,
+          70,
+          180,
+          72
+        ],
+        "expected": [
+          ".*剧情游戏卡.*"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          70,
+          52,
+          180,
+          92
+        ],
+        "template": [
+          "RedemptionStoryCardTabPC.png"
+        ],
+        "threshold": 0.72
+      }
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        0,
+        0
+      ],
+      "detect_roi": [
+        70,
+        52,
+        180,
+        92
+      ],
+      "settle_delay": 3600,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Redemption_PC_CardMenu",
+        "Global_WaitingForLoading"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "Redemption_PC_CardMenu",
+      "[JumpBack]Global_WaitingForLoading",
+      "Redemption_PC_SelectStoryCardTab"
+    ],
+    "post_delay": 2600,
+    "doc": "PC override: prefer exact OCR for the story-card category, keep template as fallback."
+  },
+  "Redemption_PC_CardMenu": {
+    "recognition": "OCR",
+    "roi": [
+      136,
+      0,
+      240,
+      64
+    ],
+    "expected": [
+      ".*剧情游戏卡.*"
+    ],
+    "next": [
+      "Redemption_PC_ToPackByTitle",
+      "Redemption_PC_CardShelfSwipe"
+    ],
+    "doc": "PC override: only treat the exact story-card title as the target shelf."
+  },
+  "Redemption_PC_ToPackByTitle": {
+    "recognition": "TemplateMatch",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        0,
+        -45
+      ],
+      "detect_roi": [
+        250,
+        500,
+        1000,
+        205
+      ],
+      "settle_delay": 5200,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Global_WaitingForLoading",
+        "Redemption_Mapck",
+        "Redemption_Evil_Settlement"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "Redemption_Mapck",
+      "Redemption_Evil_Settlement",
+      "[JumpBack]Global_WaitingForLoading",
+      "Redemption_PC_ToPackByTitle"
+    ],
+    "post_delay": 4200,
+    "roi": [
+      250,
+      500,
+      1000,
+      205
+    ],
+    "template": [
+      "RedemptionEvilCastleTitlePC.png",
+      "RedemptionEvilCastleLowerPC.png",
+      "RedemptionEvilCastleCardPC.png",
+      "Cartridges_EvilCas.png"
+    ],
+    "threshold": 0.65,
+    "doc": "PC override: search the bottom card rail with dedicated PC Evil Castle title/lower/full crops first, keep Android template only as fallback, and click upward into the card body so title-only matches still open the pack."
+  },
+  "Redemption_PC_CardShelfSwipe": {
+    "recognition": "OCR",
+    "roi": [
+      136,
+      0,
+      240,
+      64
+    ],
+    "expected": [
+      ".*剧情游戏卡.*"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartSwipe",
+    "custom_action_param": {
+      "proxy_node": "Redemption_PC_CardShelfSwipe_Proxy",
+      "action": "Swipe",
+      "begin": [
+        640,
+        610
+      ],
+      "end": [
+        1040,
+        610
+      ],
+      "detect_roi": [
+        250,
+        500,
+        1000,
+        205
+      ],
+      "duration": 500,
+      "settle_delay": 1400,
+      "retry_times": 0,
+      "threshold": 3.0,
+      "short_side": 720
+    },
+    "post_delay": 1400,
+    "max_hit": 8,
+    "next": [
+      "Redemption_PC_ToPackByTitle",
+      "Redemption_PC_CardShelfSwipe"
+    ],
+    "doc": "PC override: keep swiping only while the page title still OCRs as the story-card shelf. Reverse the earlier left-drag so the rail follows the verified live direction that reveals the Evil Castle card."
+  }
+}

@@ -1789,3 +1789,27 @@ Codex 已完成 P0 阶段（基线建立），创建了分支 `feature/pc_bd2`�
 - 校验：
   - 已通过静态编译：
     - `python -m py_compile agent/main.py agent/utils/pc_window.py agent/action/smart_scroller.py agent/action/pipeline_manager.py`
+
+### 2026-03-28 / `Redemption_HomePage` 入口纠偏：底部 `珍藏集` 不是 formal 入口
+
+- 新的 live 证据：
+  - 主页底部导航 `珍藏集` 会进入普通珍藏集总览，不是 `游戏卡珍藏集`。
+  - 主页右下卡带缩略图才会进入真正的游戏卡页。
+  - 关键截图：
+    - `debug_pyapi/redemption_homepage_20260328-052339/on_error/Redemption_PC_ToCollectionHub_2026.03.28-05.24.19.516.png`
+    - `debug_pyapi/card_thumb_probe_20260328/card_thumb_probe_20260328-053402_before_scaled_720.png`
+    - `debug_pyapi/card_thumb_probe_20260328/card_thumb_probe_20260328-053402_t0800ms_scaled_720.png`
+- 本轮代码决策：
+  - 不再把 `Redemption_PC_ToCollectionHub` 绑在 `RedemptionHomeCollectionNavPC.png`。
+  - 改为新增 `RedemptionHomeCardThumbPC.png` / `RedemptionHomeCardThumbAltPC.png`，并把检测 ROI 改到主页右下区域 `1000,580,250,130`。
+  - 保持 Android 同语义主链：`主页 -> 游戏卡珍藏集 -> 剧情游戏卡 -> 恶魔城`。
+- 当前监督判断：
+  - 这次失败不是阈值问题，也不是 720p 失效，而是“入口对象选错了”。
+  - 入口纠偏后，`Redemption_HomePage` 已从“未开始”进入“正式回归中”状态。
+  - 本轮后续 live 验证被外部现场阻断：当前会话里没有可枚举的游戏窗口，`pc_run_task.py --list-windows` 未找到 `BrownDust II / UnityWndClass`。
+- 下一步：
+  - 恢复游戏窗口后，直接重跑 `Redemption_HomePage`
+  - 若已进入 `游戏卡珍藏集`，继续验证：
+    - `剧情游戏卡`
+    - `Redemption_PC_ToPackByTitle`
+    - `恶魔城` 卡带点击是否真实进包
