@@ -406,41 +406,21 @@
     ]
   },
   "Redemption_Mapck": {
-    "recognition": "Or",
-    "any_of": [
-      {
-        "recognition": "TemplateMatch",
-        "roi": [
-          1132,
-          4,
-          122,
-          77
-        ],
-        "green_mask": true,
-        "template": [
-          "MainHomeIceGE.png",
-          "MainHomeRIceGE.png"
-        ],
-        "threshold": 0.6
-      },
-      {
-        "recognition": "TemplateMatch",
-        "roi": [
-          1040,
-          510,
-          122,
-          118
-        ],
-        "template": [
-          "RedemptionMapRunHudPC.png"
-        ],
-        "threshold": 0.72
-      }
+    "recognition": "TemplateMatch",
+    "roi": [
+      1040,
+      510,
+      122,
+      118
     ],
+    "template": [
+      "RedemptionMapRunHudPC.png"
+    ],
+    "threshold": 0.72,
     "next": [
       "Redemption_Evil_Move"
     ],
-    "doc": "PC override: accept the Evil Castle map HUD by the top-right Home icon or the bottom-right run-hud cluster so post-entry verification can continue on live PC."
+    "doc": "PC override: only accept the confirmed Evil Castle run-hud cluster as the usable map state. The generic top-right Home icon also appears on the homepage and caused false map hits during live PC recovery."
   },
   "Redemption_Evil_Move": {
     "action": "Click",
@@ -462,48 +442,262 @@
     "doc": "PC override: after the first ground-click move, either detect the tower entrance directly or continue nudging toward the stairs while the map HUD is still visible."
   },
   "Redemption_Evil_Redemption_Approach_PC": {
-    "recognition": "Or",
-    "any_of": [
-      {
-        "recognition": "TemplateMatch",
-        "roi": [
-          1132,
-          4,
-          122,
-          77
-        ],
-        "green_mask": true,
-        "template": [
-          "MainHomeIceGE.png",
-          "MainHomeRIceGE.png"
-        ],
-        "threshold": 0.6
-      },
-      {
-        "recognition": "TemplateMatch",
-        "roi": [
-          1040,
-          510,
-          122,
-          118
-        ],
-        "template": [
-          "RedemptionMapRunHudPC.png"
-        ],
-        "threshold": 0.72
-      }
-    ],
-    "action": "Click",
-    "target": [
-      640,
+    "recognition": "TemplateMatch",
+    "roi": [
+      1040,
+      510,
+      122,
       118
     ],
-    "post_delay": 3500,
-    "max_hit": 3,
+    "template": [
+      "RedemptionMapRunHudPC.png"
+    ],
+    "threshold": 0.72,
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        640,
+        118
+      ],
+      "detect_roi": [
+        220,
+        80,
+        840,
+        560
+      ],
+      "settle_delay": 2600,
+      "retry_times": 0,
+      "threshold": 3.0,
+      "short_side": 720,
+      "strategies": [
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Redemption_Evil_Redemption_In"
+      ]
+    },
+    "post_delay": 2800,
+    "max_hit": 2,
+    "next": [
+      "Redemption_Evil_Redemption_In",
+      "Redemption_Evil_Redemption_Reposition_PC",
+      "Redemption_Evil_Redemption_Approach_PC"
+    ],
+    "doc": "PC override: if the Evil Castle run-hud is still present after the first approach, keep the proven upper-center trigger point at the stairs but dispatch it through SmartClick(real) instead of the profile default mouse mode. Restrict recognition to the run-hud cluster so the generic homepage icon cannot keep this node alive after an unexpected reset-to-home."
+  },
+  "Redemption_Evil_Redemption_Reposition_PC": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      1040,
+      510,
+      122,
+      118
+    ],
+    "template": [
+      "RedemptionMapRunHudPC.png"
+    ],
+    "threshold": 0.72,
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        640,
+        620
+      ],
+      "detect_roi": [
+        220,
+        80,
+        840,
+        560
+      ],
+      "settle_delay": 2200,
+      "retry_times": 0,
+      "threshold": 3.0,
+      "short_side": 720,
+      "strategies": [
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120
+    },
+    "post_delay": 2600,
+    "max_hit": 2,
     "next": [
       "Redemption_Evil_Redemption_In",
       "Redemption_Evil_Redemption_Approach_PC"
     ],
-    "doc": "PC override: if the Evil Castle map HUD is still present after the first approach, click a higher point on the stairs to keep advancing toward the tower entrance."
+    "doc": "PC override: if the upper-center approach lands on the glowing platform without opening the tower picker, pull the party back to the stair-foot trigger zone before retrying the same `640,118` click. Live re-probing on 2026-03-28 showed `640,620 -> 640,118` restores the reliable tower-picker open path under the current PC camera framing, but only when both clicks use SmartClick(real) rather than the runner's default background cursor mode."
+  },
+  "Redemption_Evil_Redemption_In": {
+    "recognition": "OCR",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        40,
+        -58
+      ],
+      "detect_roi": [
+        524,
+        391,
+        190,
+        78
+      ],
+      "settle_delay": 3500,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Redemption_Evil_Redemption_ExistingOpening",
+        "Redemption_Evil_Redemption_ListLast"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "Redemption_Evil_Redemption_ExistingOpening",
+      "Redemption_Evil_Redemption_ListLast"
+    ],
+    "post_delay": 2000,
+    "roi": [
+      524,
+      391,
+      190,
+      78
+    ],
+    "expected": [
+      "救赎之塔"
+    ],
+    "doc": "PC override: OCR can still identify the `救赎之塔` title on the live Evil Castle tower-picker page, but clicking the title text itself is not reliable on PC. Shift the click upward into the card body and reuse the SmartClick strategy stack with verification that the floor page actually opened."
+  },
+  "Redemption_Evil_Redemption_ListLast": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "Redemption_Evil_Redemption_DetPassLv",
+      "Redemption_Evil_Redemption_Lv1",
+      "Redemption_Evil_Redemption_QuickBattUnable",
+      "Redemption_Evil_Redemption_QuickBatt",
+      "Redemption_Evil_Redemption_SelLv-1"
+    ],
+    "post_delay": 3000,
+    "roi": [
+      181,
+      640,
+      157,
+      73
+    ],
+    "expected": [
+      "(?:[Ll][vV]\\D?)?\\d+"
+    ],
+    "doc": "PC override: on the tower floor list, OCR often drops the `LV` prefix and only returns the floor number such as `10`. Accept the numeric-only result so the chain can still select the last visible floor."
+  },
+  "Redemption_Evil_Redemption_SelLv-1": {
+    "recognition": "TemplateMatch",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        -44,
+        -20
+      ],
+      "detect_roi": [
+        172,
+        66,
+        180,
+        653
+      ],
+      "settle_delay": 1200,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 80
+    },
+    "post_delay": 1200,
+    "roi": [
+      172,
+      66,
+      180,
+      653
+    ],
+    "template": [
+      "LV.png"
+    ],
+    "green_mask": true,
+    "next": [
+      "Redemption_Evil_Redemption_DetPassLv",
+      "Redemption_Evil_Redemption_Lv1",
+      "Redemption_Evil_Redemption_QuickBattUnable",
+      "Redemption_Evil_Redemption_QuickBatt",
+      "Redemption_Evil_Redemption_SelLv-1"
+    ],
+    "max_hit": 30,
+    "threshold": 0.59,
+    "doc": "PC override: the tower floor label template scores lower on PC than on Android. Use a feature-relative SmartClick anchored on the matched `LV` label and offset it toward the real clickable floor hotspot, then re-evaluate `QuickBatt/grey disabled` state until a selectable floor is reached."
+  },
+  "Redemption_Evil_Redemption_QuickBattUnable": {
+    "recognition": "ColorMatch",
+    "next": [
+      "Redemption_Evil_Redemption_PageBackHub"
+    ],
+    "focus": "REM.PC 无法快速战斗",
+    "roi": [
+      920,
+      648,
+      90,
+      18
+    ],
+    "method": 4,
+    "count": 900,
+    "lower": [
+      78,
+      80,
+      80
+    ],
+    "upper": [
+      86,
+      86,
+      86
+    ],
+    "doc": "PC override: the disabled quick-battle button uses a wider grey pill on live PC, so the Android color ROI misses it entirely."
   }
 }

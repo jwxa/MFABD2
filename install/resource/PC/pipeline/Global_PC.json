@@ -52,6 +52,8 @@
       "Global_ToHomePage_LastNightResult_PC",
       "Global_ToHomePage_GrowthVerify_PC",
       "Global_ToHomePage_LastNightMapHud_PC",
+      "Global_ToHomePage_RedemptionKeyPopup_PC",
+      "Global_ToHomePage_RedemptionFloor_PC",
       "Global_ToHomePage_GlupyPreview_PC",
       "Global_ToHomePage_Enter",
       "Global_ToHomePage_HomeButton",
@@ -583,6 +585,103 @@
     ],
     "focus": "PC LastNight map overview back",
     "doc": "PC override: after the LastNight scene, recovery can land on the expanded `安全 末日废墟` map overview page rather than a normal sandbox HUD. That page ignores background-safe back clicks, so use the validated real top-left back-arrow click and only accept success after the title disappears, then resume the shared home-recovery chain."
+  },
+  "Global_ToHomePage_RedemptionKeyPopup_PC": {
+    "recognition": "OCR",
+    "roi": [
+      780,
+      450,
+      200,
+      70
+    ],
+    "expected": [
+      ".*前往商店.*"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        946,
+        217
+      ],
+      "detect_roi": [
+        280,
+        160,
+        700,
+        380
+      ],
+      "settle_delay": 1200,
+      "retry_times": 1,
+      "threshold": 10.0,
+      "short_side": 720,
+      "strategies": [
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 80,
+      "verify_miss_all": [
+        "Global_ToHomePage_RedemptionKeyPopup_PC"
+      ],
+      "require_verify": true,
+      "lenient_verify": false
+    },
+    "next": [
+      "Global_ToHomePage_RedemptionFloor_PC",
+      "Global_ToHomePage"
+    ],
+    "focus": "PC Redemption key popup close",
+    "doc": "PC override: the top-right `3/3` Redemption-key cluster can be falsely matched as the homepage icon and opens the centered `救赎之钥匙` popup instead. Detect the popup through its unique `前往商店` button so ordinary tower pages are not misclassified, then close it before re-entering the normal home-recovery chain."
+  },
+  "Global_ToHomePage_RedemptionFloor_PC": {
+    "recognition": "OCR",
+    "roi": [
+      1030,
+      618,
+      210,
+      82
+    ],
+    "expected": [
+      ".*开始挑战.*"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        82,
+        33
+      ],
+      "detect_roi": [
+        220,
+        80,
+        1020,
+        620
+      ],
+      "settle_delay": 1800,
+      "retry_times": 1,
+      "threshold": 12.0,
+      "short_side": 720,
+      "strategies": [
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 80,
+      "verify_miss_all": [
+        "Global_ToHomePage_RedemptionFloor_PC"
+      ],
+      "require_verify": true,
+      "lenient_verify": false
+    },
+    "next": [
+      "Global_ToHomePage"
+    ],
+    "focus": "PC Redemption floor detail back",
+    "doc": "PC override: when recovery is stuck on the `救赎之塔` floor-detail page, the real top-left back arrow first returns to the Evil Castle tower hub. Absorb this page before the generic Home-button matcher can misread the top-right key counter."
   },
   "Global_ToHomePage_GlupyPreview_PC": {
     "recognition": "TemplateMatch",
