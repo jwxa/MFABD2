@@ -285,8 +285,8 @@
     "custom_action": "SmartClick",
     "custom_action_param": {
       "target": [
-        86,
-        179
+        111,
+        170
       ],
       "detect_roi": [
         0,
@@ -325,48 +325,108 @@
       "Daily_Busin_Claim"
     ],
     "focus": "GOM.餐馆结算(COR)-主界面",
-    "doc": "PC override: business label/icon shifts into the top-left homepage icon cluster; keep Android Or-branch logic and only retune OCR/template ROIs.",
+    "doc": "PC override: business label/icon shifts into the top-left homepage icon cluster; keep Android Or-branch logic, but click the confirmed PC `经营管理` icon center instead of the left-shifted text area so the homepage shortcut no longer drifts into unrelated overlays such as BGM.",
     "max_hit": 10
   },
   "Daily_Busin_DecorCoin_PickUp": {
     "recognition": "Or",
     "any_of": [
-      {
-        "recognition": "TemplateMatch",
-        "template": "UI_BusinCoin.png",
-        "roi": [
-          353,
-          98,
-          911,
-          449
-        ],
-        "green_mask": true,
-        "threshold": 0.45
-      },
-      {
-        "recognition": "TemplateMatch",
-        "template": "UI_BusinCoin.png",
-        "roi": [
-          273,
-          509,
-          683,
-          200
-        ],
-        "green_mask": true,
-        "threshold": 0.45
-      },
-      {
-        "recognition": "TemplateMatch",
-        "template": "UI_BusinCoin.png",
-        "roi": [
-          88,
-          360,
-          266,
-          230
-        ],
-        "green_mask": true,
-        "threshold": 0.45
-      }
+        {
+          "recognition": "TemplateMatch",
+          "template": "UI_BusinCoinPC_TablePlateMasked.png",
+          "roi": [
+            353,
+            98,
+            911,
+            449
+          ],
+          "green_mask": true,
+          "threshold": 0.55
+        },
+        {
+          "recognition": "TemplateMatch",
+          "template": "UI_BusinCoinPC_TablePlateMasked.png",
+          "roi": [
+            88,
+            360,
+            266,
+            230
+          ],
+          "green_mask": true,
+          "threshold": 0.55
+        },
+        {
+          "recognition": "TemplateMatch",
+          "template": "UI_BusinCoinPC_Masked.png",
+          "roi": [
+            353,
+            98,
+            911,
+            449
+          ],
+          "green_mask": true,
+          "threshold": 0.55
+        },
+        {
+          "recognition": "TemplateMatch",
+          "template": "UI_BusinCoinPC_Masked.png",
+          "roi": [
+            88,
+            360,
+            266,
+            230
+          ],
+          "green_mask": true,
+          "threshold": 0.55
+        },
+        {
+          "recognition": "TemplateMatch",
+          "template": "UI_BusinCoinPC_HubBurgerMasked.png",
+          "roi": [
+            353,
+            98,
+            911,
+            449
+          ],
+          "green_mask": true,
+          "threshold": 0.55
+        },
+        {
+          "recognition": "TemplateMatch",
+          "template": "UI_BusinCoinPC_HubBurgerMasked.png",
+          "roi": [
+            88,
+            360,
+            266,
+            230
+          ],
+          "green_mask": true,
+          "threshold": 0.55
+        },
+        {
+          "recognition": "TemplateMatch",
+          "template": "UI_BusinCoinPC_HubSeafoodMasked.png",
+          "roi": [
+            353,
+            98,
+            911,
+            449
+          ],
+          "green_mask": true,
+          "threshold": 0.55
+        },
+        {
+          "recognition": "TemplateMatch",
+          "template": "UI_BusinCoinPC_HubSeafoodMasked.png",
+          "roi": [
+            88,
+            360,
+            266,
+            230
+          ],
+          "green_mask": true,
+          "threshold": 0.55
+        }
     ],
     "action": "Click",
     "focus": "拾取装饰币",
@@ -375,12 +435,65 @@
       "Daily_Busin_DecorCoin_IsFull_Binary",
       "Daily_Busin_DecorCoin_PickUp"
     ],
-    "timeout": 6000,
+    "timeout": 25000,
     "on_error": [
       "Daily_Busin_DecorCoin_Move_1",
       "Daily_Busin_DecorCoin_Move_2"
     ],
-    "doc": "PC override: the in-restaurant decor-coin icon is dimmer/softer than Android; keep the same search areas, relax template thresholds to ~0.45, and fail fast so the daily chain can continue via the existing move/back fallback."
+    "doc": "PC override: keep the Android pickup loop, but match against four live 2026-03-28 diner dish piles captured from both the Move_1 and Hub camera states so the PC restaurant loop survives view changes without reintroducing the old cutlery false positives."
+  },
+  "Daily_Busin_DecorCoin_GuestOverlayClose_PC": {
+    "recognition": "OCR",
+    "roi": [
+      540,
+      380,
+      210,
+      70
+    ],
+    "expected": [
+      ".*查看(客人|常客).*"
+    ],
+    "action": "Click",
+    "target": [
+      618,
+      432,
+      44,
+      44
+    ],
+    "post_delay": 800,
+    "next": [
+      "Daily_Busin_DecorCoin_IsFull_Binary",
+      "Daily_Busin_DecorCoin_PickUp"
+    ],
+    "doc": "PC override: a failed diner click can open the centered 查看客人 / 查看常客 overlay instead of collecting a table. Close the overlay and immediately resume the normal Android decor-coin loop."
+  },
+  "Daily_Busin_DecorCoin_Move_1": {
+    "target": [
+      186,
+      653,
+      18,
+      18
+    ],
+    "next": [
+      "Daily_Busin_DecorCoin_GuestOverlayClose_PC",
+      "Daily_Busin_DecorCoin_IsFull_Binary",
+      "Daily_Busin_DecorCoin_PickUp"
+    ],
+    "doc": "PC override: align the Android guest-view nudge to the confirmed PC `客人` bottom-tab center, then handle the PC-only 查看客人 / 查看常客 overlay if it appeared before resuming the shared pickup/full-detection loop."
+  },
+  "Daily_Busin_DecorCoin_Move_2": {
+    "target": [
+      111,
+      653,
+      18,
+      18
+    ],
+    "next": [
+      "Daily_Busin_DecorCoin_GuestOverlayClose_PC",
+      "Daily_Busin_DecorCoin_IsFull_Binary",
+      "Daily_Busin_DecorCoin_PickUp"
+    ],
+    "doc": "PC override: align the Android staff-view nudge to the confirmed PC `员工` bottom-tab center, then keep the shared fallback order after dismissing the centered 查看客人 / 查看常客 overlay."
   },
   "Daily_Busin_DecorCoin_Hub": {
     "enabled": true,
@@ -389,12 +502,12 @@
       "Daily_Busin_DecorCoin_IsFull_Binary",
       "Daily_Busin_DecorCoin_PickUp"
     ],
-    "timeout": 15000,
+    "timeout": 90000,
     "on_error": [
       "Daily_Busin_Quick_BackPVEPage_Str",
       "Global_BackToPve2#"
     ],
     "max_hit": 1,
-    "doc": "PC override: keep decor-coin pickup as best effort, but shorten the overall wait so Daily can fall back to leaving the restaurant instead of stalling for 90s."
+    "doc": "PC override: restore Android-aligned decor-coin loop timing while pickup detection is retuned against the live PC diner marker."
   }
 }

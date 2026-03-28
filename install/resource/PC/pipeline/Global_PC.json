@@ -1193,8 +1193,8 @@
       "Cartridges/Q_sp2.png",
       "pve2.png"
     ],
-    "threshold": 0.8,
-    "doc": "PC override: restore the Android `pve2` semantics instead of detouring through the visible `Firechip` role card. The live PC card-collection page exposes Story_02 as the top-row `Lapis's Witch` thumbnail, so match a dedicated live crop first and retain `Cartridges/Q_sp2.png` / `pve2.png` only as semantic fallbacks. Search only inside the top story-row strip, then click the matched recognition box center so dynamic card ordering stays aligned with the original Story_02 route."
+    "threshold": 0.75,
+    "doc": "PC override: restore the Android `pve2` semantics instead of detouring through the visible `Firechip` role card. The earlier PC-only title-strip crop proved too narrow on live card-collection frames, so keep a fuller `Lapis's Witch` card-face crop as the primary PC matcher and retain `Cartridges/Q_sp2.png` / `pve2.png` only as semantic fallbacks. Search only inside the top story-row strip, then click the matched recognition box center so dynamic card ordering stays aligned with the original Story_02 route."
   },
   "Global_BackToPve2#_FinBackMapPage": {
     "recognition": "Or",
