@@ -1,0 +1,14 @@
+{
+  "Gacha_EnterGacha": {
+    "expected": [
+      ".*抽.*乐"
+    ],
+    "doc": "PC override: the live 720p homepage OCR frequently clips the left-bottom label to `抽乐` instead of the full `抽抽乐`. Relax the Android exact match so the existing homepage gacha entry hotspot can still be reused without changing the downstream flow."
+  },
+  "Gacha_Slip": {
+    "expected": [
+      ".*抽.*乐"
+    ],
+    "doc": "PC override: keep the Android vertical swipe semantics on the gacha page, but relax the top label OCR anchor to match the same `抽乐` truncation seen on the live PC client."
+  }
+}
