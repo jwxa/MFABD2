@@ -26,6 +26,9 @@
   - `login_touch + PostMessageWithCursorPos`：可从 `TOUCH TO START` 进入地图
   - `home_button + PostMessageWithCursorPos`：可从地图回到主页/弹窗栈
   - `x=58,y=32 + SendMessageWithCursorPos`：可继续清理弹窗栈
+- 2026-03-30 最新补记：
+  - `StartGame_Start` 已补“故事地图 HUD + Home”异常起点吸收，`debug_pyapi/startgame_start_20260330-030604` 已 live 命中 `Global_BackToQC1_Fin`
+  - 先前失败现场里 OCR 看到的 `立刻前往探索告示板` 并非独立弹窗，而是地图内任务提示文案；后续不要再按弹窗页处理
 - P2 首页公共节点首轮实测已拿到：
   - `BackButGe*` / `MailAtMainRedGe`：以**模板差异**为主
   - `MissionsGE` / `MainBotmUnion*`：已出现**ROI 偏移**，不能只靠换模板解决
@@ -357,6 +360,7 @@ python scripts/pc_capture.py --pid 54776 --force-720p --tag p1_force720_exact --
 - 历史样本表明 `PostMessageWithCursorPos` / `SendMessageWithCursorPos` 在部分页面确实更容易命中，但它们会带来肉眼可见的鼠标瞬移
 - 当前分支已把 `assets/interface.json` 中 `PC客户端.win32.mouse` 回退为 **后台安全默认值** `PostMessage`
 - `scripts/pc_run_task.py` / `scripts/pc_click.py` 现已默认拒绝 `*_cursor` / `seize` / `real` 这类会抢光标或焦点的模式，除非显式传入允许参数
+- `scripts/pc_run_task.py` 现默认会在执行前记录原始窗体 placement，并在任务结束后自动恢复；如需保留强制 720p 后的窗体大小，可显式传 `--no-restore-window`
 - `scripts/pc_capture.py` 现也默认只允许 MAA 后台截图；若要退回桌面前台截图，必须显式允许
 - 后续仍需继续验证：
   - 纯后台 `PostMessage` 在登录早期界面的稳定性

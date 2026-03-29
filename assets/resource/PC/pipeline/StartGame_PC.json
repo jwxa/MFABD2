@@ -11,6 +11,10 @@
     "next": [
       "[JumpBack]StartGame_LinkError",
       "[JumpBack]StartGame_Error_API",
+      "StartGame_CardCollection_PC",
+      "[JumpBack]StartGame_AtPack_FantasiaSquare_PC",
+      "[JumpBack]StartGame_AtPack_GoldenColosseum_PC",
+      "[JumpBack]Global_BackToQC1_Fin",
       "StartGame_AnnouncementConfirm_PC",
       "StartGame_LoginPortal_PC",
       "StartGame_GoogleAccountChoose_PC",
@@ -31,6 +35,10 @@
       "StartGame_Update_Data",
       "[JumpBack]StartGame_PayFailed",
       "StartGame_Error_API",
+      "StartGame_CardCollection_PC",
+      "[JumpBack]StartGame_AtPack_FantasiaSquare_PC",
+      "[JumpBack]StartGame_AtPack_GoldenColosseum_PC",
+      "[JumpBack]Global_BackToQC1_Fin",
       "StartGame_AnnouncementConfirm_PC",
       "StartGame_LoginPortal_PC",
       "StartGame_GoogleAccountChoose_PC",
@@ -65,9 +73,11 @@
       "[JumpBack]StartGame_NewChar",
       "[JumpBack]StartGame_SeasonSet",
       "[JumpBack]PVP_PerOperationsMain_Error",
+      "[JumpBack]StartGame_CardCollection_PC",
       "[JumpBack]StartGame_BackMapPage",
-      "[JumpBack]StartGame_AtPack_FantasiaSquare",
-      "[JumpBack]StartGame_AtPack_GoldenColosseum",
+      "[JumpBack]StartGame_AtPack_FantasiaSquare_PC",
+      "[JumpBack]StartGame_AtPack_GoldenColosseum_PC",
+      "[JumpBack]Global_BackToQC1_Fin",
       "[JumpBack]Global_WaitingForLoading",
       "[JumpBack]Global_OnceHomeButton",
       "StartGame_SandPlayPage"
@@ -91,7 +101,7 @@
       970,
       468
     ],
-    "doc": "PC override: recognize the stable title logo instead of the stylized TOUCH text, then click the fixed TOUCH TO START area once under forced 1280x720.",
+    "doc": "PC override: recognize the stable title logo instead of the stylized TOUCH text, then click the fixed TOUCH TO START area once under forced 1280x720. If the click resolves straight into a PC story-map HUD, accept that landing through the shared `Global_BackToQC1_Fin` guard before trying to press Home or sandbox-only probes.",
     "timeout": 120000
   },
   "StartGame_TouchStart_Quick_PC": {
@@ -112,9 +122,11 @@
       "[JumpBack]StartGame_NewChar",
       "[JumpBack]StartGame_SeasonSet",
       "[JumpBack]PVP_PerOperationsMain_Error",
+      "[JumpBack]StartGame_CardCollection_PC",
       "[JumpBack]StartGame_BackMapPage",
-      "[JumpBack]StartGame_AtPack_FantasiaSquare",
-      "[JumpBack]StartGame_AtPack_GoldenColosseum",
+      "[JumpBack]StartGame_AtPack_FantasiaSquare_PC",
+      "[JumpBack]StartGame_AtPack_GoldenColosseum_PC",
+      "[JumpBack]Global_BackToQC1_Fin",
       "[JumpBack]Global_WaitingForLoading",
       "[JumpBack]Global_OnceHomeButton",
       "StartGame_SandPlayPage"
@@ -138,8 +150,102 @@
       970,
       468
     ],
-    "doc": "PC-only fast touch-start branch used right after dismissing startup announcements. Live 2026-03-26 probing showed the announcement popup can reappear if the title page idles for several seconds, so this node clicks the TOUCH area quickly while the title logo is already visible.",
+    "doc": "PC-only fast touch-start branch used right after dismissing startup announcements. Live 2026-03-26 probing showed the announcement popup can reappear if the title page idles for several seconds, so this node clicks the TOUCH area quickly while the title logo is already visible. If the client resumes directly inside a story-map HUD, the shared `Global_BackToQC1_Fin` matcher now absorbs that valid landing immediately.",
     "timeout": 120000
+  },
+  "StartGame_CardCollection_PC": {
+    "recognition": "Or",
+    "action": "DoNothing",
+    "next": [
+      "Global_BackToQC1"
+    ],
+    "roi": [
+      110,
+      0,
+      240,
+      70
+    ],
+    "doc": "PC override: if StartGame begins while the client is already inside `游戏卡珍藏集`, hand control directly to the shared PC collection restore root instead of waiting for title/home probes that will never match on this page.",
+    "any_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          136,
+          0,
+          240,
+          64
+        ],
+        "expected": [
+          ".*剧情游戏卡.*"
+        ],
+        "threshold": 0.8
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          110,
+          0,
+          240,
+          70
+        ],
+        "expected": [
+          ".*卡.*珍藏集.*"
+        ]
+      }
+    ]
+  },
+  "StartGame_AtPack_FantasiaSquare_PC": {
+    "recognition": "OCR",
+    "action": "DoNothing",
+    "roi": [
+      545,
+      75,
+      201,
+      91
+    ],
+    "expected": [
+      ".*向女神像许愿.*"
+    ],
+    "next": [
+      "Global_BackToQC1"
+    ],
+    "timeout": 5000,
+    "doc": "PC override: the Android bottom-icon sample for `Fantasia Square` no longer matches the PC field HUD. Reuse the stable live prayer banner `向女神像许愿` as the square-map settle signal, then dispatch into the shared collection-aware recovery."
+  },
+  "StartGame_AtPack_GoldenColosseum_PC": {
+    "recognition": "Or",
+    "action": "DoNothing",
+    "next": [
+      "Global_BackToQC1"
+    ],
+    "doc": "PC override: absorb unexpected arena-lineup starts through the shared collection-aware recovery. The live PC lineup can expose either the dedicated bottom-right `BATTLE` artwork or the older `阵型` text cue, so accept either before leaving the pack.",
+    "any_of": [
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1030,
+          590,
+          250,
+          120
+        ],
+        "template": [
+          "PVPBattleLineupPC.png"
+        ],
+        "threshold": 0.6
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          60,
+          585,
+          180,
+          90
+        ],
+        "expected": [
+          ".*阵型.*"
+        ]
+      }
+    ]
   },
   "StartGame_LoginPortal_PC": {
     "recognition": "TemplateMatch",
