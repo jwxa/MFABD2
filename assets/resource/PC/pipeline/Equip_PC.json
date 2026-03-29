@@ -1,0 +1,112 @@
+{
+  "Equip_HomePage": {
+    "next": [
+      "Equip_Skill_Tap3",
+      "Equip_HomePageHub",
+      "Equip_HomePageHub1",
+      "Equip_HomePageHub2",
+      "[JumpBack]Global_BackToPve2#"
+    ],
+    "doc": "PC override: accept the confirmed field HUD (`Home` icon + `SPACE`) as the primary equip-start state, keep the legacy Android `Run` / `pin` landmarks as semantic fallbacks, and recover unexpected starts through the shared `Global_BackToPve2#` story-map reset instead of treating the missing Android map templates as a hard task failure."
+  },
+  "Equip_Skill_Tap3": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1132,
+          4,
+          122,
+          77
+        ],
+        "green_mask": true,
+        "template": [
+          "MainHomeIceGE.png",
+          "MainHomeRIceGE.png"
+        ],
+        "threshold": 0.6
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          1080,
+          628,
+          120,
+          70
+        ],
+        "expected": [
+          ".*SPACE.*"
+        ]
+      }
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        1200,
+        664
+      ],
+      "detect_roi": [
+        1040,
+        600,
+        220,
+        110
+      ],
+      "settle_delay": 1200,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Equip_Skill_Tap3_clr",
+        "Equip_Skill3_5_Nothing",
+        "Equip_Skill3_5"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "Equip_Skill_Tap3_clr",
+      "Equip_Skill_Tap3"
+    ],
+    "post_delay": 1000,
+    "doc": "PC override: the live field HUD no longer exposes Android's `pin` marker near the skill bar. Gate the tap by the verified `Home + SPACE` HUD signature instead, then click the third skill hotspot with SmartClick so background-safe delivery is tried first and only escalates to a real cursor click if the post-click skill-page verification does not advance."
+  },
+  "Equip_Skill_Tap3_clr": {
+    "next": [
+      "Equip_Skill3_5",
+      "Equip_Skill3_5_Nothing",
+      "[JumpBack]Setup_Entry5"
+    ],
+    "doc": "PC override: once the skill page is open, first prefer the real equip-entry skill, then explicitly treat an empty slot as a terminal misconfiguration. Only fall back to the shared daily skill-setup branch when neither the expected skill nor the empty-slot marker can be confirmed from the current PC frame."
+  },
+  "Equip_Skill3_5_Nothing": {
+    "roi": [
+      1150,
+      466,
+      96,
+      96
+    ],
+    "template": [
+      "EquipSkillSlotEmptyPC.png"
+    ],
+    "threshold": 0.55,
+    "action": "StopTask",
+    "focus": "EM.[WRN]装备快捷技能未配置，停止流程",
+    "doc": "PC override: the Android `Skill-Nothing.png` sample does not match the live PC field HUD. Re-anchor the empty-slot check to the confirmed PC slot-5 plus-circle sample and stop immediately when that empty slot is visible, instead of recursing into the shared setup branch."
+  }
+}
