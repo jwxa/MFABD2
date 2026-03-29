@@ -499,5 +499,383 @@
     ],
     "focus": "PC diner exit to story map",
     "doc": "PC override: retire the Android-only diner `QuickCart` button. Reuse the validated shared `Global_BackToQC1` PC root, which now dispatches through `游戏卡珍藏集` / 已在卡带页 / Home fallback in order, so the diner branch can return to the story-map card without reopening the obsolete quick-card drawer."
+  },
+  "Daily_Square_Hub": {
+    "next": [
+      "Daily_FantasiaSquare",
+      "Daily_Square_Menu",
+      "Daily_Square_Hub_Post",
+      "[JumpBack]Global_ToHomePage"
+    ],
+    "max_hit": 1,
+    "doc": "PC override: keep `Home` as the daily-square entry, but replace Android `QuickCart` switching with the verified live PC route `Home -> bottom-right game-card thumbnail -> 游戏卡珍藏集 -> 玩法游戏卡 -> 广场`."
+  },
+  "Daily_Square_Hub_Post": {
+    "recognition": "OCR",
+    "roi": [
+      98,
+      656,
+      66,
+      32
+    ],
+    "expected": [
+      ".*抽.*乐"
+    ],
+    "next": [
+      "Daily_Square_Str"
+    ],
+    "timeout": 5000,
+    "doc": "PC override: reuse the same home-page `抽乐` settle signal as the other daily home-entry branches before opening the collection overview."
+  },
+  "Daily_Square_Str": {
+    "recognition": "DirectHit",
+    "action": "DoNothing",
+    "next": [
+      "Daily_Square_PC_HomePopupCloseX",
+      "Daily_Square_PC_HomePopupBlank_PC",
+      "Daily_Square_PC_ToCollectionHub"
+    ],
+    "doc": "PC override: retire the Android `QuickCart` launcher for square. On PC, first absorb centered home popups, then enter `游戏卡珍藏集` through the bottom-right game-card thumbnail."
+  },
+  "Daily_Square_PC_HomePopupCloseX": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "Daily_Square_PC_HomePopupCloseX",
+      "Daily_Square_PC_HomePopupBlank_PC",
+      "Daily_Square_PC_ToCollectionHub"
+    ],
+    "post_delay": 800,
+    "roi": [
+      830,
+      150,
+      220,
+      90
+    ],
+    "template": [
+      "PopupCloseXWhitePC.png",
+      "PopupCloseXDarkPC.png"
+    ],
+    "threshold": 0.8,
+    "doc": "PC override: close the standard centered homepage popup X before the square branch clicks the collection thumbnail, so popup overlays do not absorb the entry press."
+  },
+  "Daily_Square_PC_HomePopupBlank_PC": {
+    "recognition": "TemplateMatch",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        60,
+        460
+      ],
+      "detect_roi": [
+        220,
+        120,
+        820,
+        500
+      ],
+      "settle_delay": 1800,
+      "retry_times": 0,
+      "threshold": 18.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 100,
+      "press_ms": 70,
+      "post_click_wait_ms": 120
+    },
+    "next": [
+      "Daily_Square_PC_HomePopupCloseX",
+      "Daily_Square_PC_ToCollectionHub"
+    ],
+    "post_delay": 900,
+    "roi": [
+      32,
+      136,
+      108,
+      86
+    ],
+    "template": [
+      "MainBotmBusinGE.png",
+      "MainBotmBusin_F_GE.png"
+    ],
+    "threshold": 0.6,
+    "doc": "PC override: mirror the homepage blank-area cleanup used by other collection-bound tasks, but keep `SmartClick` so intrusive/debug runs can escalate to a real click when the live banner ignores background input."
+  },
+  "Daily_Square_PC_ToCollectionHub": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      1080,
+      585,
+      170,
+      125
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        32,
+        0
+      ],
+      "detect_roi": [
+        1080,
+        585,
+        170,
+        125
+      ],
+      "settle_delay": 3200,
+      "retry_times": 0,
+      "threshold": 10.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Daily_Square_Menu",
+        "Global_WaitingForLoading"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "[JumpBack]Global_WaitingForLoading",
+      "Daily_Square_Menu",
+      "Daily_Square_PC_ToCollectionHub"
+    ],
+    "post_delay": 2600,
+    "template": [
+      "HomeCardThumbMirrorWarsReturnPC.png",
+      "HomeCardThumbGlupyPC.png",
+      "HomeCardThumbLapisPC.png",
+      "HomeCardThumbDarkGlupyPC.png",
+      "RedemptionHomeCardThumbLivePC.png",
+      "RedemptionHomeCardThumbPC.png",
+      "RedemptionHomeCardThumbAltPC.png"
+    ],
+    "threshold": 0.58,
+    "doc": "PC override: enter the live collection overview through the confirmed bottom-right game-card thumbnail instead of Android's quick-card drawer."
+  },
+  "Daily_Square_Menu": {
+    "recognition": "OCR",
+    "roi": [
+      110,
+      0,
+      240,
+      70
+    ],
+    "expected": [
+      ".*卡.*珍藏集.*"
+    ],
+    "next": [
+      "Daily_Square_ToSquare",
+      "Daily_Square_ToSquare_OCRFallback",
+      "Daily_Square_PC_CardShelfSwipe"
+    ],
+    "doc": "PC override: once `游戏卡珍藏集` is visible, search the gameplay-card shelf directly for the card labeled `广场` instead of reopening Android's `玩法游戏卡` quick menu."
+  },
+  "Daily_Square_ToSquare": {
+    "recognition": "TemplateMatch",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "detect_roi": [
+        24,
+        480,
+        1232,
+        170
+      ],
+      "settle_delay": 4200,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Global_WaitingForLoading",
+        "Daily_FantasiaSquare",
+        "Daily_Pray",
+        "Daily_DailyIco_1",
+        "Daily_DailyIco_2"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "[JumpBack]Global_WaitingForLoading",
+      "Daily_FantasiaSquare",
+      "Daily_Pray",
+      "Daily_DailyIco_1",
+      "Daily_DailyIco_2",
+      "Daily_Square_ToSquare"
+    ],
+    "post_delay": 4000,
+    "roi": [
+      24,
+      480,
+      1232,
+      170
+    ],
+    "template": [
+      "FantasiaSquareCollectionCardPC.png",
+      "FantasiaSquareCollectionCardTightPC.png"
+    ],
+    "threshold": 0.68,
+    "doc": "PC override: prefer live 720p `Fantasia Square` card-art templates over OCR, because the PC collection label can degrade to partial characters (`场` / `HNI`) at 720p. Matching the card body keeps entry stable while card ordering remains dynamic."
+  },
+  "Daily_Square_ToSquare_OCRFallback": {
+    "recognition": "OCR",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        0,
+        -95
+      ],
+      "detect_roi": [
+        24,
+        602,
+        1232,
+        54
+      ],
+      "settle_delay": 4200,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Global_WaitingForLoading",
+        "Daily_FantasiaSquare",
+        "Daily_Pray",
+        "Daily_DailyIco_1",
+        "Daily_DailyIco_2"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "[JumpBack]Global_WaitingForLoading",
+      "Daily_FantasiaSquare",
+      "Daily_Pray",
+      "Daily_DailyIco_1",
+      "Daily_DailyIco_2",
+      "Daily_Square_ToSquare_OCRFallback"
+    ],
+    "post_delay": 4000,
+    "roi": [
+      24,
+      602,
+      1232,
+      54
+    ],
+    "expected": [
+      ".*广场.*",
+      "^广$",
+      "^场$"
+    ],
+    "doc": "PC fallback: if the live card-art template misses after a skin/order change, fall back to the gameplay-row bottom label OCR and still click upward into the card body."
+  },
+  "Daily_Square_PC_CardShelfSwipe": {
+    "recognition": "OCR",
+    "action": "Custom",
+    "custom_action": "SmartSwipe",
+    "custom_action_param": {
+      "proxy_node": "Daily_Square_PC_CardShelfSwipe_Proxy",
+      "action": "Swipe",
+      "begin": [
+        1180,
+        505
+      ],
+      "end": [
+        980,
+        505
+      ],
+      "align_y_to_reco_box": true,
+      "target_offset": [
+        0,
+        95
+      ],
+      "detect_roi": [
+        24,
+        480,
+        1232,
+        170
+      ],
+      "duration": 500,
+      "end_hold": 1000,
+      "direct_controller_swipe": true,
+      "controller_mode": "post_cursor",
+      "settle_delay": 1200,
+      "retry_times": 0,
+      "threshold": 1.0,
+      "short_side": 720
+    },
+    "post_delay": 1400,
+    "max_hit": 14,
+    "next": [
+      "Daily_Square_ToSquare",
+      "Daily_Square_ToSquare_OCRFallback",
+      "Daily_Square_PC_CardShelfSwipe"
+    ],
+    "roi": [
+      24,
+      330,
+      900,
+      200
+    ],
+    "expected": [
+      ".*玩法.*游戏卡.*",
+      ".*可进行.*PvP.*",
+      "^(?=.*挑战)(?=.*成长).+$"
+    ],
+    "doc": "PC override: if `广场` is not in the current view, first lock onto the live `玩法游戏卡` row title/description inside a mid-screen ROI that excludes the top `游戏卡珍藏集` header, then push that row anchor down into the card body before dragging. This keeps the swipe attached to the real gameplay-card shelf even when the collection page has been vertically scrolled."
   }
 }

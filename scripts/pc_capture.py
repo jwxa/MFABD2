@@ -57,6 +57,26 @@ class WindowInfo:
 
 
 @dataclass(frozen=True)
+class WindowPlacementSnapshot:
+    flags: int
+    show_cmd: int
+    min_position: tuple[int, int]
+    max_position: tuple[int, int]
+    normal_rect: tuple[int, int, int, int]
+
+
+class _WINDOWPLACEMENT(ctypes.Structure):
+    _fields_ = [
+        ("length", wintypes.UINT),
+        ("flags", wintypes.UINT),
+        ("showCmd", wintypes.UINT),
+        ("ptMinPosition", wintypes.POINT),
+        ("ptMaxPosition", wintypes.POINT),
+        ("rcNormalPosition", wintypes.RECT),
+    ]
+
+
+@dataclass(frozen=True)
 class CropPreset:
     name: str
     roi: tuple[int, int, int, int]
@@ -297,6 +317,51 @@ def _get_window_rect(hwnd: int) -> tuple[int, int, int, int]:
     if not GetWindowRect(hwnd, ctypes.byref(rect)):
         raise ctypes.WinError(ctypes.get_last_error())
     return rect.left, rect.top, rect.right, rect.bottom
+
+
+def _get_window_placement(hwnd: int) -> WindowPlacementSnapshot:
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    GetWindowPlacement = user32.GetWindowPlacement
+    GetWindowPlacement.argtypes = [wintypes.HWND, ctypes.POINTER(_WINDOWPLACEMENT)]
+    GetWindowPlacement.restype = wintypes.BOOL
+
+    placement = _WINDOWPLACEMENT()
+    placement.length = ctypes.sizeof(_WINDOWPLACEMENT)
+    if not GetWindowPlacement(hwnd, ctypes.byref(placement)):
+        raise ctypes.WinError(ctypes.get_last_error())
+
+    return WindowPlacementSnapshot(
+        flags=int(placement.flags),
+        show_cmd=int(placement.showCmd),
+        min_position=(int(placement.ptMinPosition.x), int(placement.ptMinPosition.y)),
+        max_position=(int(placement.ptMaxPosition.x), int(placement.ptMaxPosition.y)),
+        normal_rect=(
+            int(placement.rcNormalPosition.left),
+            int(placement.rcNormalPosition.top),
+            int(placement.rcNormalPosition.right),
+            int(placement.rcNormalPosition.bottom),
+        ),
+    )
+
+
+def _restore_window_placement(hwnd: int, snapshot: WindowPlacementSnapshot) -> None:
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    SetWindowPlacement = user32.SetWindowPlacement
+    SetWindowPlacement.argtypes = [wintypes.HWND, ctypes.POINTER(_WINDOWPLACEMENT)]
+    SetWindowPlacement.restype = wintypes.BOOL
+
+    placement = _WINDOWPLACEMENT()
+    placement.length = ctypes.sizeof(_WINDOWPLACEMENT)
+    placement.flags = int(snapshot.flags)
+    placement.showCmd = int(snapshot.show_cmd)
+    placement.ptMinPosition = wintypes.POINT(*snapshot.min_position)
+    placement.ptMaxPosition = wintypes.POINT(*snapshot.max_position)
+    placement.rcNormalPosition = wintypes.RECT(*snapshot.normal_rect)
+
+    if not SetWindowPlacement(hwnd, ctypes.byref(placement)):
+        raise ctypes.WinError(ctypes.get_last_error())
+
+    time.sleep(0.5)
 
 
 def _is_window_minimized(hwnd: int) -> bool:

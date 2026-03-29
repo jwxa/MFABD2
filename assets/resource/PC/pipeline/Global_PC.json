@@ -46,6 +46,7 @@
     "inverse": true,
     "next": [
       "Global_ToHomePage_CardCollection_PC",
+      "Global_ToHomePage_BattleLineup_PC",
       "Global_ToHomePage_ActivityOverlay",
       "Global_ToHomePage_LastNightStoryControls_PC",
       "Global_ToHomePage_DialogueSkipConfirm_PC",
@@ -149,6 +150,74 @@
         ]
       }
     ]
+  },
+  "Global_ToHomePage_BattleLineup_PC": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          118,
+          0,
+          230,
+          68
+        ],
+        "expected": [
+          ".*更换伙伴.*"
+        ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          150,
+          508,
+          250,
+          74
+        ],
+        "expected": [
+          ".*当前战斗阵形.*"
+        ]
+      }
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        82,
+        33
+      ],
+      "detect_roi": [
+        0,
+        0,
+        240,
+        120
+      ],
+      "settle_delay": 1800,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 120,
+      "require_verify": true,
+      "verify_miss_all": [
+        "Global_ToHomePage_BattleLineup_PC"
+      ]
+    },
+    "post_delay": 2500,
+    "next": [
+      "Global_ToHomePage_GlupyPreview_PC",
+      "Global_ToHomePage_Enter",
+      "Global_ToHomePage_HomeButton",
+      "Global_ToHomePage_Reset"
+    ],
+    "focus": "PC battle lineup back",
+    "doc": "PC override: the live battle-lineup page exposes a stage-style top-left back arrow instead of the shared top-right Home icon. Detect the confirmed `更换伙伴` + `当前战斗阵形` layout first, then click the left-top back control to unwind into the normal `Global_ToHomePage` recovery chain."
   },
   "Global_ToHomePage_HomePromoBanner_PC": {
     "recognition": "Or",
@@ -1292,6 +1361,7 @@
         ],
         "green_mask": true,
         "template": [
+          "MainHomeCollectHudTighterPC.png",
           "MainHomeIceGE.png",
           "MainHomeRIceGE.png"
         ],
@@ -1400,6 +1470,7 @@
         ],
         "green_mask": true,
         "template": [
+          "MainHomeCollectHudTighterPC.png",
           "MainHomeIceGE.png",
           "MainHomeRIceGE.png"
         ],
@@ -1434,6 +1505,7 @@
     ],
     "green_mask": true,
     "template": [
+      "MainHomeCollectHudTighterPC.png",
       "MainHomeIceGE.png",
       "MainHomeRIceGE.png"
     ],

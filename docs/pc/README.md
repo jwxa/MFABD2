@@ -29,6 +29,15 @@
 - 2026-03-30 最新补记：
   - `StartGame_Start` 已补“故事地图 HUD + Home”异常起点吸收，`debug_pyapi/startgame_start_20260330-030604` 已 live 命中 `Global_BackToQC1_Fin`
   - 先前失败现场里 OCR 看到的 `立刻前往探索告示板` 并非独立弹窗，而是地图内任务提示文案；后续不要再按弹窗页处理
+  - `Collect_StartGame_HomePage` 的 PC collection 入口层已完成第一轮 live 收口：
+    - `Collect_PC_ToCollectionHub_Ready` / `Collect_PC_ToCollectionHub_Menu` 已拆分，避免主页缩略图 ROI 在地图 HUD 上误命中
+    - `Collect_QuickCart_Menu` 已改为“标题 OCR + 可见分组行”双重 gate
+    - `Collect_PC_CollectionMenuNormalizeAfterEntry` 已改为仅在 `剧情游戏卡` 行缺失时才触发归位滑动
+  - `Collect_Pack_Character_5` 已补 PC 专用卡面模板 `Character5RouLabyrinthCardPC.png`
+    - 根因是安卓 `Q_cp5.png` 在 PC `游戏卡珍藏集` 页面会稳定误命中多个 `23x58` 小框，不能继续复用
+  - `Collect` 当前新的 formal blocker 已前移到 `Story_09_铁假面` 进图后的地图链：
+    - `debug_pyapi/collect_startgame_homepage_20260330-071734` 已命中 `Collect_Pack_Story_9 -> Global_WaitingForLoading -> Collect_OperationsMain_Sandplay`
+    - 依据同一 run 的 `on_error/vision` 离线比对，当前更像是 `Collect_OperationsMain_ToAreaMap / Collect_FindTeleporCircle* / Collect_Tab3` 仍停留在安卓地图图标语义，而不是 collection 入口再次失效
 - P2 首页公共节点首轮实测已拿到：
   - `BackButGe*` / `MailAtMainRedGe`：以**模板差异**为主
   - `MissionsGE` / `MainBotmUnion*`：已出现**ROI 偏移**，不能只靠换模板解决
@@ -118,6 +127,7 @@
 - `scripts/pc_capture.py`：用于抓取 PC 客户端窗口、缩放到 720p、裁剪 ROI
 - `scripts/pc_click.py`：用于在 1280x720 坐标系下对 PC 客户端做点击探针
 - `docs/pc/任务清单与进度.md`：PC 适配任务清单、状态、验证记录主文档
+- `docs/pc/pc_collection_migration_todo.md`：卡带入口统一迁移与剩余 blocker 跟踪
 - `docs/pc/pipeline_diff_analysis.md`：全量 pipeline 差异分析
 - `docs/pc/supervision_log.md`：阶段监督与决策记录
 

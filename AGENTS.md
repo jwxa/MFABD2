@@ -42,9 +42,12 @@
 - 优先保持与安卓链路语义一致，只在 `assets/resource/PC` 和 `install/resource/PC` 做 PC override。
 - 实际运行链路以 `install/...` 为准；开发态改动需要同步到生产态目录。
 - 图片识别可通过自主截图或用户截图补齐，但进入正式链路前要完成人工确认。
+- 进入卡带后若落在剧情对话、剧情概要或类似过场页，优先复用现有 `跳过/F2/确认` 语义把页面推进到地图或主页；不要让卡面模板在非卡面场景里反复重试。
+- 若只是识别到了新的 PC 地图 HUD，但后续地图/召回链仍沿用安卓资源而未验证，不要把入口命中误记为“已闭环”；先在文档中登记 blocker，再继续补后续节点。
 - 每次推进都要同步维护：
 - `docs/pc/README.md`
 - `docs/pc/任务清单与进度.md`
+- `docs/pc/pc_collection_migration_todo.md`
 - 必要时更新专题 TODO 文档
 
 ## Coding And Validation

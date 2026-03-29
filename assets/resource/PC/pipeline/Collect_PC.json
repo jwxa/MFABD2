@@ -1,0 +1,1430 @@
+{
+  "Collect_StartGame_HomePage": {
+    "next": [
+      "[JumpBack]Collect_PerPetTask",
+      "Collect_QuickCart_Menu",
+      "Collect_PC_ToCollectionHub_Ready",
+      "[JumpBack]Global_ToHomePage",
+      "Collect_PC_ToCollectionHub_Ready"
+    ],
+    "doc": "PC override: replace Android `QuickCart` startup with the verified live route `Home -> bottom-right game-card thumbnail -> 游戏卡珍藏集`, while still accepting the collection page as an already-restored start state."
+  },
+  "Collect_StartGame_HomePage_OnlyOnce": {
+    "action": "Custom",
+    "custom_action": "PatchBatch",
+    "custom_action_param": {
+      "patches": {
+        "Collect_PackEnd_Ck": {
+          "next": [
+            "Collect_PackEnd_Ck_OnlyOnce"
+          ]
+        },
+        "Collect_Skill3_2": {
+          "next": [
+            "Collect_Skill3_2",
+            "[JumpBack]Collect_OnlyOnce_SkillUsed",
+            "Collect_Skill3_2_Used",
+            "Collect_Skill3_3_perOcr",
+            "Collect_Skill3_3_Nothing",
+            "Collect_Skill3_3",
+            "Collect_Skill_TapReset"
+          ]
+        }
+      },
+      "origins": {
+        "Collect_PackEnd_Ck": {
+          "next": []
+        },
+        "Collect_Skill3_2": {
+          "next": [
+            "Collect_Skill3_2",
+            "Collect_Skill3_2_Used",
+            "Collect_Skill3_3_perOcr",
+            "Collect_Skill3_3_Nothing",
+            "Collect_Skill3_3",
+            "Collect_Skill_TapReset"
+          ]
+        }
+      }
+    },
+    "next": [
+      "[JumpBack]Collect_PerPetTask",
+      "Collect_QuickCart_Menu",
+      "Collect_PC_ToCollectionHub_Ready",
+      "[JumpBack]Global_ToHomePage",
+      "Collect_PC_ToCollectionHub_Ready"
+    ],
+    "doc": "PC override: keep the Android `OnlyOnce` patch semantics, but route the entry through the live collection overview instead of the removed PC quick-card drawer."
+  },
+  "Collect_Sandplay": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1122,
+          646,
+          40,
+          38
+        ],
+        "template": [
+          "pin.png"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1047,
+          516,
+          107,
+          110
+        ],
+        "template": [
+          "Run.png"
+        ],
+        "green_mask": true
+      },
+      {
+        "recognition": "And",
+        "all_of": [
+          {
+            "recognition": "TemplateMatch",
+            "roi": [
+              1132,
+              4,
+              122,
+              77
+            ],
+            "green_mask": true,
+            "template": [
+              "MainHomeCollectHudTighterPC.png",
+              "MainHomeIceGE.png",
+              "MainHomeRIceGE.png"
+            ],
+            "threshold": 0.6
+          },
+          {
+            "recognition": "TemplateMatch",
+            "roi": [
+              0,
+              16,
+              260,
+              260
+            ],
+            "template": [
+              "CollectMapMiniHudPC.png"
+            ],
+            "threshold": 0.72
+          }
+        ]
+      }
+    ],
+    "doc": "PC override: accept both the pin-equipped sandbox map and the live `Run` HUD as valid map landings, then reopen the collection menu through Home instead of Android's quick-card drawer.",
+    "next": [
+      "Collect_QuickCart_Menu",
+      "Collect_PC_ToCollectionHub_Ready",
+      "[JumpBack]Global_OnceHomeButton",
+      "Collect_PC_ToCollectionHub_Ready",
+      "[JumpBack]Global_ToHomePage",
+      "Collect_PC_ToCollectionHub_Ready"
+    ]
+  },
+  "Collect_OperationsMain_Sandplay": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1122,
+          646,
+          40,
+          38
+        ],
+        "template": [
+          "pin.png"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1047,
+          516,
+          107,
+          110
+        ],
+        "template": [
+          "Run.png"
+        ],
+        "green_mask": true
+      },
+      {
+        "recognition": "And",
+        "all_of": [
+          {
+            "recognition": "TemplateMatch",
+            "roi": [
+              1132,
+              4,
+              122,
+              77
+            ],
+            "green_mask": true,
+            "template": [
+              "MainHomeCollectHudTighterPC.png",
+              "MainHomeIceGE.png",
+              "MainHomeRIceGE.png"
+            ],
+            "threshold": 0.6
+          },
+          {
+            "recognition": "TemplateMatch",
+            "roi": [
+              0,
+              16,
+              260,
+              260
+            ],
+            "template": [
+              "CollectMapMiniHudPC.png"
+            ],
+            "threshold": 0.72
+          }
+        ]
+      }
+    ],
+    "action": "Custom",
+    "custom_action": "ResetTag",
+    "custom_action_param": {
+      "tags": [
+        "LocPage_SmartSwip"
+      ]
+    },
+    "post_delay": 1000,
+    "next": [
+      "Collect_OperationsMain_ToAreaMap",
+      "[JumpBack]Collect_Special_EP6",
+      "[JumpBack]Collect_Special_QR7-CW",
+      "[JumpBack]Collect_FindPickupCat",
+      "[JumpBack]Collect_FindTeleporCircle0.9",
+      "[JumpBack]Collect_FindTeleporCircle"
+    ],
+    "timeout": 5000,
+    "on_error": [
+      "[JumpBack]Collect_Tab3"
+    ],
+    "focus": "CM.N.PC sandbox module start",
+    "doc": "PC override: keep the shared sandbox-navigation branch, but also accept the live field HUD identified by top-right `Home` plus the left mini-map cluster captured from the real PC client."
+  },
+  "Collect_PC_DialogueOverlaySkip": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      940,
+      0,
+      337,
+      95
+    ],
+    "template": [
+      "LastNightDialogueOverlayIconsPC.png"
+    ],
+    "threshold": 0.72,
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        1090,
+        40
+      ],
+      "detect_roi": [
+        940,
+        0,
+        337,
+        95
+      ],
+      "settle_delay": 1400,
+      "retry_times": 0,
+      "threshold": 10.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120
+    },
+    "post_delay": 1600,
+    "max_hit": 6,
+    "next": [
+      "[JumpBack]Global_WaitingForLoading",
+      "Collect_PC_DialogueSkipConfirm",
+      "Collect_OperationsMain_Sandplay",
+      "Collect_PC_DialogueOverlaySkip"
+    ],
+    "doc": "PC override: some collection cards land on a prologue dialogue scene before the sandbox HUD appears. Reuse the confirmed top-right `F2/跳过` overlay control first, then return to loading/map recognition instead of immediately retrying the card template on a non-card frame."
+  },
+  "Collect_PC_DialogueSkipConfirm": {
+    "recognition": "OCR",
+    "roi": [
+      438,
+      160,
+      402,
+      404
+    ],
+    "expected": [
+      ".*跳过对话.*"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        697,
+        520
+      ],
+      "detect_roi": [
+        438,
+        160,
+        402,
+        404
+      ],
+      "settle_delay": 1400,
+      "retry_times": 1,
+      "threshold": 10.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120
+    },
+    "post_delay": 2000,
+    "max_hit": 4,
+    "next": [
+      "[JumpBack]Global_WaitingForLoading",
+      "Collect_OperationsMain_Sandplay",
+      "Collect_PC_DialogueOverlaySkip"
+    ],
+    "doc": "PC override: after the top-right skip click, confirm the centered `跳过对话` popup explicitly, then hand control back to the shared loading/map branch."
+  },
+  "Collect_QuickCart_Menu": {
+    "recognition": "And",
+    "focus": "CM.L.PC collection menu ready",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          110,
+          0,
+          260,
+          70
+        ],
+        "expected": [
+          ".*卡.*珍藏集.*"
+        ]
+      },
+      "Collect_PC_CollectionAnyRowVisible"
+    ],
+    "doc": "PC override: reinterpret the Android `QuickCart` ready state as the live `游戏卡珍藏集` overview, but require at least one visible collection row label so map HUD text can no longer impersonate the menu title.",
+    "next": [
+      "[JumpBack]Collect_FeatureSwitch_StoryPack",
+      "[JumpBack]Collect_FeatureSwitch_CharacterPack",
+      "[JumpBack]Collect_FeatureSwitch_EvenPack"
+    ]
+  },
+  "Collect_PC_CollectionAnyRowVisible": {
+    "recognition": "OCR",
+    "roi": [
+      24,
+      68,
+      520,
+      520
+    ],
+    "expected": [
+      ".*(剧情|角色|活动).*游戏卡.*"
+    ],
+    "doc": "PC helper: confirm that at least one collection shelf label is visible before treating the scene as the `游戏卡珍藏集` overview."
+  },
+  "Collect_PC_StoryRowMissing": {
+    "recognition": "OCR",
+    "roi": [
+      36,
+      70,
+      500,
+      48
+    ],
+    "expected": [
+      ".*剧情.*游戏卡.*"
+    ],
+    "inverse": true,
+    "doc": "PC helper: invert the story-row OCR at node level so other composite recognitions can safely express `剧情游戏卡` not visible without relying on inline child inverse semantics."
+  },
+  "Collect_PC_CollectionMenuResetTop": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          110,
+          0,
+          260,
+          70
+        ],
+        "expected": [
+          ".*游戏卡珍藏集.*"
+        ]
+      },
+      "Collect_PC_StoryRowMissing"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartSwipe",
+    "custom_action_param": {
+      "proxy_node": "Collect_PC_CollectionMenuResetTop_Proxy",
+      "action": "Swipe",
+      "begin": [
+        1260,
+        560
+      ],
+      "end": [
+        1260,
+        140
+      ],
+      "detect_roi": [
+        1180,
+        0,
+        100,
+        720
+      ],
+      "duration": 600,
+      "end_hold": 600,
+      "direct_controller_swipe": true,
+      "controller_mode": "post_cursor",
+      "settle_delay": 1200,
+      "retry_times": 0,
+      "threshold": 1.0,
+      "short_side": 720
+    },
+    "post_delay": 1200,
+    "max_hit": 1,
+    "next": [
+      "Collect_QuickCart_Menu"
+    ],
+    "focus": "CM.L.PC collection menu vertical reset",
+    "doc": "PC override: the live collection page keeps its last vertical scroll position, which can hide the `剧情游戏卡` row before the Android-derived branch even starts. Gate the reset with `游戏卡珍藏集` title OCR plus the helper node `Collect_PC_StoryRowMissing`, so the swipe fires only on the collection page when the story row is actually off-screen."
+  },
+  "Collect_QuickCart_SelectType_StoryPack": {
+    "recognition": "OCR",
+    "focus": "CM.L.PC story-card row ready",
+    "roi": [
+      36,
+      70,
+      500,
+      48
+    ],
+    "expected": [
+      ".*剧情游戏卡.*"
+    ],
+    "action": "Custom",
+    "custom_action": "PatchByRegex",
+    "custom_action_param": {
+      "rules": [
+        {
+          "pattern": [
+            "^Collect_Pack_Story_\\d+$"
+          ],
+          "target_path": [
+            "all_of",
+            0,
+            "roi"
+          ],
+          "value": [
+            52,
+            92,
+            1188,
+            156
+          ]
+        },
+        {
+          "pattern": [
+            "^Collect_Pack_Story_\\d+$"
+          ],
+          "target_path": [
+            "all_of",
+            0,
+            "threshold"
+          ],
+          "value": 0.72
+        },
+        {
+          "pattern": [
+            "^Collect_Pack_Story_\\d+$"
+          ],
+          "target_path": [
+            "custom_action_param",
+            "target_offset"
+          ],
+          "value": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "post_delay": 200,
+    "next": [
+      "Collect_PC_StoryRowNormalize"
+    ],
+    "doc": "PC override: the collection overview already exposes the full story row, so patch every `Collect_Pack_Story_*` matcher to scan that live row directly instead of going through the Android slot-probe tree."
+  },
+  "Collect_QuickCart_SelectType_CharacterPack": {
+    "recognition": "OCR",
+    "focus": "CM.L.PC character-card row ready",
+    "roi": [
+      36,
+      258,
+      500,
+      48
+    ],
+    "expected": [
+      ".*角色游戏卡.*"
+    ],
+    "action": "Custom",
+    "custom_action": "PatchByRegex",
+    "custom_action_param": {
+      "rules": [
+        {
+          "pattern": [
+            "^Collect_Pack_Character_\\d+$"
+          ],
+          "target_path": [
+            "all_of",
+            0,
+            "roi"
+          ],
+          "value": [
+            52,
+            280,
+            1188,
+            156
+          ]
+        },
+        {
+          "pattern": [
+            "^Collect_Pack_Character_\\d+$"
+          ],
+          "target_path": [
+            "all_of",
+            0,
+            "threshold"
+          ],
+          "value": 0.72
+        },
+        {
+          "pattern": [
+            "^Collect_Pack_Character_\\d+$"
+          ],
+          "target_path": [
+            "custom_action_param",
+            "target_offset"
+          ],
+          "value": [
+            110,
+            96,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "post_delay": 200,
+    "next": [
+      "Collect_PC_CharacterRowNormalize"
+    ],
+    "doc": "PC override: scan the visible character-card shelf directly. This preserves the existing cooldown / mark-complete business nodes without inheriting Android's bottom slot probes."
+  },
+  "Collect_QuickCart_SelectType_EventPack": {
+    "recognition": "OCR",
+    "focus": "CM.L.PC event-card row ready",
+    "roi": [
+      36,
+      648,
+      500,
+      46
+    ],
+    "expected": [
+      ".*活动游戏卡.*"
+    ],
+    "action": "Custom",
+    "custom_action": "PatchByRegex",
+    "custom_action_param": {
+      "rules": [
+        {
+          "pattern": [
+            "^Collect_Pack_Event_\\d+$"
+          ],
+          "target_path": [
+            "all_of",
+            0,
+            "roi"
+          ],
+          "value": [
+            52,
+            668,
+            1188,
+            52
+          ]
+        },
+        {
+          "pattern": [
+            "^Collect_Pack_Event_\\d+$"
+          ],
+          "target_path": [
+            "all_of",
+            0,
+            "threshold"
+          ],
+          "value": 0.72
+        }
+      ]
+    },
+    "post_delay": 200,
+    "next": [
+      "Collect_PC_EventRowNormalize"
+    ],
+    "doc": "PC override: use the partially visible bottom event row as the initial event-card scan surface, then rely on row-level swipes for the remaining cards."
+  },
+  "Collect_QuickCart_FastUI": {
+    "recognition": "OCR",
+    "focus": "QCB.PC collection menu restored",
+    "roi": [
+      110,
+      0,
+      260,
+      70
+    ],
+    "next": [
+      "Collect_PackEnd_Ck"
+    ],
+    "expected": [
+      ".*卡.*珍藏集.*"
+    ],
+    "doc": "PC override: reinterpret the Android quick-card return state as `游戏卡珍藏集`, then keep the shared `Collect_PackEnd_Ck` mark-complete behavior."
+  },
+  "Collect_QuickCart_HomePageHub2": {
+    "recognition": "DirectHit",
+    "action": "DoNothing",
+    "next": [
+      "Collect_QuickCart_FastUI",
+      "Collect_PC_ToCollectionHub_FastUI",
+      "[JumpBack]Global_OnceHomeButton",
+      "Collect_PC_ToCollectionHub_FastUI",
+      "[JumpBack]Global_ToHomePage",
+      "Collect_PC_ToCollectionHub_FastUI"
+    ],
+    "post_delay": 1200,
+    "focus": "CM.N.PC collection return dispatcher",
+    "doc": "PC override: when a card interior needs to return to menu, first accept an already-open collection page, otherwise go `Home -> thumbnail -> 游戏卡珍藏集` instead of repeatedly clicking Android's top-left back button."
+  },
+  "Collect_TeleporCircle_OnFoot_NviMap_SpecialOut1#": {
+    "recognition": "OCR",
+    "expected": [
+      "泳池派对场",
+      "派对会场角落"
+    ],
+    "roi": [
+      175,
+      10,
+      286,
+      64
+    ],
+    "focus": "CTB.特殊地图-夏日骑士",
+    "doc": "夏日骑士,没有传送门,但有两张可以吸的地图。考虑做一个特殊Nav？| 如果检测已经打过,崩掉这层节点链",
+    "next": [
+      "Collect_NviMap_Event_1"
+    ],
+    "timeout": 5000,
+    "on_error": [
+      "Collect_PC_ReturnCollectionReset",
+      "[JumpBack]Global_ToSandBox"
+    ]
+  },
+  "Collect_TeleporCircle_OnFoot_NviMap_SpecialOut3#": {
+    "recognition": "OCR",
+    "expected": [
+      "海岸沙滩",
+      "海岸椰林"
+    ],
+    "roi": [
+      175,
+      10,
+      286,
+      64
+    ],
+    "focus": "CTB.特殊地图-海滨天使",
+    "doc": "海滨天使,没有传送门,但有两张可以吸的地图。考虑做一个特殊Nav？| 如果检测已经打过,崩掉这层节点链",
+    "next": [
+      "Collect_NviMap_Event_3"
+    ],
+    "timeout": 5000,
+    "on_error": [
+      "Collect_PC_ReturnCollectionReset",
+      "[JumpBack]Global_ToSandBox"
+    ]
+  },
+  "Collect_NviMap_SpeciaEveMap1#_MarkComplete": {
+    "action": "Custom",
+    "custom_action": "MarkComplete",
+    "custom_action_param": {
+      "card_name": "Event_1_夏日骑士",
+      "cycle_type": "g_weekly"
+    },
+    "next": [
+      "Collect_PC_ReturnCollectionReset"
+    ]
+  },
+  "Collect_PC_ToCollectionHub_Ready": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "Or",
+        "any_of": [
+          {
+            "recognition": "OCR",
+            "roi": [
+              98,
+              656,
+              66,
+              32
+            ],
+            "expected": [
+              ".*(抽|鎶|娊|鑷).*(乐|涔).*"
+            ]
+          },
+          {
+            "recognition": "TemplateMatch",
+            "roi": [
+              32,
+              136,
+              108,
+              86
+            ],
+            "template": [
+              "MainBotmBusinGE.png",
+              "MainBotmBusin_F_GE.png"
+            ],
+            "threshold": 0.7
+          },
+          {
+            "recognition": "TemplateMatch",
+            "roi": [
+              256,
+              84,
+              100,
+              111
+            ],
+            "template": [
+              "MainBotmUnionGE.png",
+              "MainBotmUnionAcGE.png"
+            ],
+            "threshold": 0.6
+          }
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1000,
+          580,
+          250,
+          130
+        ],
+        "template": [
+          "HomeCardThumbMirrorWarsReturnPC.png",
+          "HomeCardThumbGlupyPC.png",
+          "HomeCardThumbLapisPC.png",
+          "HomeCardThumbDarkGlupyPC.png",
+          "RedemptionHomeCardThumbLivePC.png",
+          "RedemptionHomeCardThumbLiveFullPC.png",
+          "RedemptionHomeCardThumbPC.png",
+          "RedemptionHomeCardThumbAltPC.png"
+        ],
+        "threshold": 0.56
+      }
+    ],
+    "next": [
+      "Collect_PC_ToCollectionHub_Menu"
+    ],
+    "doc": "PC collection entry gate: require confirmed homepage landmarks plus the bottom-right card thumbnail before attempting the actual click, so card-entry maps naturally fall back to `Global_ToHomePage` instead of matching the thumbnail ROI."
+  },
+  "Collect_PC_ToCollectionHub_Menu": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      1000,
+      580,
+      250,
+      130
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        0,
+        0
+      ],
+      "detect_roi": [
+        1000,
+        580,
+        250,
+        130
+      ],
+      "settle_delay": 3200,
+      "retry_times": 0,
+      "threshold": 10.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Collect_QuickCart_Menu",
+        "Global_WaitingForLoading"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "[JumpBack]Global_WaitingForLoading",
+      "Collect_PC_CollectionMenuNormalizeAfterEntry",
+      "Collect_QuickCart_Menu",
+      "Collect_PC_ToCollectionHub_Ready"
+    ],
+    "post_delay": 2600,
+    "template": [
+      "HomeCardThumbMirrorWarsReturnPC.png",
+      "HomeCardThumbGlupyPC.png",
+      "HomeCardThumbLapisPC.png",
+      "HomeCardThumbDarkGlupyPC.png",
+      "RedemptionHomeCardThumbLivePC.png",
+      "RedemptionHomeCardThumbLiveFullPC.png",
+      "RedemptionHomeCardThumbPC.png",
+      "RedemptionHomeCardThumbAltPC.png"
+    ],
+    "threshold": 0.56,
+    "doc": "PC collection entry click: once the homepage gate is satisfied, click the bottom-right game-card thumbnail and settle on the shared collection-menu branch."
+  },
+  "Collect_PC_CollectionMenuNormalizeAfterEntry": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          110,
+          0,
+          260,
+          70
+        ],
+        "expected": [
+          ".*游戏卡珍藏集.*"
+        ]
+      },
+      "Collect_PC_StoryRowMissing"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartSwipe",
+    "custom_action_param": {
+      "proxy_node": "Collect_PC_CollectionMenuResetTop_Proxy",
+      "action": "Swipe",
+      "begin": [
+        1260,
+        560
+      ],
+      "end": [
+        1260,
+        140
+      ],
+      "detect_roi": [
+        1180,
+        0,
+        100,
+        720
+      ],
+      "duration": 600,
+      "end_hold": 600,
+      "direct_controller_swipe": true,
+      "controller_mode": "post_cursor",
+      "settle_delay": 1200,
+      "retry_times": 0,
+      "threshold": 1.0,
+      "short_side": 720
+    },
+    "post_delay": 1200,
+    "max_hit": 1,
+    "next": [
+      "Collect_QuickCart_Menu"
+    ],
+    "doc": "PC override: normalize the collection page immediately after opening `游戏卡珍藏集` from Home only when the `剧情游戏卡` row is actually off-screen, so already-aligned entries flow straight into the shared menu branch instead of paying an unnecessary swipe."
+  },
+  "Collect_PC_ToCollectionHub_FastUI": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      1000,
+      580,
+      250,
+      130
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        0,
+        0
+      ],
+      "detect_roi": [
+        1000,
+        580,
+        250,
+        130
+      ],
+      "settle_delay": 3200,
+      "retry_times": 0,
+      "threshold": 10.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Collect_QuickCart_FastUI",
+        "Global_WaitingForLoading"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "[JumpBack]Global_WaitingForLoading",
+      "Collect_QuickCart_FastUI",
+      "Collect_PC_ToCollectionHub_FastUI"
+    ],
+    "post_delay": 2600,
+    "template": [
+      "HomeCardThumbMirrorWarsReturnPC.png",
+      "HomeCardThumbGlupyPC.png",
+      "HomeCardThumbLapisPC.png",
+      "HomeCardThumbDarkGlupyPC.png",
+      "RedemptionHomeCardThumbLivePC.png",
+      "RedemptionHomeCardThumbLiveFullPC.png",
+      "RedemptionHomeCardThumbPC.png",
+      "RedemptionHomeCardThumbAltPC.png"
+    ],
+    "threshold": 0.56,
+    "doc": "PC collection return: reopen `游戏卡珍藏集` through the homepage thumbnail and settle on the shared `Collect_PackEnd_Ck` mark-complete branch."
+  },
+  "Collect_PC_CollectionMenuResetTop_Proxy": {
+    "recognition": "OCR",
+    "roi": [
+      110,
+      0,
+      260,
+      70
+    ],
+    "expected": [
+      ".*游戏卡珍藏集.*"
+    ],
+    "next": [
+      "Collect_QuickCart_Menu"
+    ]
+  },
+  "Collect_PC_ReturnCollectionReset": {
+    "recognition": "DirectHit",
+    "action": "DoNothing",
+    "next": [
+      "Collect_QuickCart_FastUI",
+      "Collect_PC_ToCollectionHub_FastUI",
+      "[JumpBack]Global_OnceHomeButton",
+      "Collect_PC_ToCollectionHub_FastUI",
+      "[JumpBack]Global_ToHomePage",
+      "Collect_PC_ToCollectionHub_FastUI"
+    ],
+    "post_delay": 1200,
+    "focus": "CM.N.PC collection fallback return",
+    "doc": "PC override: shared fallback that replaces `Global_QuickCart_MenuReset` inside Collect-only return paths."
+  },
+  "Collect_PC_StoryRowScan": {
+    "recognition": "DirectHit",
+    "action": "DoNothing",
+    "next": [
+      "Collect_Pack_Story_1",
+      "Collect_Pack_Story_2",
+      "Collect_Pack_Story_3",
+      "Collect_Pack_Story_4",
+      "Collect_Pack_Story_5",
+      "Collect_Pack_Story_6",
+      "Collect_Pack_Story_7",
+      "Collect_Pack_Story_8",
+      "Collect_Pack_Story_9",
+      "Collect_Pack_Story_10",
+      "Collect_Pack_Story_11",
+      "Collect_Pack_Story_12",
+      "Collect_Pack_Story_13",
+      "Collect_Pack_Story_14",
+      "Collect_Pack_Story_15",
+      "Collect_Pack_Story_16",
+      "Collect_Pack_Story_17",
+      "Collect_Pack_Story_18",
+      "Collect_Pack_Story_19",
+      "Collect_Pack_Story_20",
+      "Collect_PC_StoryRowSwipe"
+    ],
+    "post_delay": 200,
+    "doc": "PC override: scan the visible story-card shelf directly with the existing `Collect_Pack_Story_*` business nodes, then swipe the row only if no card in the current view is eligible."
+  },
+  "Collect_PC_StoryRowNormalize": {
+    "recognition": "OCR",
+    "action": "Custom",
+    "custom_action": "SmartSwipe",
+    "custom_action_param": {
+      "proxy_node": "Collect_PC_StoryRowNormalize_Proxy",
+      "action": "Swipe",
+      "begin": [
+        360,
+        170
+      ],
+      "end": [
+        1100,
+        170
+      ],
+      "align_y_to_reco_box": true,
+      "target_offset": [
+        0,
+        82
+      ],
+      "detect_roi": [
+        40,
+        92,
+        1200,
+        170
+      ],
+      "duration": 650,
+      "end_hold": 1000,
+      "direct_controller_swipe": true,
+      "controller_mode": "post_cursor",
+      "settle_delay": 1200,
+      "retry_times": 0,
+      "threshold": 1.0,
+      "short_side": 720
+    },
+    "post_delay": 1200,
+    "max_hit": 6,
+    "next": [
+      "Collect_PC_StoryRowNormalize"
+    ],
+    "on_error": [
+      "Collect_PC_StoryRowScan"
+    ],
+    "roi": [
+      36,
+      70,
+      500,
+      48
+    ],
+    "expected": [
+      ".*剧情游戏卡.*"
+    ],
+    "doc": "PC override: normalize the story shelf back to the leftmost visible position before the real scan starts, so reused Android card templates do not depend on the row's persisted scroll offset."
+  },
+  "Collect_PC_StoryRowSwipe": {
+    "recognition": "OCR",
+    "action": "Custom",
+    "custom_action": "SmartSwipe",
+    "custom_action_param": {
+      "proxy_node": "Collect_PC_StoryRowSwipe_Proxy",
+      "action": "Swipe",
+      "begin": [
+        1180,
+        170
+      ],
+      "end": [
+        930,
+        170
+      ],
+      "align_y_to_reco_box": true,
+      "target_offset": [
+        0,
+        82
+      ],
+      "detect_roi": [
+        40,
+        92,
+        1200,
+        170
+      ],
+      "duration": 500,
+      "end_hold": 1000,
+      "direct_controller_swipe": true,
+      "controller_mode": "post_cursor",
+      "settle_delay": 1200,
+      "retry_times": 0,
+      "threshold": 1.0,
+      "short_side": 720
+    },
+    "post_delay": 1400,
+    "max_hit": 10,
+    "next": [
+      "Collect_PC_StoryRowScan"
+    ],
+    "on_error": [
+      "Collect_QuickCart_Menu"
+    ],
+    "roi": [
+      36,
+      70,
+      500,
+      48
+    ],
+    "expected": [
+      ".*剧情游戏卡.*"
+    ],
+    "doc": "PC override: if no visible story card is eligible, drag the live story shelf horizontally and retry. The swipe is anchored to the row title so it stays attached to the correct shelf even if the page is partially scrolled."
+  },
+  "Collect_PC_CharacterRowScan": {
+    "recognition": "DirectHit",
+    "action": "DoNothing",
+    "next": [
+      "Collect_Pack_Character_1",
+      "Collect_Pack_Character_2",
+      "Collect_Pack_Character_3",
+      "Collect_Pack_Character_4",
+      "Collect_Pack_Character_5",
+      "Collect_Pack_Character_6",
+      "Collect_Pack_Character_7",
+      "Collect_Pack_Character_8",
+      "Collect_PC_CharacterRowSwipe"
+    ],
+    "post_delay": 200,
+    "doc": "PC override: scan the visible character-card shelf directly, then fall back to a row-level horizontal drag when the current view is exhausted."
+  },
+  "Collect_PC_CharacterRowNormalize": {
+    "recognition": "OCR",
+    "action": "Custom",
+    "custom_action": "SmartSwipe",
+    "custom_action_param": {
+      "proxy_node": "Collect_PC_CharacterRowNormalize_Proxy",
+      "action": "Swipe",
+      "begin": [
+        360,
+        360
+      ],
+      "end": [
+        1100,
+        360
+      ],
+      "align_y_to_reco_box": true,
+      "target_offset": [
+        0,
+        82
+      ],
+      "detect_roi": [
+        40,
+        280,
+        1200,
+        170
+      ],
+      "duration": 650,
+      "end_hold": 1000,
+      "direct_controller_swipe": true,
+      "controller_mode": "post_cursor",
+      "settle_delay": 1200,
+      "retry_times": 0,
+      "threshold": 1.0,
+      "short_side": 720
+    },
+    "post_delay": 1200,
+    "max_hit": 4,
+    "next": [
+      "Collect_PC_CharacterRowNormalize"
+    ],
+    "on_error": [
+      "Collect_PC_CharacterRowScan"
+    ],
+    "roi": [
+      36,
+      258,
+      500,
+      48
+    ],
+    "expected": [
+      ".*角色游戏卡.*"
+    ],
+    "doc": "PC override: normalize the character shelf to the left edge before scanning, keeping pack lookup stable across persisted horizontal scroll positions."
+  },
+  "Collect_PC_CharacterRowSwipe": {
+    "recognition": "OCR",
+    "action": "Custom",
+    "custom_action": "SmartSwipe",
+    "custom_action_param": {
+      "proxy_node": "Collect_PC_CharacterRowSwipe_Proxy",
+      "action": "Swipe",
+      "begin": [
+        1180,
+        360
+      ],
+      "end": [
+        930,
+        360
+      ],
+      "align_y_to_reco_box": true,
+      "target_offset": [
+        0,
+        82
+      ],
+      "detect_roi": [
+        40,
+        280,
+        1200,
+        170
+      ],
+      "duration": 500,
+      "end_hold": 1000,
+      "direct_controller_swipe": true,
+      "controller_mode": "post_cursor",
+      "settle_delay": 1200,
+      "retry_times": 0,
+      "threshold": 1.0,
+      "short_side": 720
+    },
+    "post_delay": 1400,
+    "max_hit": 6,
+    "next": [
+      "Collect_PC_CharacterRowScan"
+    ],
+    "on_error": [
+      "Collect_QuickCart_Menu"
+    ],
+    "roi": [
+      36,
+      258,
+      500,
+      48
+    ],
+    "expected": [
+      ".*角色游戏卡.*"
+    ],
+    "doc": "PC override: swipe the character-card row itself instead of inheriting Android's bottom drawer slot movement."
+  },
+  "Collect_PC_EventRowScan": {
+    "recognition": "DirectHit",
+    "action": "DoNothing",
+    "next": [
+      "Collect_Pack_Event_1",
+      "Collect_Pack_Event_2",
+      "Collect_Pack_Event_3",
+      "Collect_Pack_Event_4",
+      "Collect_PC_EventRowSwipe"
+    ],
+    "post_delay": 200,
+    "doc": "PC override: scan the visible event-card strip directly, then fall back to row swipes for the remaining event cards."
+  },
+  "Collect_PC_EventRowNormalize": {
+    "recognition": "OCR",
+    "action": "Custom",
+    "custom_action": "SmartSwipe",
+    "custom_action_param": {
+      "proxy_node": "Collect_PC_EventRowNormalize_Proxy",
+      "action": "Swipe",
+      "begin": [
+        360,
+        692
+      ],
+      "end": [
+        1100,
+        692
+      ],
+      "align_y_to_reco_box": true,
+      "target_offset": [
+        0,
+        32
+      ],
+      "detect_roi": [
+        40,
+        664,
+        1200,
+        56
+      ],
+      "duration": 650,
+      "end_hold": 1000,
+      "direct_controller_swipe": true,
+      "controller_mode": "post_cursor",
+      "settle_delay": 1200,
+      "retry_times": 0,
+      "threshold": 1.0,
+      "short_side": 720
+    },
+    "post_delay": 1200,
+    "max_hit": 4,
+    "next": [
+      "Collect_PC_EventRowNormalize"
+    ],
+    "on_error": [
+      "Collect_PC_EventRowScan"
+    ],
+    "roi": [
+      36,
+      648,
+      500,
+      46
+    ],
+    "expected": [
+      ".*活动游戏卡.*"
+    ],
+    "doc": "PC override: normalize the partially visible event shelf back to the left edge before scanning for reusable pack templates."
+  },
+  "Collect_PC_EventRowSwipe": {
+    "recognition": "OCR",
+    "action": "Custom",
+    "custom_action": "SmartSwipe",
+    "custom_action_param": {
+      "proxy_node": "Collect_PC_EventRowSwipe_Proxy",
+      "action": "Swipe",
+      "begin": [
+        1180,
+        692
+      ],
+      "end": [
+        930,
+        692
+      ],
+      "align_y_to_reco_box": true,
+      "target_offset": [
+        0,
+        32
+      ],
+      "detect_roi": [
+        40,
+        664,
+        1200,
+        56
+      ],
+      "duration": 500,
+      "end_hold": 1000,
+      "direct_controller_swipe": true,
+      "controller_mode": "post_cursor",
+      "settle_delay": 1200,
+      "retry_times": 0,
+      "threshold": 1.0,
+      "short_side": 720
+    },
+    "post_delay": 1400,
+    "max_hit": 4,
+    "next": [
+      "Collect_PC_EventRowScan"
+    ],
+    "on_error": [
+      "Collect_QuickCart_Menu"
+    ],
+    "roi": [
+      36,
+      648,
+      500,
+      46
+    ],
+    "expected": [
+      ".*活动游戏卡.*"
+    ],
+    "doc": "PC override: keep the event shelf swipe attached to the partially visible live event row rather than the removed Android quick-card drawer."
+  },
+  "Collect_Pack_Character_5": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "TemplateMatch",
+        "template": [
+          "Character5RouLabyrinthCardPC.png"
+        ],
+        "threshold": 0.74,
+        "roi": [
+          60,
+          280,
+          1180,
+          170
+        ]
+      },
+      {
+        "recognition": "Custom",
+        "custom_recognition": "CheckCoolDown",
+        "custom_recognition_param": {
+          "card_name": "Character_5_鲁的迷宫",
+          "cycle_type": "g_weekly"
+        }
+      }
+    ],
+    "box_index": 0,
+    "action": "Custom",
+    "custom_action": "PatchAndClick",
+    "custom_action_param": {
+      "node": "Collect_PackEnd_Ck",
+      "patch": {
+        "action": "Custom",
+        "custom_action": "MarkComplete",
+        "custom_action_param": {
+          "card_name": "Character_5_鲁的迷宫",
+          "cycle_type": "g_weekly"
+        }
+      },
+      "target_offset": [
+        -5,
+        -3,
+        0,
+        0
+      ]
+    },
+    "timeout": 1,
+    "post_delay": 5000,
+    "next": [
+      "[JumpBack]Global_WaitingForLoading",
+      "Collect_OperationsMain_Sandplay",
+      "Collect_PC_DialogueOverlaySkip",
+      "Collect_Pack_Character_5"
+    ],
+    "doc": "PC override: replace the Android `Q_cp5` matcher with a live PC `鲁的迷宫` card-face template from the collection shelf, then keep the shared cooldown patch and the dialogue-skip recovery branch for the in-card prologue."
+  }
+}

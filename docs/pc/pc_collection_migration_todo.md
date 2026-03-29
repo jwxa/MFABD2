@@ -70,7 +70,7 @@
 | P1 | `DONE` | 共享恢复：`Global_BackToQC1` | 根节点已改为 `DirectHit` dispatcher，并在 live 中走通 `Global_BackToPve2#_CardMenu -> _TouchPVEBook -> _FinBackMapPage`；剩余直接打到 `_Menu` 的旧调用转入 `Daily_HomePage` 等任务单独处理 | 改为“主页/卡内异常 -> 珍藏集 -> 目标剧情卡恢复”统一语义 | 根节点已不再依赖 `BusinQuickIcoGE`，live 证据见 `debug_pyapi/global_backtoqc1_20260330-000814` |
 | P1 | `DONE` | `Daily_HomePage` 餐馆/广场切卡 | `Daily_Busin_Quick_BackPVEPage_Str` 已切到共享 `Global_BackToQC1` collection root；`Daily_Square_Str/Menu/ToSquare` 也已从安卓 `QuickCart` 改到 `Home -> 游戏卡珍藏集 -> Fantasia Square`，并补齐玩法卡带行的动态拖动 fallback | 改为主页进入珍藏集后匹配目标卡带，再去餐馆/广场链路 | live 已两次跑通 `餐馆 -> 返回 -> 广场 -> 祈愿 -> 收口 -> Global_Hub_End`，证据见 `debug_pyapi/daily_square_hub_20260330-005958` / `debug_pyapi/daily_homepage_20260330-010138` / `debug_pyapi/daily_homepage_20260330-010840` |
 | P1 | `DONE` | `StartGame_Start` 异常起点恢复 | 已补 `StartGame_CardCollection_PC` / `StartGame_AtPack_*_PC`，并新增“故事地图 HUD + Home -> Global_BackToQC1_Fin”异常起点接受链 | 复用共享 collection 恢复与共享地图完成态，不新增重复地图节点 | `debug_pyapi/startgame_cardcollection_pc_20260330-030029` 与 `debug_pyapi/startgame_start_20260330-030604` 已分别证明“珍藏集起点”和“故事地图 HUD 起点”都能成功收口 |
-| P1 | `TODO` | `Collect_StartGame_HomePage` / `Collect_StartGame_HomePage_OnlyOnce` | `Collect_Launcher` / `Collect_Navigation` / `Collect_TeleportRecall` 仍整套依赖 `Collect_QuickCart_*` 与 `Global_QuickCart_MenuReset` | 改为 collection menu 分组、选卡、卡带内退出与召回恢复 | live 至少完成单章/完整链各 1 次有效进入与退出 |
+| P1 | `DOING` | `Collect_StartGame_HomePage` / `Collect_StartGame_HomePage_OnlyOnce` | collection 入口层已 live 走到 `Story_09_铁假面 -> Global_WaitingForLoading -> Collect_OperationsMain_Sandplay`；当前残留前移到 `Collect_Navigation / Collect_TeleportRecall` 的地图识别与召回分支 | 改为 collection menu 分组、选卡、卡带内退出与召回恢复 | live 至少完成单章/完整链各 1 次有效进入与退出 |
 | P2 | `HOLD` | `Weekly_Start` 残留恢复 | `Weekly_LastNight_End` 已绕开，但周常其余链仍可能依赖共享旧恢复；且 `LastNight` 长链当前按用户要求暂挂 | 在共享恢复切换后回归 weekly 全链，确认无旧 QuickCart 残留依赖 | weekly 非 LastNight 分支不回归旧恢复链 |
 | P2 | `TODO` | `Collect` 子模块文档/命名清理 | 现有命名仍以 `QuickCart` 为主 | PC override 层补充“collection 语义”，必要时保留安卓旧名但明确注释 | 文档能区分“安卓 QuickCart”与“PC Collection” |
 
@@ -110,7 +110,7 @@
 - `assets/resource/pipeline/Collect_Navigation.json`
 - `assets/resource/pipeline/Collect_TeleportRecall.json`
 - `assets/resource/PC/pipeline/Global_PC.json`
-- 预计新增 `assets/resource/PC/pipeline/Collect_PC.json`
+- `assets/resource/PC/pipeline/Collect_PC.json`
 
 改造点：
 
@@ -130,6 +130,14 @@
   - 先不要 PC 化整棵 `Collect_LocatePackFrame_* / Collect_PackProbe_*` 老树
   - 先把 `Collect_StartGame_* -> 新 PC collection 入口 -> 旧 Collect_Pack_* 业务节点 -> 新 PC collection 回流` 打通
   - 若首轮 live 发现进卡后落点不是 `pin.png` 箱庭，而是 `Run/Home HUD`，再补 `Collect_OperationsMain_Sandplay_PC`
+- 当前已完成：
+  - `Collect_PC_ToCollectionHub_Ready` / `Collect_PC_ToCollectionHub_Menu` 已拆分，主页缩略图点击不再在地图 HUD 上误触发
+  - `Collect_QuickCart_Menu` 已收紧为“标题 OCR + 可见分组行 OCR”
+  - `Collect_PC_CollectionMenuNormalizeAfterEntry` 已改为仅在 `剧情游戏卡` 行缺失时触发
+  - `Collect_Pack_Character_5` 已替换为 PC 专用卡面模板 `Character5RouLabyrinthCardPC.png`
+- 当前 blocker：
+  - `debug_pyapi/collect_startgame_homepage_20260330-071734` 已证明 collection 入口层可进入 `Story_09_铁假面`
+  - 目前更像是 `Collect_OperationsMain_ToAreaMap / Collect_FindTeleporCircle* / Collect_Tab3` 仍沿用安卓地图图标资源，导致进图后未能继续推进
 
 验收：
 
@@ -297,3 +305,19 @@
     - 回流：`Collect_QuickCart_FastUI` / `Collect_QuickCart_TargetMapEnd*` / `Collect_QuickCart_HomePageHub2`
     - 召回：`Collect_TeleportRecall.json` 中所有 `Global_QuickCart_MenuReset`
   - 主线按“新 PC collection 入口 -> 旧 Collect_Pack_* 业务节点 -> 新 PC collection 回流”推进
+- 2026-03-30：`Collect_StartGame_HomePage` 已完成第一轮 live 收口，当前状态从“入口待改”更新为“地图链待补”：
+  - `Collect_PC_ToCollectionHub_Ready` / `Collect_PC_ToCollectionHub_Menu` 已拆分
+  - `Collect_QuickCart_Menu` 已收紧为“标题 OCR + 可见分组行 OCR”
+  - `Collect_PC_CollectionMenuNormalizeAfterEntry` 已改为仅在 `剧情游戏卡` 行缺失时触发
+  - `Collect_Pack_Character_5` 已改用 `Character5RouLabyrinthCardPC.png`
+  - live 证据：
+    - `debug_pyapi/collect_startgame_homepage_20260330-071734`
+      - 已命中 `Collect_Pack_Story_9 -> Global_WaitingForLoading -> Collect_OperationsMain_Sandplay`
+    - `debug_pyapi/collect_startgame_homepage_20260330-070603`
+      - 旧安卓 `Q_cp5.png` 在 PC 珍藏集页误命中多个 `23x58` 小框
+  - 当前剩余 blocker：
+    - `Collect_OperationsMain_ToAreaMap`
+    - `Collect_FindPickupCat`
+    - `Collect_FindTeleporCircle0.9`
+    - `Collect_FindTeleporCircle`
+    - `Collect_Tab3`
