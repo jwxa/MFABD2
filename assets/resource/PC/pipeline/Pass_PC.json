@@ -227,8 +227,19 @@
       "foreground_hover_ms": 80,
       "press_ms": 60,
       "post_click_wait_ms": 120
+      ,
+      "verify_miss_all": [
+        "Pass_EnterPass"
+      ],
+      "require_verify": true,
+      "lenient_verify": false
     },
     "post_delay": 2200,
-    "doc": "PC override: on the real pass page, clicking the title OCR box does not leave the page. Use the actual top-left back arrow with cursor-capable fallback strategies."
+    "next": [
+      "Global_ToHomePage_Enter",
+      "Global_ToHomePage_HomeButton",
+      "Global_ToHomePage"
+    ],
+    "doc": "PC override: on the real pass page, clicking the title OCR box does not leave the page. Use the actual top-left back arrow with cursor-capable fallback strategies, and after the title disappears accept a direct home landing before falling back to the shared recovery chain."
   }
 }
