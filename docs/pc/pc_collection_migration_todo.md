@@ -68,8 +68,8 @@
 | P0 | `DOING` | 共享基础：Home 弹层清理 + 主页进入珍藏集 | 现有可复用能力分散在 `Weekly_PC.json` / `Redemption_PC.json` / `PVP_PC.json`；当前 `PVP` formal blocker 已收敛到 `Global_ToHomePage_HomePromoDismiss_PC` | 收敛出可复用的 Home cleanup + collection 入口 gate，减少后续重复实现 | `PVP/Weekly/Redemption` 等任务可直接复用主页缩略图点击 + `游戏卡珍藏集` settle，且 Home promo 在严格 verify 下可稳定消失 |
 | P0 | `DOING` | `PVP_TaskStart` | 已能从 `Home` 进入 `游戏卡珍藏集` 并命中 `Mirror Wars`；`赛季奖励` 遮罩与 `赛季结束` 负路径已吸收，当前待赛季开放后继续回归自动战斗正链 | 改为 `Home -> 游戏卡珍藏集 -> 玩法/PVP 卡带 -> 进入竞技场` | live 成功进入 PVP 并走完整日常分支或负路径收口 |
 | P1 | `DONE` | 共享恢复：`Global_BackToQC1` | 根节点已改为 `DirectHit` dispatcher，并在 live 中走通 `Global_BackToPve2#_CardMenu -> _TouchPVEBook -> _FinBackMapPage`；剩余直接打到 `_Menu` 的旧调用转入 `Daily_HomePage` 等任务单独处理 | 改为“主页/卡内异常 -> 珍藏集 -> 目标剧情卡恢复”统一语义 | 根节点已不再依赖 `BusinQuickIcoGE`，live 证据见 `debug_pyapi/global_backtoqc1_20260330-000814` |
-| P1 | `DOING` | `Daily_HomePage` 餐馆/广场切卡 | `Daily_Busin_Quick_BackPVEPage_Str` 已切到共享 `Global_BackToQC1` collection root 并 live 回到 `Global_BackToPve2#_FinBackMapPage`；剩余 `Daily_Square_Str/Menu/ToSquare` 仍走 `BusinQuickIcoGE` + QuickCart 菜单 | 改为主页进入珍藏集后匹配目标卡带，再去餐馆/广场链路 | live 跑通 `餐馆 -> 返回 -> 广场 -> 祈愿 -> 收口` |
-| P1 | `TODO` | `StartGame_Start` 异常起点恢复 | `StartGame_AtPack_FantasiaSquare` / `StartGame_AtPack_GoldenColosseum` 仍跳 `Global_BackToQC1` | 改为走新的共享 collection 恢复或更合适的主页恢复 | 异常起点不再落回旧 QuickCart 语义 |
+| P1 | `DONE` | `Daily_HomePage` 餐馆/广场切卡 | `Daily_Busin_Quick_BackPVEPage_Str` 已切到共享 `Global_BackToQC1` collection root；`Daily_Square_Str/Menu/ToSquare` 也已从安卓 `QuickCart` 改到 `Home -> 游戏卡珍藏集 -> Fantasia Square`，并补齐玩法卡带行的动态拖动 fallback | 改为主页进入珍藏集后匹配目标卡带，再去餐馆/广场链路 | live 已两次跑通 `餐馆 -> 返回 -> 广场 -> 祈愿 -> 收口 -> Global_Hub_End`，证据见 `debug_pyapi/daily_square_hub_20260330-005958` / `debug_pyapi/daily_homepage_20260330-010138` / `debug_pyapi/daily_homepage_20260330-010840` |
+| P1 | `DONE` | `StartGame_Start` 异常起点恢复 | 已补 `StartGame_CardCollection_PC` / `StartGame_AtPack_*_PC`，并新增“故事地图 HUD + Home -> Global_BackToQC1_Fin”异常起点接受链 | 复用共享 collection 恢复与共享地图完成态，不新增重复地图节点 | `debug_pyapi/startgame_cardcollection_pc_20260330-030029` 与 `debug_pyapi/startgame_start_20260330-030604` 已分别证明“珍藏集起点”和“故事地图 HUD 起点”都能成功收口 |
 | P1 | `TODO` | `Collect_StartGame_HomePage` / `Collect_StartGame_HomePage_OnlyOnce` | `Collect_Launcher` / `Collect_Navigation` / `Collect_TeleportRecall` 仍整套依赖 `Collect_QuickCart_*` 与 `Global_QuickCart_MenuReset` | 改为 collection menu 分组、选卡、卡带内退出与召回恢复 | live 至少完成单章/完整链各 1 次有效进入与退出 |
 | P2 | `HOLD` | `Weekly_Start` 残留恢复 | `Weekly_LastNight_End` 已绕开，但周常其余链仍可能依赖共享旧恢复；且 `LastNight` 长链当前按用户要求暂挂 | 在共享恢复切换后回归 weekly 全链，确认无旧 QuickCart 残留依赖 | weekly 非 LastNight 分支不回归旧恢复链 |
 | P2 | `TODO` | `Collect` 子模块文档/命名清理 | 现有命名仍以 `QuickCart` 为主 | PC override 层补充“collection 语义”，必要时保留安卓旧名但明确注释 | 文档能区分“安卓 QuickCart”与“PC Collection” |
@@ -161,6 +161,7 @@
 - `Daily_Square_Str`
 - `Daily_Square_Menu`
 - `Daily_Square_ToSquare`
+- `Daily_Square_PC_CardShelfSwipe`
 - `Daily_FantasiaSquare.on_error -> Global_BackToQC1`
 - `Daily_Pray -> Global_BackToQC1`
 
@@ -168,6 +169,7 @@
 
 - 餐馆链结束后可回到目标卡带/主页，不依赖旧 QuickCart
 - 广场链可稳定进入并完成祈愿
+- `广场` 不在当前视野时，横向拖动必须锚定玩法行真实卡带标签，而不是标题栏/写死 y
 - 失败时显式回收，不死循环
 
 ### 5. `StartGame_Start`
@@ -177,25 +179,31 @@
 - `assets/resource/pipeline/StartGame.json`
 - 复用新的 `Global_PC` collection 恢复
 
-改造点：
+状态：
 
-- `StartGame_AtPack_FantasiaSquare -> Global_BackToQC1`
-- `StartGame_AtPack_GoldenColosseum -> Global_BackToQC1`
+- 已完成
+
+本轮结论：
+
+- `StartGame_CardCollection_PC` 已吸收“客户端直接停在 `游戏卡珍藏集`”的异常起点，并 live 进入 `Global_BackToQC1`
+- `StartGame_AtPack_FantasiaSquare_PC` / `StartGame_AtPack_GoldenColosseum_PC` 已覆盖两类已知卡带内异常起点
+- 新增共享接受链：`故事地图 HUD + Home -> Global_BackToQC1_Fin`
+  - 这样 `立刻前往探索告示板` 这类地图内任务文案不再被误当成新弹窗页
 
 验收：
 
-- 冷启动之外的“已在某个卡带页面”异常起点，仍能回到正确生产起点
+- `debug_pyapi/startgame_cardcollection_pc_20260330-030029`
+- `debug_pyapi/startgame_start_20260330-030604`
 
 ## 执行顺序
 
 1. 共享 `Home` 弹层清理（先打通 `Global_ToHomePage_HomePromoDismiss_PC`）
 2. `PVP_TaskStart`
-3. `Daily_HomePage`
-4. `StartGame_Start`
-5. `Collect_StartGame_HomePage_OnlyOnce`
-6. `Collect_StartGame_HomePage`
-7. `Weekly_Start` 残留恢复（待用户解除暂挂后回归）
-8. `Collect_TeleportRecall` / 文档清理
+3. `Collect_StartGame_HomePage_OnlyOnce`
+4. `Collect_StartGame_HomePage`
+5. `Daily_HomePage`（已闭环，仅保留拖动 fallback 专项回归观察）
+6. `Weekly_Start` 残留恢复（待用户解除暂挂后回归）
+7. `Collect_TeleportRecall` / 文档清理
 
 ## 进度记录
 
@@ -254,4 +262,11 @@
   - 改为直跳共享 `Global_BackToQC1` root 后成功：`debug_pyapi/daily_busin_quick_backpvepage_str_20260330-002245`
     - `Daily_Busin_Quick_BackPVEPage_Str => Global_BackToQC1 => Global_BackToPve2#_CardMenu -> _TouchPVEBook -> _FinBackMapPage`
     - `Tasker.Task.Succeeded`
-  - `Daily_HomePage` 当前剩余 collection blocker 收敛为 `Daily_Square_Str / Daily_Square_Menu / Daily_Square_ToSquare`
+- 2026-03-30：`Daily_HomePage` 已完成 PC collection 化并通过两次全链回归：
+  - `Daily_Square_Str / Daily_Square_Menu / Daily_Square_ToSquare` 已切到 `Home -> 游戏卡珍藏集 -> Fantasia Square`
+  - `Daily_Square_ToSquare` 改为 live `Fantasia Square` 卡面模板优先，`广场` OCR 仅兜底，避免 720p 下标签退化成 `场/HNI` 等碎片
+  - `Daily_Square_PC_CardShelfSwipe` 新增/修正为：锚定玩法行已可见卡带底部标签（`PVP / 挑战 / 成长 / 混战 / 经营`）后再回推卡面 y，显式规避误吸顶部 `游戏卡珍藏集` 标题
+  - live 证据：
+    - `debug_pyapi/daily_square_hub_20260330-005958`
+    - `debug_pyapi/daily_homepage_20260330-010138`
+    - `debug_pyapi/daily_homepage_20260330-010840`

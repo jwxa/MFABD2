@@ -142,6 +142,13 @@
 - 点击前主动激活目标窗口，减少 Win32 后台点击与遮挡干扰
 - 进程启动后主动启用 `PerMonitorV2` DPI awareness，避免点击坐标与屏幕物理像素不一致
 
+当前正式执行口径（2026-03-30 更新）：
+
+- 用户当前正在使用的游戏窗体视为**标准基线窗体**
+- `scripts/pc_run_task.py` 不再默认强制 `1280x720 client`
+- 只有在用户明确要求，或已确认当前窗体尺寸偏离基线并阻塞识别/点击时，才显式使用 `--force-720p` / `--force-client-size`
+- 禁止并行运行多个会操作游戏窗体的任务；否则多个进程各自 `resize/restore` 会污染验证结论
+
 ## 设计原则
 
 ### KISS
@@ -360,7 +367,7 @@ python scripts/pc_capture.py --pid 54776 --force-720p --tag p1_force720_exact --
 - 历史样本表明 `PostMessageWithCursorPos` / `SendMessageWithCursorPos` 在部分页面确实更容易命中，但它们会带来肉眼可见的鼠标瞬移
 - 当前分支已把 `assets/interface.json` 中 `PC客户端.win32.mouse` 回退为 **后台安全默认值** `PostMessage`
 - `scripts/pc_run_task.py` / `scripts/pc_click.py` 现已默认拒绝 `*_cursor` / `seize` / `real` 这类会抢光标或焦点的模式，除非显式传入允许参数
-- `scripts/pc_run_task.py` 现默认会在执行前记录原始窗体 placement，并在任务结束后自动恢复；如需保留强制 720p 后的窗体大小，可显式传 `--no-restore-window`
+- `scripts/pc_run_task.py` 现默认会在执行前记录原始窗体 placement，并在任务结束后自动恢复；当前默认**不再**强制改到 `1280x720`，如确需校准可显式传 `--force-720p`，如需保留临时改动后的窗体大小可显式传 `--no-restore-window`
 - `scripts/pc_capture.py` 现也默认只允许 MAA 后台截图；若要退回桌面前台截图，必须显式允许
 - 后续仍需继续验证：
   - 纯后台 `PostMessage` 在登录早期界面的稳定性

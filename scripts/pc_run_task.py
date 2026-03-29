@@ -32,8 +32,10 @@ from maa.toolkit import Toolkit
 from pc_capture import (
     _enable_dpi_awareness,
     _get_client_size,
+    _get_window_placement,
     _is_window_minimized,
     _resize_window_client,
+    _restore_window_placement,
     _restore_window,
 )
 
@@ -172,14 +174,14 @@ def parse_args() -> argparse.Namespace:
         "--force-720p",
         dest="force_720p",
         action="store_true",
-        default=True,
-        help="Resize the game client area to 1280x720 before task execution (default: enabled).",
+        default=False,
+        help="Resize the game client area to 1280x720 before task execution.",
     )
     parser.add_argument(
         "--no-force-720p",
         dest="force_720p",
         action="store_false",
-        help="Disable the default 1280x720 client resize before task execution.",
+        help="Keep the current game client size before task execution (default).",
     )
     parser.add_argument(
         "--force-client-size",
@@ -187,6 +189,19 @@ def parse_args() -> argparse.Namespace:
         type=int,
         metavar=("WIDTH", "HEIGHT"),
         help="Resize the game client area to an explicit size before task execution.",
+    )
+    parser.add_argument(
+        "--restore-window",
+        dest="restore_window",
+        action="store_true",
+        default=True,
+        help="Restore the original window placement after the task exits (default: enabled).",
+    )
+    parser.add_argument(
+        "--no-restore-window",
+        dest="restore_window",
+        action="store_false",
+        help="Keep the resized task window placement after execution.",
     )
     return parser.parse_args()
 
@@ -495,9 +510,20 @@ def main() -> int:
     run_dir = make_run_dir(args.log_root.resolve(), args.entry)
     configure_logging(run_dir, args.stdout_level, args.save_draw, args.save_on_error)
 
-    if _is_window_minimized(int(target_window.hwnd)):
+    hwnd = int(target_window.hwnd)
+    original_window_placement = _get_window_placement(hwnd) if args.restore_window else None
+    original_client_size = _get_client_size(hwnd) if args.restore_window else None
+    if original_window_placement is not None and original_client_size is not None:
+        print(
+            "window snapshot: "
+            f"show_cmd={original_window_placement.show_cmd} "
+            f"normal_rect={original_window_placement.normal_rect} "
+            f"client={original_client_size[0]}x{original_client_size[1]}"
+        )
+
+    if _is_window_minimized(hwnd):
         print("window is minimized; restoring it before task run...")
-        _restore_window(int(target_window.hwnd), activate=False)
+        _restore_window(hwnd, activate=False)
 
     requested_client_size: tuple[int, int] | None = None
     if args.force_client_size:
@@ -506,9 +532,9 @@ def main() -> int:
         requested_client_size = (1280, 720)
 
     if requested_client_size is not None:
-        before_size = _get_client_size(int(target_window.hwnd))
+        before_size = _get_client_size(hwnd)
         after_size = _resize_window_client(
-            int(target_window.hwnd),
+            hwnd,
             requested_client_size[0],
             requested_client_size[1],
             activate_on_restore=False,
@@ -520,9 +546,16 @@ def main() -> int:
             f"after={after_size[0]}x{after_size[1]} "
             f"dpi_awareness={dpi_mode}"
         )
+    else:
+        current_size = _get_client_size(hwnd)
+        print(
+            "client resize: skipped "
+            f"using_current={current_size[0]}x{current_size[1]} "
+            f"dpi_awareness={dpi_mode}"
+        )
 
     controller = Win32Controller(
-        target_window.hwnd,
+        hwnd,
         int(SCREENCAP_METHODS[args.screencap]),
         int(INPUT_METHODS[resolved_mouse]),
         int(INPUT_METHODS[resolved_keyboard]),
@@ -632,6 +665,24 @@ def main() -> int:
             except Exception:
                 pass
         stop_agent_process(agent_process)
+        if original_window_placement is not None:
+            try:
+                _restore_window_placement(hwnd, original_window_placement)
+                restored_client_size = _get_client_size(hwnd)
+                if restored_client_size is not None:
+                    print(
+                        "window restore: "
+                        f"show_cmd={original_window_placement.show_cmd} "
+                        f"client={restored_client_size[0]}x{restored_client_size[1]}"
+                    )
+                else:
+                    print(
+                        "window restore: "
+                        f"show_cmd={original_window_placement.show_cmd} "
+                        "client=unknown"
+                    )
+            except Exception as exc:
+                print(f"window restore failed: {exc}", file=sys.stderr)
 
 
 if __name__ == "__main__":
