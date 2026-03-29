@@ -1,0 +1,243 @@
+# PC 卡带入口统一迁移 TODO
+
+最后更新：2026-03-29
+维护分支：`feature/pc_bd2`
+
+## 目标
+
+把 PC 端中仍沿用安卓“快速卡带 / QuickCart”切换语义、且**目标页面在卡带内部**的任务，统一迁移到：
+
+`Home -> 右下角游戏卡缩略图 -> 游戏卡珍藏集 -> 匹配目标卡带 -> 进入`
+
+范围澄清（2026-03-29 用户确认）：
+
+- `Home` 仍然是所有任务的统一起点。
+- 只有“目标页面在卡带内部”的任务，PC 才需要从 `Home` 切到 `卡带缩略图 + 游戏卡珍藏集`。
+- `Gacha`、`Equip`、`Event`、`QuickHunt` 这类 Home 原生入口任务，不纳入这次 collection 迁移。
+
+约束：
+
+- 只做 PC override，不回写安卓主链语义。
+- 优先复用已验证的 `Weekly_LastNight` / `Redemption` 主页卡带缩略图与 `游戏卡珍藏集` gate。
+- 优先 OCR / 模板 / `SmartClick(reco_box_center)`，避免新增死坐标。
+- 先覆盖生产环境已勾选任务，再处理共享恢复链和非生产链路。
+
+## 生产配置勾选映射
+
+生产环境 `config/instances/default.json` 当前已勾选任务里，与本轮 collection 迁移直接相关的有：
+
+- `PVP_TaskStart`
+- `Collect_StartGame_HomePage_OnlyOnce`
+- `Collect_StartGame_HomePage`
+- `Daily_HomePage`
+- `Weekly_Start`
+- `Redemption_HomePage`
+- `StartGame_Start`
+  - 仅其“异常起点已落在卡带/卡带内页面”时需要复用 collection 恢复。
+
+生产环境已勾选、但**不纳入**本轮 collection 迁移的 Home 原生入口任务：
+
+- `Gacha_HomePage`
+- `Equip_HomePage`
+- `Event_HomePage`
+- `QuickHunt_Start`
+- `RewardsDaily_Start`
+- `Activities_Start`
+- `Pass_HomePage`
+- `Mail_HomePage`
+
+## 已确认无需改造
+
+- `Gacha_HomePage`
+  - 已走首页左下入口，不依赖 `QuickCart`。
+- `Equip_HomePage`
+  - 已走地图/HUD 入口与技能页，不依赖 `QuickCart`。
+- `Event_HomePage`
+  - 当前 PC 适配集中在活动页/战斗页，不依赖 `QuickCart`。
+- `Redemption_HomePage`
+  - 已迁移到 `Home -> 游戏卡珍藏集 -> Evil Castle`。
+- `Weekly_LastNight_HomePage`
+  - 已迁移到 `Home -> 游戏卡珍藏集 -> LAST NIGHT`。
+- `QuickHunt_Start`
+  - 已走首页 `快速狩猎` 入口，不再依赖 `QuickCart`。
+
+## 待办总览
+
+| 优先级 | 状态 | 任务/模块 | 现状 | 改造目标 | 验收 |
+| --- | --- | --- | --- | --- | --- |
+| P0 | `DOING` | 共享基础：Home 弹层清理 + 主页进入珍藏集 | 现有可复用能力分散在 `Weekly_PC.json` / `Redemption_PC.json` / `PVP_PC.json`；当前 `PVP` formal blocker 已收敛到 `Global_ToHomePage_HomePromoDismiss_PC` | 收敛出可复用的 Home cleanup + collection 入口 gate，减少后续重复实现 | `PVP/Weekly/Redemption` 等任务可直接复用主页缩略图点击 + `游戏卡珍藏集` settle，且 Home promo 在严格 verify 下可稳定消失 |
+| P0 | `DOING` | `PVP_TaskStart` | 已能从 `Home` 进入 `游戏卡珍藏集` 并命中 `Mirror Wars`；`赛季奖励` 遮罩与 `赛季结束` 负路径已吸收，当前待赛季开放后继续回归自动战斗正链 | 改为 `Home -> 游戏卡珍藏集 -> 玩法/PVP 卡带 -> 进入竞技场` | live 成功进入 PVP 并走完整日常分支或负路径收口 |
+| P1 | `TODO` | 共享恢复：`Global_BackToQC1` | 仍是 PC 版“快速卡带恢复到剧情卡 1” | 改为“主页/卡内异常 -> 珍藏集 -> 目标剧情卡恢复”统一语义 | 被 `StartGame` / `Daily` / `PVP` 等调用时不再依赖 `BusinQuickIcoGE` |
+| P1 | `TODO` | `Daily_HomePage` 餐馆/广场切卡 | `Daily_Busin_Quick_BackPVEPage_Str`、`Daily_Square_Str/Menu` 仍走 `BusinQuickIcoGE` + QuickCart 菜单 | 改为主页进入珍藏集后匹配目标卡带，再去餐馆/广场链路 | live 跑通 `餐馆 -> 返回 -> 广场 -> 祈愿 -> 收口` |
+| P1 | `TODO` | `StartGame_Start` 异常起点恢复 | `StartGame_AtPack_FantasiaSquare` / `StartGame_AtPack_GoldenColosseum` 仍跳 `Global_BackToQC1` | 改为走新的共享 collection 恢复或更合适的主页恢复 | 异常起点不再落回旧 QuickCart 语义 |
+| P1 | `TODO` | `Collect_StartGame_HomePage` / `Collect_StartGame_HomePage_OnlyOnce` | `Collect_Launcher` / `Collect_Navigation` / `Collect_TeleportRecall` 仍整套依赖 `Collect_QuickCart_*` 与 `Global_QuickCart_MenuReset` | 改为 collection menu 分组、选卡、卡带内退出与召回恢复 | live 至少完成单章/完整链各 1 次有效进入与退出 |
+| P2 | `HOLD` | `Weekly_Start` 残留恢复 | `Weekly_LastNight_End` 已绕开，但周常其余链仍可能依赖共享旧恢复；且 `LastNight` 长链当前按用户要求暂挂 | 在共享恢复切换后回归 weekly 全链，确认无旧 QuickCart 残留依赖 | weekly 非 LastNight 分支不回归旧恢复链 |
+| P2 | `TODO` | `Collect` 子模块文档/命名清理 | 现有命名仍以 `QuickCart` 为主 | PC override 层补充“collection 语义”，必要时保留安卓旧名但明确注释 | 文档能区分“安卓 QuickCart”与“PC Collection” |
+
+## 逐项拆解
+
+### 1. `PVP_TaskStart`
+
+涉及文件：
+
+- `assets/resource/pipeline/PVP.json`
+- 新增 `assets/resource/PC/pipeline/PVP_PC.json`
+- 可能复用 `assets/resource/PC/pipeline/Weekly_PC.json`
+- 可能复用 `assets/resource/PC/pipeline/Redemption_PC.json`
+
+改造点：
+
+- 替换 `PVP_PullUp_QuickCart`
+- 替换 `PVP_PullUp_QuickCart_FastUI`
+- 替换 `PVP_PullUp_QuickCart_MC_Sort`
+- 替换 `PVP_PullUp_QuickCart_MC_Isenable`
+- 替换 `PVP_PullUp_QuickCart_PVP`
+- 视 live 需要补 `PVP` 卡带模板/OCR gate
+- 评估 `PVP` 完成后 `Global_BackToQC1` 的退出路径是否也要同步改造
+
+验收：
+
+- 从真实 Home 起跑
+- 稳定进入 `游戏卡珍藏集`
+- 能在动态排序下正确命中 `PVP` 卡带
+- 能进入竞技场页，并在“无票/票不足/已打完”情况下正常收口
+
+### 2. `Collect_StartGame_HomePage` / `Collect_StartGame_HomePage_OnlyOnce`
+
+涉及文件：
+
+- `assets/resource/pipeline/Collect_Launcher.json`
+- `assets/resource/pipeline/Collect_Navigation.json`
+- `assets/resource/pipeline/Collect_TeleportRecall.json`
+- `assets/resource/PC/pipeline/Global_PC.json`
+- 预计新增 `assets/resource/PC/pipeline/Collect_PC.json`
+
+改造点：
+
+- 入口：`Collect_Sandplay -> Collect_QuickCart_Menu` 改为 collection menu dispatcher
+- 分组：故事/角色/活动卡带分类选择从 QuickCart 标签改为珍藏集分组/可见卡架
+- 退出：`Collect_QuickCart_TargetMapEnd` 与 `Collect_QuickCart_HomePageHub2` 改为 PC collection 恢复
+- 召回：`Collect_TeleportRecall` 中 `Global_QuickCart_MenuReset` 改为新的 collection 恢复入口
+
+验收：
+
+- `OnlyOnce` 至少成功进入 1 张目标卡带并退出
+- `完整` 链至少验证一次“进卡 -> 箱庭 -> 退出 -> 下一张/收口”
+- 卡带内失败恢复不再要求打开 QuickCart 抽屉
+
+### 3. 共享恢复链
+
+涉及文件：
+
+- `assets/resource/pipeline/Global.json`
+- `assets/resource/PC/pipeline/Global_PC.json`
+
+改造点：
+
+- 重新定义 PC 侧 `Global_BackToQC1`
+- 必要时新增：
+  - `Global_PC_ToCollectionHub`
+  - `Global_PC_CollectionMenu`
+  - `Global_PC_SelectStoryPack`
+  - `Global_PC_SelectPveCard`
+- 保留旧节点名兼容调用方，但语义切到 collection
+
+验收：
+
+- 任何调用 `Global_BackToQC1` 的 PC 任务，不再依赖 `BusinQuickIcoGE.png`
+- 从广场、餐馆、竞技场、异常卡带起点都能稳定恢复
+
+### 4. `Daily_HomePage`
+
+涉及文件：
+
+- `assets/resource/pipeline/Daily.json`
+- `assets/resource/PC/pipeline/Daily_PC.json`
+- 复用/依赖新的 `Global_PC` collection 恢复
+
+改造点：
+
+- `Daily_Busin_Quick_BackPVEPage_Str`
+- `Daily_Square_Str`
+- `Daily_Square_Menu`
+- `Daily_Square_ToSquare`
+- `Daily_FantasiaSquare.on_error -> Global_BackToQC1`
+- `Daily_Pray -> Global_BackToQC1`
+
+验收：
+
+- 餐馆链结束后可回到目标卡带/主页，不依赖旧 QuickCart
+- 广场链可稳定进入并完成祈愿
+- 失败时显式回收，不死循环
+
+### 5. `StartGame_Start`
+
+涉及文件：
+
+- `assets/resource/pipeline/StartGame.json`
+- 复用新的 `Global_PC` collection 恢复
+
+改造点：
+
+- `StartGame_AtPack_FantasiaSquare -> Global_BackToQC1`
+- `StartGame_AtPack_GoldenColosseum -> Global_BackToQC1`
+
+验收：
+
+- 冷启动之外的“已在某个卡带页面”异常起点，仍能回到正确生产起点
+
+## 执行顺序
+
+1. 共享 `Home` 弹层清理（先打通 `Global_ToHomePage_HomePromoDismiss_PC`）
+2. `PVP_TaskStart`
+3. 共享恢复链最小落地（`Global_BackToQC1`）
+4. `Daily_HomePage`
+5. `StartGame_Start`
+6. `Collect_StartGame_HomePage_OnlyOnce`
+7. `Collect_StartGame_HomePage`
+8. `Weekly_Start` 残留恢复（待用户解除暂挂后回归）
+9. `Collect_TeleportRecall` / 文档清理
+
+## 进度记录
+
+- 2026-03-29：结合生产环境 `config/instances/default.json` 与用户最新范围澄清，确认本轮 collection 迁移/回归的优先对象为：
+  - `PVP_TaskStart`
+  - `Collect_StartGame_HomePage_OnlyOnce`
+  - `Collect_StartGame_HomePage`
+  - `Daily_HomePage`
+  - `StartGame_Start`（仅异常卡带起点恢复）
+  - `Weekly_Start`（仅共享恢复残留；`LastNight` 长链继续按用户要求暂挂）
+  - `Redemption_HomePage`（已首轮打通，保留 `QuickBatt / QuickBattNoAP / 结算` 分支后续回归）
+- 2026-03-29：确认已完成 collection 化、当前无需纳入本轮改造的任务：
+  - `Weekly_LastNight_HomePage`
+  - `Redemption_HomePage`
+  - `QuickHunt_Start`
+  - `Gacha_HomePage`
+  - `Equip_HomePage`
+  - `Event_HomePage`
+- 2026-03-29：确认生产环境已勾选但不纳入本轮 collection 迁移的 Home 原生入口任务为：
+  - `Gacha_HomePage`
+  - `Equip_HomePage`
+  - `Event_HomePage`
+  - `QuickHunt_Start`
+  - `RewardsDaily_Start`
+  - `Activities_Start`
+  - `Pass_HomePage`
+  - `Mail_HomePage`
+- 2026-03-29：`PVP_TaskStart` 第一轮 live 已验证：
+  - `PVP_PC_CollectionMenu` 能稳定识别 `游戏卡珍藏集`
+  - `PVP_PC_MirrorWars` 已成功命中并点击 `Mirror Wars`
+  - 当前剩余阻塞不在选卡，而在进场后会先弹 `赛季奖励/点击画面返回` 类遮罩，需要在 `PVP_PC_MirrorWars` 后续判定中吸收这些安卓同语义弹窗
+- 2026-03-29：确认 `PVP_PVPMes2` 的安卓 ROI 在 PC 上过低，无法识别 `赛季奖励 -> 点击画面即可返回`，已在 `PVP_PC.json` 中新增同名 PC override，扩大 ROI 并兼容 `赛季奖励` 标题识别。
+- 2026-03-29：live 进一步确认 `PVP_PVPMes2` 默认点击 OCR 最优框会落在标题区域，PC 不会收层；已改为识别成功后固定点击底部 `点击画面即可返回` 提示区。
+- 2026-03-29：`PVP_TaskStart` 当前新的共享 blocker 已收敛到 `Global_ToHomePage_HomePromoDismiss_PC`
+  - `safe + --allow-intrusive-input` 严格验证下，旧的“空白区关闭 banner”已证伪。
+  - 当前优先验证方向改为共享 `Home promo` 清理，而不是继续扩大 `PVP` 选卡逻辑。
+- 2026-03-29：`PVP_TaskStart` 已补齐竞技场 off-season 负路径：
+  - `PVP_SeasonEndedHeader_PC` 会在布阵页先识别顶部 `结束` 并直接 `StopTask`
+  - `PVP_AutoBattleBlockedSeasonToast_PC` 作为兜底，会在误点 `自动战斗` 后识别 `可在赛季结算完成后确认。` 并停止
+  - live 证据：
+    - `debug_pyapi/pc_fullscreenocr_probe_20260329-235213`
+    - `debug_pyapi/pvp_pc_battlelineup_20260329-235117`
+    - `debug_pyapi/pvp_pc_battlelineup_20260329-235248`
+  - 当前 `PVP` 剩余工作回到“等待赛季开放后补齐自动战斗正链 formal 回归”，不再卡死在赛季结束现场。

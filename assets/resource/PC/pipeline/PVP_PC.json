@@ -1,0 +1,489 @@
+{
+  "PVP_TaskStart": {
+    "next": [
+      "PVP_Sandplay",
+      "[JumpBack]PVP_PerPetTask",
+      "[JumpBack]PVP_PVPMes",
+      "[JumpBack]PVP_PVPMes2",
+      "[JumpBack]PVP_PerOperationsMain_Error",
+      "PVP_PC_CollectionMenu",
+      "PVP_PC_HomePopupCloseX",
+      "PVP_PC_HomePopupBlank_PC",
+      "PVP_PC_ToCollectionHub"
+    ],
+    "timeout": 5000,
+    "on_error": [
+      "PVP_WorkaroundIn_Start"
+    ],
+    "doc": "PC override: keep `Home` as the task entry, but replace the Android-only `QuickCart` drawer branch with the verified live PC collection route `Home -> bottom-right game-card thumbnail -> 游戏卡珍藏集 -> Mirror Wars`."
+  },
+  "PVP_PC_HomePopupCloseX": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "PVP_PC_HomePopupCloseX",
+      "PVP_PC_HomePopupBlank_PC",
+      "PVP_PC_ToCollectionHub"
+    ],
+    "post_delay": 800,
+    "roi": [
+      830,
+      150,
+      220,
+      90
+    ],
+    "template": [
+      "PopupCloseXWhitePC.png",
+      "PopupCloseXDarkPC.png"
+    ],
+    "threshold": 0.8,
+    "doc": "PC override: close the standard centered homepage popup X before entering the collection view, so the popup does not absorb the cartridge-thumbnail click."
+  },
+  "PVP_PC_HomePopupBlank_PC": {
+    "recognition": "TemplateMatch",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        60,
+        460
+      ],
+      "detect_roi": [
+        220,
+        120,
+        820,
+        500
+      ],
+      "settle_delay": 1800,
+      "retry_times": 0,
+      "threshold": 18.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 100,
+      "press_ms": 70,
+      "post_click_wait_ms": 120
+    },
+    "next": [
+      "PVP_PC_HomePopupCloseX",
+      "PVP_PC_ToCollectionHub"
+    ],
+    "post_delay": 900,
+    "roi": [
+      32,
+      136,
+      108,
+      86
+    ],
+    "template": [
+      "MainBotmBusinGE.png",
+      "MainBotmBusin_F_GE.png"
+    ],
+    "threshold": 0.6,
+    "doc": "PC override: mirror the homepage blank-area cleanup before clicking the bottom-right cartridge thumbnail, but use `SmartClick` so debug/intrusive runs can escalate to a real click when the live PC banner ignores background input."
+  },
+  "PVP_PC_ToCollectionHub": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      1080,
+      585,
+      170,
+      125
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        32,
+        0
+      ],
+      "detect_roi": [
+        1080,
+        585,
+        170,
+        125
+      ],
+      "settle_delay": 3200,
+      "retry_times": 0,
+      "threshold": 10.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "PVP_PC_CollectionMenu",
+        "Global_WaitingForLoading"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "[JumpBack]Global_WaitingForLoading",
+      "PVP_PC_CollectionMenu",
+      "PVP_PC_ToCollectionHub"
+    ],
+    "post_delay": 2600,
+    "template": [
+      "HomeCardThumbMirrorWarsReturnPC.png",
+      "HomeCardThumbGlupyPC.png",
+      "HomeCardThumbLapisPC.png",
+      "HomeCardThumbDarkGlupyPC.png",
+      "RedemptionHomeCardThumbLivePC.png",
+      "RedemptionHomeCardThumbPC.png",
+      "RedemptionHomeCardThumbAltPC.png"
+    ],
+    "threshold": 0.58,
+    "doc": "PC override: for card-bound tasks, enter the stable live collection view through the bottom-right game-card thumbnail instead of Android's `QuickCart` drawer. The template set also includes the confirmed `Mirror Wars / 返回战场` homepage variant so PVP can still reopen `游戏卡珍藏集` when the current live homepage card is already bound to Mirror Wars."
+  },
+  "PVP_PC_CollectionMenu": {
+    "recognition": "OCR",
+    "roi": [
+      110,
+      0,
+      240,
+      70
+    ],
+    "expected": [
+      ".*卡.*珍藏集.*"
+    ],
+    "next": [
+      "PVP_PC_MirrorWars"
+    ],
+    "doc": "PC collection gate: once `游戏卡珍藏集` is visible, search the gameplay shelf directly instead of switching Android `QuickCart` tabs."
+  },
+  "PVP_PC_BattleLineup": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      1030,
+      590,
+      250,
+      120
+    ],
+    "template": [
+      "PVPBattleLineupPC.png"
+    ],
+    "threshold": 0.6,
+    "next": [
+      "PVP_SeasonEndedHeader_PC",
+      "PVP_AutoBattle"
+    ],
+    "doc": "PC arena lineup settle gate: after entering `Mirror Wars`, accept the live bottom-right `BATTLE` button layout as a successful landing before continuing into the shared auto-battle flow."
+  },
+  "PVP_SeasonEndedHeader_PC": {
+    "recognition": "OCR",
+    "action": "StopTask",
+    "roi": [
+      46,
+      0,
+      430,
+      110
+    ],
+    "expected": [
+      ".*结束.*"
+    ],
+    "focus": "PM.PVP.赛季结束-顶部状态(PC)",
+    "doc": "PC seasonal guard: when Mirror Wars lands on the season-ended lineup header (`结束 / 胜利分 / 名次`), auto-battle is unavailable. Stop the task immediately instead of clicking the bottom-right control into a retry loop."
+  },
+  "PVP_AutoBattle": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "PVP_AutoBattleBlockedSeasonToast_PC",
+      "PVP_AutoBattle_SucCK",
+      "PVP_AutoBattle"
+    ],
+    "pre_delay": 1000,
+    "post_delay": 1000,
+    "focus": "PM.PVP.自动战斗-点击(PC)",
+    "roi": [
+      900,
+      580,
+      170,
+      140
+    ],
+    "template": [
+      "PVPAutoBattlePC.png"
+    ],
+    "threshold": 0.74,
+    "target_offset": [
+      0,
+      -15,
+      0,
+      0
+    ],
+    "doc": "PC override: the live lineup page renders the bottom-right `自动战斗` as icon+label artwork that the inherited Android OCR does not read reliably. Match the confirmed 720p PC auto-battle control directly and shift the click slightly upward so the press lands on the icon body instead of the lower text baseline."
+  },
+  "PVP_AutoBattleBlockedSeasonToast_PC": {
+    "recognition": "OCR",
+    "action": "StopTask",
+    "roi": [
+      470,
+      90,
+      360,
+      110
+    ],
+    "expected": [
+      "^(?=.*赛季)(?=.*结算)(?=.*确认).+$"
+    ],
+    "focus": "PM.PVP.赛季结束-中部提示(PC)",
+    "doc": "PC fallback guard: if the lineup header pre-check misses, clicking auto-battle during season settlement shows the centered `可在赛季结算完成后确认` prompt instead of opening the dialog. Stop the task on that toast rather than retrying."
+  },
+  "PVP_JustUseFree": {
+    "next": [
+      "PVP_JustUseFreeOK_PC",
+      "PVP_JustUseFreeClick_PC"
+    ],
+    "focus": "PM.PVP.开始验证免费鸡尾酒策略(PC)",
+    "doc": "PC override: on the live auto-battle dialog, verify the upper `仅使用免费鲜血鸡尾酒` toggle directly from its gold switch state. If it is not enabled, toggle that exact switch once and then re-check before allowing the chain to continue."
+  },
+  "PVP_JustUseFreeOK_PC": {
+    "recognition": "TemplateMatch",
+    "next": [
+      "PVP_Multiplier_Verify"
+    ],
+    "timeout": 4000,
+    "on_error": [
+      "PVP_JustUseFreeClick_PC"
+    ],
+    "focus": "PM.PVP.免费鸡尾酒确认(PC)",
+    "roi": [
+      388,
+      242,
+      508,
+      74
+    ],
+    "template": [
+      "PVPFreeCocktailRowOnPC.png"
+    ],
+    "threshold": 0.85,
+    "doc": "PC override: detect the enabled upper free-cocktail setting from the full live row template instead of relying on Android color probes or tiny low-variance switch crops."
+  },
+  "PVP_JustUseFreeClick_PC": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "PVP_JustUseFreeConfirm_PC"
+    ],
+    "post_delay": 1200,
+    "focus": "PM.PVP.免费鸡尾酒开关补点(PC)",
+    "roi": [
+      388,
+      242,
+      508,
+      74
+    ],
+    "template": [
+      "PVPFreeCocktailRowOffPC.png"
+    ],
+    "threshold": 0.85,
+    "target": [
+      868,
+      279
+    ],
+    "doc": "PC override: when the upper free-cocktail row matches the confirmed live off-state, click the verified toggle hotspot once before re-checking."
+  },
+  "PVP_JustUseFreeConfirm_PC": {
+    "recognition": "TemplateMatch",
+    "next": [
+      "PVP_Multiplier_Verify"
+    ],
+    "timeout": 3000,
+    "on_error": [
+      "PVP_JustUseFree2"
+    ],
+    "focus": "PM.PVP.免费鸡尾酒二次确认(PC)",
+    "roi": [
+      388,
+      242,
+      508,
+      74
+    ],
+    "template": [
+      "PVPFreeCocktailRowOnPC.png"
+    ],
+    "threshold": 0.85,
+    "doc": "PC safety check: after one toggle click, require the same live on-state full-row template before continuing; otherwise fall back to the shared abort path so the script does not silently spend resources."
+  },
+  "PVP_Multiplier_Verify": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      818,
+      206,
+      84,
+      44
+    ],
+    "template": [
+      "PVPMultiplier10xPC.png"
+    ],
+    "threshold": 0.9,
+    "next": [
+      "PVP_AutoBattleMAX"
+    ],
+    "doc": "PC override: the live auto-battle dialog shows the multiplier as a compact blue `10倍` label with a gear icon, which the inherited Android OCR box misses. Match the confirmed 10x label artwork directly before continuing to the shared MAX/start flow."
+  },
+  "PVP_AutoBattleMAX": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "PVP_AutoBattleMAX_CK",
+      "PVP_AutoBattleMAX"
+    ],
+    "post_delay": 1000,
+    "roi": [
+      776,
+      402,
+      116,
+      48
+    ],
+    "template": [
+      "PVPAutoBattleMaxPC.png"
+    ],
+    "threshold": 0.9,
+    "max_hit": 5,
+    "on_error": [
+      "PVP_AutoBattleStart"
+    ],
+    "timeout": 5000,
+    "doc": "PC override: the live `MAX` selector on the auto-battle dialog is not OCR-stable on PC. Match the confirmed left pill segment directly and keep the shared retry/on-error semantics so the flow still falls through to `开始战斗` when `MAX` is already saturated."
+  },
+  "PVP_AutoBattleStart": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "PVP_BattleResult",
+      "PVP_AutoBattleStart",
+      "PVP_AutoBattle_APShortage",
+      "[JumpBack]PVP_AutoBattle_Battling",
+      "[JumpBack]PVP_BattleWaitingLoad"
+    ],
+    "post_delay": 10000,
+    "timeout": 30000,
+    "roi": [
+      586,
+      516,
+      216,
+      50
+    ],
+    "template": [
+      "PVPAutoBattleStartPC.png"
+    ],
+    "threshold": 0.9,
+    "doc": "PC override: the blue bottom CTA on the live auto-battle dialog is OCR-unstable on PC. Match the confirmed `10x battle start` button artwork directly, then reuse the shared battle/loading/result chain."
+  },
+  "PVP_PVPMes2": {
+    "recognition": "OCR",
+    "action": "Click",
+    "roi": [
+      420,
+      130,
+      560,
+      520
+    ],
+    "expected": [
+      ".*赛季奖励.*",
+      "^(?=.*[点击画面])(?=.*[即可])(?=.*[返回]).{4,16}$"
+    ],
+    "target": [
+      848,
+      558
+    ],
+    "post_delay": 500,
+    "doc": "PC override: the arena reward overlay sits higher than Android, so the original bottom-only OCR box misses `赛季奖励 / 点击画面即可返回`. Widen the ROI, but click the stable bottom prompt area instead of the title because the title hitbox does not dismiss the overlay reliably on PC."
+  },
+  "PVP_PC_MirrorWars": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      40,
+      380,
+      1220,
+      180
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        0,
+        0
+      ],
+      "detect_roi": [
+        40,
+        380,
+        1220,
+        180
+      ],
+      "settle_delay": 4500,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "PVP_PVPMes",
+        "PVP_PVPMes2",
+        "PVP_Sandplay",
+        "PVP_PC_BattleLineup",
+        "PVP_AutoBattle",
+        "PVP_AutoBattle_SucCK",
+        "PVP_PerPetTask",
+        "PVP_PerOperationsMain_Error",
+        "Global_WaitingForLoading"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "[JumpBack]PVP_PerPetTask",
+      "[JumpBack]PVP_PVPMes",
+      "[JumpBack]PVP_PVPMes2",
+      "[JumpBack]PVP_PerOperationsMain_Error",
+      "PVP_PC_BattleLineup",
+      "PVP_AutoBattle",
+      "PVP_AutoBattle_SucCK",
+      "PVP_Sandplay",
+      "[JumpBack]Global_WaitingForLoading",
+      "PVP_PC_MirrorWars"
+    ],
+    "post_delay": 4000,
+    "template": [
+      "PVPCollectionMirrorWarsLogoPC.png",
+      "PVPCollectionMirrorWarsCardPC.png"
+    ],
+    "threshold": 0.72,
+    "doc": "PC override: live `游戏卡珍藏集` currently shows two different `PvP` cards, so OCR on the shared `PvP` bottom label is ambiguous. Match the Android-aligned target card art itself (`Mirror Wars`) and click the matched recognition box center so the PC branch does not mis-enter `Golden Colosseum`. After entry, accept both the legacy arena hub popup states and the live `自动战斗 / BATTLE` lineup page as successful landings before continuing the shared Android arena chain."
+  }
+}
