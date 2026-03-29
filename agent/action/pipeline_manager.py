@@ -540,17 +540,6 @@ class PatchAndClick(CustomAction):
                     click_x = int(final_x)
                     click_y = int(final_y)
 
-                    pc_hwnd = pc_window.find_bd2_hwnd()
-                    if pc_hwnd is not None:
-                        expected_width, expected_height = pc_window.expected_client_size(720)
-                        pc_window.ensure_client_size(
-                            pc_hwnd,
-                            expected_width,
-                            expected_height,
-                            activate_on_restore=False,
-                            reason=" (PatchAndClick)",
-                        )
-                    
                     # 2.4 执行点击
                     context.tasker.controller.post_click(click_x, click_y)
                     utils.mfaalog.info(f"[Py] 🖱️ (P&C) 点击坐标: ({click_x}, {click_y})")

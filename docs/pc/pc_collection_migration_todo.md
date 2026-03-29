@@ -65,7 +65,7 @@
 
 | 优先级 | 状态 | 任务/模块 | 现状 | 改造目标 | 验收 |
 | --- | --- | --- | --- | --- | --- |
-| P0 | `DOING` | 共享基础：Home 弹层清理 + 主页进入珍藏集 | 现有可复用能力分散在 `Weekly_PC.json` / `Redemption_PC.json` / `PVP_PC.json`；当前 `PVP` formal blocker 已收敛到 `Global_ToHomePage_HomePromoDismiss_PC` | 收敛出可复用的 Home cleanup + collection 入口 gate，减少后续重复实现 | `PVP/Weekly/Redemption` 等任务可直接复用主页缩略图点击 + `游戏卡珍藏集` settle，且 Home promo 在严格 verify 下可稳定消失 |
+| P0 | `DONE` | 共享基础：Home 弹层清理 + 主页进入珍藏集 | 现有可复用能力已沉淀到 `Global_PC.json` / `PVP_PC.json` / `Redemption_PC.json` / `Weekly_PC.json`；`Global_OnceHomeButton` 也已接入共享 Home promo 清理链 | 收敛出可复用的 Home cleanup + collection 入口 gate，减少后续重复实现 | `PVP/Weekly/Redemption` 等任务已可复用主页缩略图点击 + `游戏卡珍藏集` settle；`Global_OnceHomeButton` 也已 live 走到 `Global_ToHomePage_Enter` |
 | P0 | `DOING` | `PVP_TaskStart` | 已能从 `Home` 进入 `游戏卡珍藏集` 并命中 `Mirror Wars`；`赛季奖励` 遮罩与 `赛季结束` 负路径已吸收，当前待赛季开放后继续回归自动战斗正链 | 改为 `Home -> 游戏卡珍藏集 -> 玩法/PVP 卡带 -> 进入竞技场` | live 成功进入 PVP 并走完整日常分支或负路径收口 |
 | P1 | `DONE` | 共享恢复：`Global_BackToQC1` | 根节点已改为 `DirectHit` dispatcher，并在 live 中走通 `Global_BackToPve2#_CardMenu -> _TouchPVEBook -> _FinBackMapPage`；剩余直接打到 `_Menu` 的旧调用转入 `Daily_HomePage` 等任务单独处理 | 改为“主页/卡内异常 -> 珍藏集 -> 目标剧情卡恢复”统一语义 | 根节点已不再依赖 `BusinQuickIcoGE`，live 证据见 `debug_pyapi/global_backtoqc1_20260330-000814` |
 | P1 | `DONE` | `Daily_HomePage` 餐馆/广场切卡 | `Daily_Busin_Quick_BackPVEPage_Str` 已切到共享 `Global_BackToQC1` collection root；`Daily_Square_Str/Menu/ToSquare` 也已从安卓 `QuickCart` 改到 `Home -> 游戏卡珍藏集 -> Fantasia Square`，并补齐玩法卡带行的动态拖动 fallback | 改为主页进入珍藏集后匹配目标卡带，再去餐馆/广场链路 | live 已两次跑通 `餐馆 -> 返回 -> 广场 -> 祈愿 -> 收口 -> Global_Hub_End`，证据见 `debug_pyapi/daily_square_hub_20260330-005958` / `debug_pyapi/daily_homepage_20260330-010138` / `debug_pyapi/daily_homepage_20260330-010840` |
@@ -114,10 +114,22 @@
 
 改造点：
 
-- 入口：`Collect_Sandplay -> Collect_QuickCart_Menu` 改为 collection menu dispatcher
-- 分组：故事/角色/活动卡带分类选择从 QuickCart 标签改为珍藏集分组/可见卡架
-- 退出：`Collect_QuickCart_TargetMapEnd` 与 `Collect_QuickCart_HomePageHub2` 改为 PC collection 恢复
-- 召回：`Collect_TeleportRecall` 中 `Global_QuickCart_MenuReset` 改为新的 collection 恢复入口
+- 最小入口覆盖：
+  - `Collect_StartGame_HomePage`
+  - `Collect_StartGame_HomePage_OnlyOnce`
+  - `Collect_Sandplay`
+  - `Collect_QuickCart_Menu`
+- 回流覆盖：
+  - `Collect_QuickCart_FastUI`
+  - `Collect_QuickCart_TargetMapEnd`
+  - `Collect_QuickCart_TargetMapEnd_End`
+  - `Collect_QuickCart_HomePageHub2`
+- 召回覆盖：
+  - `Collect_TeleportRecall.json` 中所有 `Global_QuickCart_MenuReset`
+- 最小策略：
+  - 先不要 PC 化整棵 `Collect_LocatePackFrame_* / Collect_PackProbe_*` 老树
+  - 先把 `Collect_StartGame_* -> 新 PC collection 入口 -> 旧 Collect_Pack_* 业务节点 -> 新 PC collection 回流` 打通
+  - 若首轮 live 发现进卡后落点不是 `pin.png` 箱庭，而是 `Run/Home HUD`，再补 `Collect_OperationsMain_Sandplay_PC`
 
 验收：
 
@@ -197,13 +209,13 @@
 
 ## 执行顺序
 
-1. 共享 `Home` 弹层清理（先打通 `Global_ToHomePage_HomePromoDismiss_PC`）
-2. `PVP_TaskStart`
-3. `Collect_StartGame_HomePage_OnlyOnce`
-4. `Collect_StartGame_HomePage`
+1. `Collect_StartGame_HomePage_OnlyOnce`
+2. `Collect_StartGame_HomePage`
+3. `Collect_TeleportRecall` / `Collect_Navigation` 回流替换
+4. `PVP_TaskStart` 正链回归（待赛季开放后继续）
 5. `Daily_HomePage`（已闭环，仅保留拖动 fallback 专项回归观察）
 6. `Weekly_Start` 残留恢复（待用户解除暂挂后回归）
-7. `Collect_TeleportRecall` / 文档清理
+7. `Collect` 子模块命名/文档清理
 
 ## 进度记录
 
@@ -270,3 +282,18 @@
     - `debug_pyapi/daily_square_hub_20260330-005958`
     - `debug_pyapi/daily_homepage_20260330-010138`
     - `debug_pyapi/daily_homepage_20260330-010840`
+- 2026-03-30：共享 `Home` 清理与 `Global_OnceHomeButton` 已闭环：
+  - `Global_OnceHomeButton` 已从“故事地图 HUD 伪成功”修到“地图 HUD -> Home banner -> 共享清弹层 -> Global_ToHomePage_Enter`
+  - `Global_ToHomePage_HomePromoDismiss_PC` 已改为点击 banner 外空白区，而不再误点 `7天内不再显示`
+  - `install/agent/action/smart_scroller.py` 已关闭默认隐藏缩放，避免 `SmartClick` 在用户基线窗体上暗改 client size
+  - live 证据：
+    - `debug_pyapi/global_oncehomebutton_20260330-042843`
+    - `debug_pyapi/global_tohomepage_homepromodismiss_pc_20260330-043831`
+    - `debug_pyapi/global_oncehomebutton_20260330-044022`
+- 2026-03-30：`Collect` 最小 PC migration 方案已通过静态分析收敛：
+  - 首轮不要 PC 化整棵 `Collect_LocatePackFrame_* / Collect_PackProbe_*` 老树
+  - 先替换入口与回流：
+    - 入口：`Collect_StartGame_HomePage` / `Collect_StartGame_HomePage_OnlyOnce` / `Collect_Sandplay` / `Collect_QuickCart_Menu`
+    - 回流：`Collect_QuickCart_FastUI` / `Collect_QuickCart_TargetMapEnd*` / `Collect_QuickCart_HomePageHub2`
+    - 召回：`Collect_TeleportRecall.json` 中所有 `Global_QuickCart_MenuReset`
+  - 主线按“新 PC collection 入口 -> 旧 Collect_Pack_* 业务节点 -> 新 PC collection 回流”推进

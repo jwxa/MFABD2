@@ -12,8 +12,8 @@ from maa.controller import Win32Controller
 from maa.custom_action import CustomAction
 from maa.context import Context
 from maa.define import MaaWin32InputMethodEnum, MaaWin32ScreencapMethodEnum
-from maa.toolkit import Toolkit
 import utils
+from utils import pc_window
 
 
 _CLICK_INPUT_METHODS = {
@@ -80,6 +80,7 @@ class _VisualDiffMixin:
     _ALLOW_INTRUSIVE_ENV = "MFABD2_PC_ALLOW_INTRUSIVE_INPUT"
     _PREFER_INTRUSIVE_ENV = "MFABD2_PC_PREFER_INTRUSIVE_INPUT"
     _LENIENT_VERIFY_ENV = "MFABD2_PC_LENIENT_VERIFY"
+    _CLIENT_GUARD_ENV = "MFABD2_PC_GUARD_CLIENT_SIZE"
 
     def _load_params(self, argv: CustomAction.RunArg, action_name: str) -> dict:
         if not argv.custom_action_param:
@@ -132,6 +133,56 @@ class _VisualDiffMixin:
         utils.mfaalog.error(f"[Py] {action_name} missing target")
         return None
 
+    def _resolve_swipe_areas(
+        self,
+        argv: CustomAction.RunArg,
+        params: dict,
+        action_name: str,
+    ) -> tuple[list[int] | None, list[int] | None]:
+        begin_area = params.get("begin")
+        end_area = params.get("end")
+
+        align_x = self._coerce_bool(params.get("align_x_to_reco_box"), default=False)
+        align_y = self._coerce_bool(params.get("align_y_to_reco_box"), default=False)
+        if not (align_x or align_y):
+            return begin_area, end_area
+
+        box = argv.box
+        if not box:
+            utils.mfaalog.error(f"[Py] {action_name} requires reco box alignment but no reco box is available")
+            return None, None
+
+        width = int(getattr(box, "w", getattr(box, "width", 0)))
+        height = int(getattr(box, "h", getattr(box, "height", 0)))
+        if width <= 0 or height <= 0:
+            utils.mfaalog.error(f"[Py] {action_name} requires reco box alignment but reco box is invalid")
+            return None, None
+
+        target_offset = params.get("target_offset", [0, 0])
+        if not isinstance(target_offset, (list, tuple)) or len(target_offset) < 2:
+            target_offset = [0, 0]
+
+        anchor_x = int(box.x + width / 2) + int(target_offset[0])
+        anchor_y = int(box.y + height / 2) + int(target_offset[1])
+
+        def _apply(area):
+            if not isinstance(area, (list, tuple)) or len(area) < 2:
+                return None
+            resolved = [int(v) for v in area]
+            if align_x:
+                resolved[0] = anchor_x
+            if align_y:
+                resolved[1] = anchor_y
+            return resolved
+
+        resolved_begin = _apply(begin_area)
+        resolved_end = _apply(end_area)
+        if resolved_begin is None or resolved_end is None:
+            utils.mfaalog.error(f"[Py] {action_name} missing begin/end while resolving reco-box-aligned swipe")
+            return None, None
+
+        return resolved_begin, resolved_end
+
     def _capture_frame(self, context: Context):
         job = context.tasker.controller.post_screencap()
         job.wait()
@@ -169,11 +220,20 @@ class _VisualDiffMixin:
             return self._coerce_bool(params.get("lenient_verify"), default=False)
         return self._coerce_bool(os.getenv(self._LENIENT_VERIFY_ENV), default=False)
 
+    def _resolve_guard_client_size(self, params: dict | None = None) -> bool:
+        if isinstance(params, dict) and "guard_client_size" in params:
+            return self._coerce_bool(params.get("guard_client_size"), default=False)
+        return self._coerce_bool(os.getenv(self._CLIENT_GUARD_ENV), default=False)
+
     def _is_intrusive_click_strategy(self, strategy: str) -> bool:
-        return "cursor" in strategy or strategy in {"real", "seize"}
+        # MAA controller *_cursor modes carry cursor coordinates without moving the
+        # hardware pointer. Keep only legacy cursor injection / real pointer paths
+        # behind the intrusive gate.
+        return strategy in {"cursor_post", "cursor_send", "real", "seize"}
 
     def _is_intrusive_controller_mode(self, mode: str) -> bool:
-        return "cursor" in mode or mode == "seize"
+        # MAA post_cursor/send_cursor swipe modes do not physically move the mouse.
+        return mode == "seize"
 
     def _resolve_click_strategies(
         self,
@@ -276,20 +336,11 @@ class _VisualDiffMixin:
         return any_ok and all_ok and miss_ok
 
     def _resolve_pc_hwnd(self) -> int | None:
-        try:
-            windows = Toolkit.find_desktop_windows()
-        except Exception as exc:
-            utils.mfaalog.error(f"[Py] 查询桌面窗口失败: {exc}")
+        hwnd = pc_window.find_bd2_hwnd()
+        if hwnd is None:
+            utils.mfaalog.error("[Py] 未找到 BrownDust II 窗口句柄")
             return None
-
-        for window in windows:
-            class_name = getattr(window, "class_name", "")
-            window_name = getattr(window, "window_name", "")
-            if class_name == "UnityWndClass" and "BrownDust II" in window_name:
-                return int(window.hwnd)
-
-        utils.mfaalog.error("[Py] 未找到 BrownDust II 窗口句柄")
-        return None
+        return hwnd
 
     def _run_cursor_pos_swipe(
         self,
@@ -328,17 +379,40 @@ class _VisualDiffMixin:
         return True
 
     def _get_client_size(self, hwnd: int) -> tuple[int, int] | None:
-        user32 = ctypes.WinDLL("user32", use_last_error=True)
-        get_client_rect = user32.GetClientRect
-        get_client_rect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
-        get_client_rect.restype = wintypes.BOOL
-
-        rect = wintypes.RECT()
-        if not get_client_rect(hwnd, ctypes.byref(rect)):
+        size = pc_window.get_client_size(hwnd)
+        if size is None:
             utils.mfaalog.warning("[Py] SmartClick failed to query client size")
             return None
+        return size
 
-        return rect.right - rect.left, rect.bottom - rect.top
+    def _ensure_pc_client_size(
+        self,
+        short_side: int,
+        params: dict | None = None,
+        action_name: str = "PC action",
+    ) -> bool:
+        if not self._resolve_guard_client_size(params):
+            return True
+
+        hwnd = self._resolve_pc_hwnd()
+        if hwnd is None:
+            return False
+
+        expected_width, expected_height = pc_window.expected_client_size(short_side)
+        resized = pc_window.ensure_client_size(
+            hwnd,
+            expected_width,
+            expected_height,
+            activate_on_restore=False,
+            reason=f" ({action_name})",
+        )
+        if resized is None:
+            utils.mfaalog.warning(
+                f"[Py] {action_name} client-size guard failed: "
+                f"expected={expected_width}x{expected_height}"
+            )
+            return False
+        return True
 
     def _scaled_to_client_point(
         self,
@@ -985,25 +1059,70 @@ class SmartSwipe(_VisualDiffMixin, CustomAction):
 
             duration = int(params.get("duration", 500))
             end_hold = int(params.get("end_hold", 1000))
+            short_side = int(params.get("short_side", 720))
             settle_delay = int(params.get("settle_delay", 500)) / 1000.0
             retry_times = int(params.get("retry_times", 1))
             threshold = float(params.get("threshold", 3.0))
+            direct_controller_swipe = self._coerce_bool(
+                params.get("direct_controller_swipe"),
+                default=False,
+            )
+
+            resolved_begin, resolved_end = self._resolve_swipe_areas(
+                argv=argv,
+                params=params,
+                action_name="SmartSwipe",
+            )
+            if resolved_begin is not None and resolved_end is not None:
+                begin_area = resolved_begin
+                end_area = resolved_end
 
             if not (proxy_node and begin_area and end_area and detect_roi):
                 utils.mfaalog.error("[Py] SmartSwipe 缺少关键参数")
                 return False
+            if not self._ensure_pc_client_size(short_side, params, action_name="SmartSwipe"):
+                return False
 
-            def action_runner() -> bool:
-                swipe_override = {
-                    proxy_node: {
-                        "action": "Swipe",
-                        "begin": begin_area,
-                        "end": end_area,
-                        "duration": duration,
-                        "end_hold": end_hold,
+            utils.mfaalog.info(
+                f"[Py] SmartSwipe resolved begin={begin_area} end={end_area} "
+                f"direct_controller_swipe={direct_controller_swipe}"
+            )
+
+            if direct_controller_swipe:
+                allow_intrusive = self._resolve_allow_intrusive(params)
+                prefer_intrusive = self._resolve_prefer_intrusive(params)
+                controller_mode = self._resolve_scroll_controller_mode(
+                    params=params,
+                    allow_intrusive=allow_intrusive,
+                    prefer_intrusive=prefer_intrusive,
+                )
+                if self._is_intrusive_controller_mode(controller_mode) and not allow_intrusive:
+                    utils.mfaalog.warning(
+                        f"[Py] SmartSwipe skipping intrusive controller_mode={controller_mode}; "
+                        f"set {self._ALLOW_INTRUSIVE_ENV}=1 or allow_intrusive=true to enable it"
+                    )
+                    return False
+
+                def action_runner() -> bool:
+                    return self._run_controller_swipe(
+                        begin_area=begin_area,
+                        end_area=end_area,
+                        duration=duration,
+                        short_side=short_side,
+                        mode=controller_mode,
+                    )
+            else:
+                def action_runner() -> bool:
+                    swipe_override = {
+                        proxy_node: {
+                            "action": "Swipe",
+                            "begin": begin_area,
+                            "end": end_area,
+                            "duration": duration,
+                            "end_hold": end_hold,
+                        }
                     }
-                }
-                return bool(context.run_task(proxy_node, swipe_override))
+                    return bool(context.run_task(proxy_node, swipe_override))
 
             return self._run_until_changed(
                 context=context,
@@ -1060,6 +1179,8 @@ class SmartClick(_VisualDiffMixin, CustomAction):
             if not isinstance(strategies, (list, tuple)) or not strategies:
                 utils.mfaalog.error("[Py] SmartClick missing strategies")
                 return False
+            if not self._ensure_pc_client_size(short_side, params, action_name="SmartClick"):
+                return False
 
             return self._run_click_until_changed(
                 context=context,
@@ -1107,6 +1228,8 @@ class SmartScroll(_VisualDiffMixin, CustomAction):
 
             if not detect_roi:
                 utils.mfaalog.error("[Py] SmartScroll 缺少 detect_roi")
+                return False
+            if not self._ensure_pc_client_size(short_side, params, action_name="SmartScroll"):
                 return False
 
             if begin_area and end_area:

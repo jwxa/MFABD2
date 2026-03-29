@@ -133,6 +133,56 @@ class _VisualDiffMixin:
         utils.mfaalog.error(f"[Py] {action_name} missing target")
         return None
 
+    def _resolve_swipe_areas(
+        self,
+        argv: CustomAction.RunArg,
+        params: dict,
+        action_name: str,
+    ) -> tuple[list[int] | None, list[int] | None]:
+        begin_area = params.get("begin")
+        end_area = params.get("end")
+
+        align_x = self._coerce_bool(params.get("align_x_to_reco_box"), default=False)
+        align_y = self._coerce_bool(params.get("align_y_to_reco_box"), default=False)
+        if not (align_x or align_y):
+            return begin_area, end_area
+
+        box = argv.box
+        if not box:
+            utils.mfaalog.error(f"[Py] {action_name} requires reco box alignment but no reco box is available")
+            return None, None
+
+        width = int(getattr(box, "w", getattr(box, "width", 0)))
+        height = int(getattr(box, "h", getattr(box, "height", 0)))
+        if width <= 0 or height <= 0:
+            utils.mfaalog.error(f"[Py] {action_name} requires reco box alignment but reco box is invalid")
+            return None, None
+
+        target_offset = params.get("target_offset", [0, 0])
+        if not isinstance(target_offset, (list, tuple)) or len(target_offset) < 2:
+            target_offset = [0, 0]
+
+        anchor_x = int(box.x + width / 2) + int(target_offset[0])
+        anchor_y = int(box.y + height / 2) + int(target_offset[1])
+
+        def _apply(area):
+            if not isinstance(area, (list, tuple)) or len(area) < 2:
+                return None
+            resolved = [int(v) for v in area]
+            if align_x:
+                resolved[0] = anchor_x
+            if align_y:
+                resolved[1] = anchor_y
+            return resolved
+
+        resolved_begin = _apply(begin_area)
+        resolved_end = _apply(end_area)
+        if resolved_begin is None or resolved_end is None:
+            utils.mfaalog.error(f"[Py] {action_name} missing begin/end while resolving reco-box-aligned swipe")
+            return None, None
+
+        return resolved_begin, resolved_end
+
     def _capture_frame(self, context: Context):
         job = context.tasker.controller.post_screencap()
         job.wait()
@@ -172,8 +222,8 @@ class _VisualDiffMixin:
 
     def _resolve_guard_client_size(self, params: dict | None = None) -> bool:
         if isinstance(params, dict) and "guard_client_size" in params:
-            return self._coerce_bool(params.get("guard_client_size"), default=True)
-        return self._coerce_bool(os.getenv(self._CLIENT_GUARD_ENV), default=True)
+            return self._coerce_bool(params.get("guard_client_size"), default=False)
+        return self._coerce_bool(os.getenv(self._CLIENT_GUARD_ENV), default=False)
 
     def _is_intrusive_click_strategy(self, strategy: str) -> bool:
         # MAA controller *_cursor modes carry cursor coordinates without moving the
@@ -1013,6 +1063,19 @@ class SmartSwipe(_VisualDiffMixin, CustomAction):
             settle_delay = int(params.get("settle_delay", 500)) / 1000.0
             retry_times = int(params.get("retry_times", 1))
             threshold = float(params.get("threshold", 3.0))
+            direct_controller_swipe = self._coerce_bool(
+                params.get("direct_controller_swipe"),
+                default=False,
+            )
+
+            resolved_begin, resolved_end = self._resolve_swipe_areas(
+                argv=argv,
+                params=params,
+                action_name="SmartSwipe",
+            )
+            if resolved_begin is not None and resolved_end is not None:
+                begin_area = resolved_begin
+                end_area = resolved_end
 
             if not (proxy_node and begin_area and end_area and detect_roi):
                 utils.mfaalog.error("[Py] SmartSwipe 缺少关键参数")
@@ -1020,17 +1083,46 @@ class SmartSwipe(_VisualDiffMixin, CustomAction):
             if not self._ensure_pc_client_size(short_side, params, action_name="SmartSwipe"):
                 return False
 
-            def action_runner() -> bool:
-                swipe_override = {
-                    proxy_node: {
-                        "action": "Swipe",
-                        "begin": begin_area,
-                        "end": end_area,
-                        "duration": duration,
-                        "end_hold": end_hold,
+            utils.mfaalog.info(
+                f"[Py] SmartSwipe resolved begin={begin_area} end={end_area} "
+                f"direct_controller_swipe={direct_controller_swipe}"
+            )
+
+            if direct_controller_swipe:
+                allow_intrusive = self._resolve_allow_intrusive(params)
+                prefer_intrusive = self._resolve_prefer_intrusive(params)
+                controller_mode = self._resolve_scroll_controller_mode(
+                    params=params,
+                    allow_intrusive=allow_intrusive,
+                    prefer_intrusive=prefer_intrusive,
+                )
+                if self._is_intrusive_controller_mode(controller_mode) and not allow_intrusive:
+                    utils.mfaalog.warning(
+                        f"[Py] SmartSwipe skipping intrusive controller_mode={controller_mode}; "
+                        f"set {self._ALLOW_INTRUSIVE_ENV}=1 or allow_intrusive=true to enable it"
+                    )
+                    return False
+
+                def action_runner() -> bool:
+                    return self._run_controller_swipe(
+                        begin_area=begin_area,
+                        end_area=end_area,
+                        duration=duration,
+                        short_side=short_side,
+                        mode=controller_mode,
+                    )
+            else:
+                def action_runner() -> bool:
+                    swipe_override = {
+                        proxy_node: {
+                            "action": "Swipe",
+                            "begin": begin_area,
+                            "end": end_area,
+                            "duration": duration,
+                            "end_hold": end_hold,
+                        }
                     }
-                }
-                return bool(context.run_task(proxy_node, swipe_override))
+                    return bool(context.run_task(proxy_node, swipe_override))
 
             return self._run_until_changed(
                 context=context,

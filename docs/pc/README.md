@@ -146,6 +146,7 @@
 
 - 用户当前正在使用的游戏窗体视为**标准基线窗体**
 - `scripts/pc_run_task.py` 不再默认强制 `1280x720 client`
+- agent 侧 `SmartClick` / `SmartScroll` / `PatchAndClick` 也不再默认隐式做 `1280x720 client guard`
 - 只有在用户明确要求，或已确认当前窗体尺寸偏离基线并阻塞识别/点击时，才显式使用 `--force-720p` / `--force-client-size`
 - 禁止并行运行多个会操作游戏窗体的任务；否则多个进程各自 `resize/restore` 会污染验证结论
 
