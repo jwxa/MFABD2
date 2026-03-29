@@ -83,7 +83,7 @@
           32
         ],
         "expected": [
-          ".*乐"
+          ".*抽.*乐"
         ]
       },
       {
@@ -98,7 +98,7 @@
           "MainBotmBusinGE.png",
           "MainBotmBusin_F_GE.png"
         ],
-        "threshold": 0.6
+        "threshold": 0.7
       },
       {
         "recognition": "TemplateMatch",
@@ -120,7 +120,7 @@
       "Weekly_LastNight_HomePage_PopupCloseX_PC",
       "Weekly_LastNight_HomePage_Click_PC"
     ],
-    "doc": "PC override: keep the Android-style homepage gate, but add template fallbacks for the confirmed PC `经营` / `工会` icons because the left-bottom `抽抽乐` OCR can degrade into garbage on live PC homepage frames. Once a homepage state is confirmed, close the centered popup X first and then continue into the validated `返回战场` formal click."
+    "doc": "PC override: keep the Android-style homepage gate, but tighten the OCR/template mix so restaurant pages no longer false-hit as home. Once a homepage state is confirmed, close the centered popup X first and then continue into the Android-aligned bottom-right game-card thumbnail click, which opens `游戏卡珍藏集` instead of the unstable PC `返回战场` shortcut."
   },
   "Weekly_LastNight_HomePage_PopupCloseX_PC": {
     "recognition": "TemplateMatch",
@@ -166,23 +166,25 @@
     "doc": "PC parked override: retained only as a reference copy of the Android-style blank-area popup dismiss. Live 2026-03-25 verification showed that 60,460 is not a safe blank point on the PC homepage and can open the wardrobe/layout page, so this node is intentionally not referenced by the formal Weekly chain."
   },
   "Weekly_LastNight_HomePage_Click_PC": {
+    "recognition": "TemplateMatch",
     "action": "Custom",
     "timeout": 60000,
     "custom_action": "SmartClick",
     "custom_action_param": {
-      "target": [
-        1033,
-        676
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        32,
+        0
       ],
       "detect_roi": [
-        900,
-        580,
-        260,
-        110
+        1080,
+        585,
+        170,
+        125
       ],
-      "settle_delay": 4200,
+      "settle_delay": 3200,
       "retry_times": 0,
-      "threshold": 6.0,
+      "threshold": 10.0,
       "short_side": 720,
       "strategies": [
         "message_post",
@@ -190,42 +192,61 @@
         "controller_postthread",
         "controller_post",
         "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
         "real"
       ],
       "allow_intrusive": true,
       "foreground_activate_ms": 180,
-      "foreground_hover_ms": 180,
-      "press_ms": 90,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
       "post_click_wait_ms": 120,
       "verify_hit_any": [
-        "Weekly_LastNight_ReturnBattleEntrance_PC",
-        "Weekly_LastNight_Move",
-        "Weekly_LastNight_MenuPage",
-        "Weekly_LastNight_StoryMapToHome_PC",
-        "Weekly_LastNight_HomePage",
-        "Weekly_LastNight_HomePageSwipe"
+        "Weekly_LastNight_CollectionMenu_PC",
+        "Global_WaitingForLoading",
+        "Weekly_LastNight_HomePage"
       ],
       "require_verify": true
     },
     "next": [
-      "Weekly_LastNight_ReturnBattleEntrance_PC",
-      "Weekly_LastNight_Move",
-      "Weekly_LastNight_MenuPage",
-      "Weekly_LastNight_StoryMapToHome_PC",
-      "Weekly_LastNight_HomePage",
-      "Weekly_LastNight_HomePageSwipe"
+      "[JumpBack]Global_WaitingForLoading",
+      "Weekly_LastNight_CollectionMenu_PC",
+      "Weekly_LastNight_HomePage"
     ],
-    "post_delay": 3500,
+    "post_delay": 2600,
     "roi": [
-      98,
-      656,
-      66,
-      32
+      1080,
+      585,
+      170,
+      125
+    ],
+    "template": [
+      "HomeCardThumbGlupyPC.png",
+      "HomeCardThumbLapisPC.png",
+      "HomeCardThumbDarkGlupyPC.png",
+      "RedemptionHomeCardThumbLivePC.png",
+      "RedemptionHomeCardThumbPC.png",
+      "RedemptionHomeCardThumbAltPC.png"
+    ],
+    "threshold": 0.58,
+    "doc": "PC override: correct the homepage entry back to the Android semantics. Match the bottom-right game-card thumbnail and click its right-shifted live hotspot, so `Weekly_LastNight_HomePage` opens `游戏卡珍藏集` first instead of following the unstable PC `返回战场` shortcut into unrelated scenes such as 格鲁菲餐厅."
+  },
+  "Weekly_LastNight_CollectionMenu_PC": {
+    "recognition": "OCR",
+    "roi": [
+      110,
+      0,
+      240,
+      70
     ],
     "expected": [
-      ".*抽.*乐"
+      ".*卡.*珍藏集.*"
     ],
-    "doc": "PC override: restore the formal homepage entry to the validated `返回战场` hotspot at 1033,676. Live 2026-03-26 regression runs showed the later 1175/1180 right-card hotspots can drift into MoreBook/detail or story/dialogue branches, which masks the formal battle chain. Keep the same safe-first SmartClick stack plus `real`, but only accept map/menu-style landings that can still continue the Android-aligned `末日之书 -> 去战斗` path."
+    "next": [
+      "Weekly_MoreBook_LastNight",
+      "Weekly_LastNight_HomePageSwipe"
+    ],
+    "doc": "PC homepage entry settle signal: once the bottom-right thumbnail opens `游戏卡珍藏集`, reuse the existing LAST NIGHT card matcher and collection-page swipe fallback instead of branching through the home-only shortcut logic."
   },
   "Weekly_LastNight_StoryMapToHome_PC": {
     "recognition": "And",
