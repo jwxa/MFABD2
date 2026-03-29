@@ -909,66 +909,18 @@
     "doc": "PC override: keep Android-style sandbox completion semantics and only accept the confirmed map HUD landmarks (`pin` / `Run`). A standalone top-right Home icon is no longer accepted here because live 2026-03-27 QuickHunt probing showed the Glupy diner inner page can expose the same Home region and falsely short-circuit `Global_ToSandBox`."
   },
   "Global_BackToQC1": {
-    "recognition": "TemplateMatch",
-    "roi": [
-      120,
-      40,
-      240,
-      160
-    ],
-    "template": [
-      "GlupyQuickCardEntryPC.png",
-      "GlupyQuickCardEntryAltPC.png"
-    ],
-    "threshold": 0.6,
-    "action": "Custom",
-    "custom_action": "SmartClick",
-    "custom_action_param": {
-      "target_mode": "reco_box_center",
-      "target_offset": [
-        -12,
-        -14
-      ],
-      "detect_roi": [
-        80,
-        40,
-        320,
-        220
-      ],
-      "settle_delay": 2200,
-      "retry_times": 0,
-      "threshold": 8.0,
-      "short_side": 720,
-      "strategies": [
-        "message_post",
-        "message_send",
-        "controller_postthread",
-        "controller_post",
-        "controller_send",
-        "real"
-      ],
-      "allow_intrusive": true,
-      "foreground_activate_ms": 180,
-      "foreground_hover_ms": 120,
-      "press_ms": 80,
-      "post_click_wait_ms": 120,
-      "verify_hit_any": [
-        "Global_BackToQC1_Menu",
-        "Global_BackToQC1_Pvemap",
-        "Global_BackToQC1_Fin",
-        "Global_WaitingForLoading"
-      ],
-      "require_verify": true
-    },
+    "recognition": "DirectHit",
+    "action": "DoNothing",
     "next": [
-      "Global_BackToQC1_Menu",
-      "Global_BackToQC1_Pvemap",
       "Global_BackToQC1_Fin",
-      "Global_BackToQC1"
+      "Global_BackToPve2#_CardMenu",
+      "Global_BackToPve2#_ToCardMenu",
+      "[JumpBack]Global_OnceHomeButton",
+      "[JumpBack]Global_WaitingForLoading"
     ],
     "post_delay": 2200,
-    "focus": "PC quick card reset entry",
-    "doc": "PC override: the Android-only `BusinQuickIcoGE.png` no longer matches the confirmed PC diner toolbar. Use the live 2026-03-27 Glupy `立即前往游戏卡` button sample, click slightly left/up from the wider template center so the press lands on the actual button body, and verify that the flow advances into the quick-card menu or map before continuing."
+    "focus": "PC collection restore entry",
+    "doc": "PC override: convert `Global_BackToQC1` into an unconditional dispatcher so the PC pipeline no longer inherits Android's `BusinQuickIcoGE.png` quick-card entry matcher. Once invoked, probe the already-restored map, the collection menu, the home-entry collection button, and the generic loading/home fallbacks in that order."
   },
   "Global_BackToQC1_Menu": {
     "recognition": "OCR",

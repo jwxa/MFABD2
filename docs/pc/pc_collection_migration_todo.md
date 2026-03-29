@@ -1,6 +1,6 @@
 # PC 卡带入口统一迁移 TODO
 
-最后更新：2026-03-29
+最后更新：2026-03-30
 维护分支：`feature/pc_bd2`
 
 ## 目标
@@ -67,7 +67,7 @@
 | --- | --- | --- | --- | --- | --- |
 | P0 | `DOING` | 共享基础：Home 弹层清理 + 主页进入珍藏集 | 现有可复用能力分散在 `Weekly_PC.json` / `Redemption_PC.json` / `PVP_PC.json`；当前 `PVP` formal blocker 已收敛到 `Global_ToHomePage_HomePromoDismiss_PC` | 收敛出可复用的 Home cleanup + collection 入口 gate，减少后续重复实现 | `PVP/Weekly/Redemption` 等任务可直接复用主页缩略图点击 + `游戏卡珍藏集` settle，且 Home promo 在严格 verify 下可稳定消失 |
 | P0 | `DOING` | `PVP_TaskStart` | 已能从 `Home` 进入 `游戏卡珍藏集` 并命中 `Mirror Wars`；`赛季奖励` 遮罩与 `赛季结束` 负路径已吸收，当前待赛季开放后继续回归自动战斗正链 | 改为 `Home -> 游戏卡珍藏集 -> 玩法/PVP 卡带 -> 进入竞技场` | live 成功进入 PVP 并走完整日常分支或负路径收口 |
-| P1 | `TODO` | 共享恢复：`Global_BackToQC1` | 仍是 PC 版“快速卡带恢复到剧情卡 1” | 改为“主页/卡内异常 -> 珍藏集 -> 目标剧情卡恢复”统一语义 | 被 `StartGame` / `Daily` / `PVP` 等调用时不再依赖 `BusinQuickIcoGE` |
+| P1 | `DONE` | 共享恢复：`Global_BackToQC1` | 根节点已改为 `DirectHit` dispatcher，并在 live 中走通 `Global_BackToPve2#_CardMenu -> _TouchPVEBook -> _FinBackMapPage`；剩余直接打到 `_Menu` 的旧调用转入 `Daily_HomePage` 等任务单独处理 | 改为“主页/卡内异常 -> 珍藏集 -> 目标剧情卡恢复”统一语义 | 根节点已不再依赖 `BusinQuickIcoGE`，live 证据见 `debug_pyapi/global_backtoqc1_20260330-000814` |
 | P1 | `TODO` | `Daily_HomePage` 餐馆/广场切卡 | `Daily_Busin_Quick_BackPVEPage_Str`、`Daily_Square_Str/Menu` 仍走 `BusinQuickIcoGE` + QuickCart 菜单 | 改为主页进入珍藏集后匹配目标卡带，再去餐馆/广场链路 | live 跑通 `餐馆 -> 返回 -> 广场 -> 祈愿 -> 收口` |
 | P1 | `TODO` | `StartGame_Start` 异常起点恢复 | `StartGame_AtPack_FantasiaSquare` / `StartGame_AtPack_GoldenColosseum` 仍跳 `Global_BackToQC1` | 改为走新的共享 collection 恢复或更合适的主页恢复 | 异常起点不再落回旧 QuickCart 语义 |
 | P1 | `TODO` | `Collect_StartGame_HomePage` / `Collect_StartGame_HomePage_OnlyOnce` | `Collect_Launcher` / `Collect_Navigation` / `Collect_TeleportRecall` 仍整套依赖 `Collect_QuickCart_*` 与 `Global_QuickCart_MenuReset` | 改为 collection menu 分组、选卡、卡带内退出与召回恢复 | live 至少完成单章/完整链各 1 次有效进入与退出 |
@@ -190,13 +190,12 @@
 
 1. 共享 `Home` 弹层清理（先打通 `Global_ToHomePage_HomePromoDismiss_PC`）
 2. `PVP_TaskStart`
-3. 共享恢复链最小落地（`Global_BackToQC1`）
-4. `Daily_HomePage`
-5. `StartGame_Start`
-6. `Collect_StartGame_HomePage_OnlyOnce`
-7. `Collect_StartGame_HomePage`
-8. `Weekly_Start` 残留恢复（待用户解除暂挂后回归）
-9. `Collect_TeleportRecall` / 文档清理
+3. `Daily_HomePage`
+4. `StartGame_Start`
+5. `Collect_StartGame_HomePage_OnlyOnce`
+6. `Collect_StartGame_HomePage`
+7. `Weekly_Start` 残留恢复（待用户解除暂挂后回归）
+8. `Collect_TeleportRecall` / 文档清理
 
 ## 进度记录
 
@@ -241,3 +240,11 @@
     - `debug_pyapi/pvp_pc_battlelineup_20260329-235117`
     - `debug_pyapi/pvp_pc_battlelineup_20260329-235248`
   - 当前 `PVP` 剩余工作回到“等待赛季开放后补齐自动战斗正链 formal 回归”，不再卡死在赛季结束现场。
+- 2026-03-30：`Global_BackToQC1` 根节点已完成 PC collection 化：
+  - 失败旧 run `debug_pyapi/global_backtoqc1_20260330-000454` 证明仅删除识别字段不够，PC override 仍会继承安卓基线 `TemplateMatch`
+  - 现已改为显式 `recognition: DirectHit` + `action: DoNothing` dispatcher
+  - live 证据 `debug_pyapi/global_backtoqc1_20260330-000814`
+    - `Global_BackToQC1 => DirectHit`
+    - `Global_BackToPve2#_CardMenu -> Global_BackToPve2#_TouchPVEBook -> Global_BackToPve2#_FinBackMapPage`
+    - `Tasker.Task.Succeeded`
+  - 后续优先级前移到 `Daily_HomePage` / `StartGame_Start` / `Collect_*` 的直接 QuickCart 子节点替换
