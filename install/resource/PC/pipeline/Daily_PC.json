@@ -490,5 +490,14 @@
     ],
     "max_hit": 1,
     "doc": "PC override: keep the Android-aligned decor-coin loop semantics, but cap the PC hub dwell time so a no-bubble diner scene does not idle for ~90 seconds before falling back."
+  },
+  "Daily_Busin_Quick_BackPVEPage_Str": {
+    "recognition": "DirectHit",
+    "action": "DoNothing",
+    "next": [
+      "Global_BackToQC1"
+    ],
+    "focus": "PC diner exit to story map",
+    "doc": "PC override: retire the Android-only diner `QuickCart` button. Reuse the validated shared `Global_BackToQC1` PC root, which now dispatches through `游戏卡珍藏集` / 已在卡带页 / Home fallback in order, so the diner branch can return to the story-map card without reopening the obsolete quick-card drawer."
   }
 }
