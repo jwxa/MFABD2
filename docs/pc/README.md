@@ -33,11 +33,25 @@
     - `Collect_PC_ToCollectionHub_Ready` / `Collect_PC_ToCollectionHub_Menu` 已拆分，避免主页缩略图 ROI 在地图 HUD 上误命中
     - `Collect_QuickCart_Menu` 已改为“标题 OCR + 可见分组行”双重 gate
     - `Collect_PC_CollectionMenuNormalizeAfterEntry` 已改为仅在 `剧情游戏卡` 行缺失时才触发归位滑动
+    - `PatchByRegex` 的 pipeline cache 已改为先加载 `resource/pipeline`，再加载 `resource/PC/pipeline`，同名节点由 PC override 覆盖，避免批量 patch 时把 `Collect_Pack_Character_5` 回退成安卓 `Q_cp5.png`
   - `Collect_Pack_Character_5` 已补 PC 专用卡面模板 `Character5RouLabyrinthCardPC.png`
     - 根因是安卓 `Q_cp5.png` 在 PC `游戏卡珍藏集` 页面会稳定误命中多个 `23x58` 小框，不能继续复用
-  - `Collect` 当前新的 formal blocker 已前移到 `Story_09_铁假面` 进图后的地图链：
+    - 进一步复核发现当前 PC 模板本身并没有失效；真正导致 live 低分错位的是 `Collect_Pack_Character_5` 的 Template ROI 起点过低，裁掉了卡面顶部。现已把 ROI 从 `[60,280,1180,170]` 上移为 `[60,220,1180,180]`
+  - `Collect` 当前新的 formal blocker 已前移到 `Story_09_铁假面` 剧情后的教程战斗部署页：
     - `debug_pyapi/collect_startgame_homepage_20260330-071734` 已命中 `Collect_Pack_Story_9 -> Global_WaitingForLoading -> Collect_OperationsMain_Sandplay`
-    - 依据同一 run 的 `on_error/vision` 离线比对，当前更像是 `Collect_OperationsMain_ToAreaMap / Collect_FindTeleporCircle* / Collect_Tab3` 仍停留在安卓地图图标语义，而不是 collection 入口再次失效
+    - `debug_pyapi/collect_pc_dialogueskipconfirm_20260330-133258` 已证明 `Collect_PC_DialogueSkipConfirm` 的真实确认按钮落点修正有效，剧情确认框可被真实关闭
+    - `debug_pyapi/pc_fullscreenocr_probe_20260330-133846` 与 `debug_pyapi/collect_pc_story09tutorialbattle_pc_20260330-134014` 已证明关闭确认后现场会落到 `TIP ... / 更换顺序 / 推荐部署 / TURN.1 / BATTLE` 的教程战斗部署页，现已显式建模为 `Collect_PC_Story09TutorialBattle_PC`
+    - `debug_pyapi/pc_fullscreenocr_probe_20260330-135007` 与 `debug_pyapi/pc_fullscreenocr_probe_20260330-135037` 进一步证明右下 `BATTLE` 不是一键自动过场；真实点击后会进入持续存在的回合战斗/教程战斗 UI
+    - 因此 `Collect_OperationsMain_ToAreaMap / Collect_FindTeleporCircle* / Collect_Tab3` 退为次级待验证项，不再是当前第一 blocker
+  - `Collect_PC_DialogueOverlaySkip` 已补 2026-03-30 二次修正：
+    - `debug_pyapi/collect_pc_mainquestbannerautomove_pc_20260330-121258` 证明主线条点击后会真实落到剧情层
+    - 同一 run 也证明旧版 `PressKey(F2)` 只会推进对白，不会真正触发 PC 剧情页的跳过语义
+    - intrusive 手工探针已确认点击屏幕右上角 `F2` 按钮即可直接退出对话层并回到地图 HUD
+    - 现已新增 `CollectDialogueSkipF2ButtonPC.png`，并把 `Collect_PC_DialogueOverlaySkip` 改成 `TemplateMatch(F2按钮) -> SmartClick(reco_box_center) -> 严格验证后继`
+  - `Collect_PC_DialogueSkipConfirm` 已补 2026-03-30 三次修正：
+    - 旧版 `[697,520]` 实际偏到确认框下方
+    - 现已改为 `[697,407]`，并要求点后必须转入 `Global_WaitingForLoading / Collect_PC_Story09TutorialBattle_PC / Collect_PC_DialogueOverlaySkip / Collect_OperationsMain_Sandplay`
+    - 这让 `Collect` 当前的 live 卡点从“剧情确认框可能没点到”收敛成“教程战斗部署页尚未适配”
 - P2 首页公共节点首轮实测已拿到：
   - `BackButGe*` / `MailAtMainRedGe`：以**模板差异**为主
   - `MissionsGE` / `MainBotmUnion*`：已出现**ROI 偏移**，不能只靠换模板解决

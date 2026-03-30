@@ -112,14 +112,38 @@
               260
             ],
             "template": [
-              "CollectMapMiniHudPC.png"
+              "CollectMapMiniHudMaskedDarkPC.png",
+              "CollectMapMiniHudMaskedBrightPC.png"
             ],
-            "threshold": 0.72
+            "green_mask": true,
+            "threshold": 0.55
           }
+        ]
+      },
+      {
+        "recognition": "And",
+        "all_of": [
+          {
+            "recognition": "TemplateMatch",
+            "roi": [
+              1132,
+              4,
+              122,
+              77
+            ],
+            "green_mask": true,
+            "template": [
+              "MainHomeCollectHudTighterPC.png",
+              "MainHomeIceGE.png",
+              "MainHomeRIceGE.png"
+            ],
+            "threshold": 0.6
+          },
+          "Collect_PC_MainQuestBanner_PC"
         ]
       }
     ],
-    "doc": "PC override: accept both the pin-equipped sandbox map and the live `Run` HUD as valid map landings, then reopen the collection menu through Home instead of Android's quick-card drawer.",
+    "doc": "PC override: accept both the pin-equipped sandbox map and the live `Run` HUD as valid map landings, then reopen the collection menu through Home instead of Android's quick-card drawer. Additionally accept the PC map state when the top-right Home icon and a live `??` quest banner are both visible, because some collection scenes expose a stable quest tracker even when the left mini-map styling drifts away from the masked samples.",
     "next": [
       "Collect_QuickCart_Menu",
       "Collect_PC_ToCollectionHub_Ready",
@@ -185,10 +209,34 @@
               260
             ],
             "template": [
-              "CollectMapMiniHudPC.png"
+              "CollectMapMiniHudMaskedDarkPC.png",
+              "CollectMapMiniHudMaskedBrightPC.png"
             ],
-            "threshold": 0.72
+            "green_mask": true,
+            "threshold": 0.55
           }
+        ]
+      },
+      {
+        "recognition": "And",
+        "all_of": [
+          {
+            "recognition": "TemplateMatch",
+            "roi": [
+              1132,
+              4,
+              122,
+              77
+            ],
+            "green_mask": true,
+            "template": [
+              "MainHomeCollectHudTighterPC.png",
+              "MainHomeIceGE.png",
+              "MainHomeRIceGE.png"
+            ],
+            "threshold": 0.6
+          },
+          "Collect_PC_MainQuestBanner_PC"
         ]
       }
     ],
@@ -201,6 +249,7 @@
     },
     "post_delay": 1000,
     "next": [
+      "Collect_PC_MainQuestBannerAutoMove_PC",
       "Collect_OperationsMain_ToAreaMap",
       "[JumpBack]Collect_Special_EP6",
       "[JumpBack]Collect_Special_QR7-CW",
@@ -213,34 +262,207 @@
       "[JumpBack]Collect_Tab3"
     ],
     "focus": "CM.N.PC sandbox module start",
-    "doc": "PC override: keep the shared sandbox-navigation branch, but also accept the live field HUD identified by top-right `Home` plus the left mini-map cluster captured from the real PC client."
+    "doc": "PC override: keep the shared sandbox-navigation branch, but also accept the live field HUD identified by top-right `Home` plus a masked left mini-map cluster. The PC mini-map interior changes per map, so the masked templates keep only the stable ring / arrows / plus-button structure instead of matching full map contents. Additionally accept the PC map state when the top-right Home icon and a live `??` quest banner are both visible, because some collection scenes expose a stable quest tracker even when the left mini-map styling drifts away from the masked samples."
+  },
+  "Collect_Tab3": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1108,
+          637,
+          65,
+          57
+        ],
+        "template": [
+          "pin.png"
+        ]
+      },
+      "Collect_Sandplay"
+    ],
+    "next": [
+      "Collect_Tab3_Ck",
+      "[JumpBack]Collect_Tab3_Switch"
+    ],
+    "timeout": 4000,
+    "on_error": [
+      "Collect_PC_TeleportSkillFallbackUnsupported"
+    ],
+    "doc": "PC override: when sandbox recovery falls through to `Collect_Tab3`, also accept the confirmed PC field HUD (`Home` + mini-map) instead of requiring the Android-only `pin.png` look. If the shared Android tab-3 teleport fallback still cannot recognize any PC skill-tab state, stop after a short retry window instead of looping forever on accounts without a configured quick skill."
+  },
+  "Collect_PC_TeleportSkillFallbackUnsupported": {
+    "recognition": "DirectHit",
+    "action": "StopTask",
+    "focus": "CFB.PC unsupported teleport-skill fallback",
+    "doc": "PC guard: the Android `Collect_Tab3_*` color probes do not yet cover the current PC skill-tab UI. When sandbox recovery reaches this branch and still cannot identify a usable tab-3 teleport skill, stop the task instead of dead-looping."
+  },
+  "Collect_PC_MainQuestBanner_PC": {
+    "recognition": "OCR",
+    "roi": [
+      1020,
+      74,
+      240,
+      92
+    ],
+    "expected": [
+      ".*[一-龥]{3,}.*"
+    ],
+    "doc": "PC main-quest banner probe: on live sandbox maps the top-right tracker often OCRs only the second-line objective text instead of the `主线` tag itself. Accept any stable multi-character Chinese objective text inside the banner ROI so quest-driven cards can move through the PC-native objective banner instead of the Android-only teleport/skill HUD."
+  },
+  "Collect_PC_MainQuestAutoMoving_PC": {
+    "recognition": "OCR",
+    "roi": [
+      520,
+      580,
+      320,
+      110
+    ],
+    "expected": [
+      ".*自动移动.*",
+      ".*主线任务.*"
+    ],
+    "post_delay": 1200,
+    "max_hit": 12,
+    "next": [
+      "Collect_PC_DialogueOverlaySkip",
+      "[JumpBack]Global_WaitingForLoading",
+      "Collect_OperationsMain_Sandplay"
+    ],
+    "doc": "PC helper: while the banner-driven auto-path is actively moving (`自动移动中：主线任务` or a partial OCR thereof), keep yielding time back to the client and then re-check for dialogue/loading/map completion instead of falling straight into the Android teleport fallback."
+  },
+  "Collect_PC_MainQuestBannerAutoMove_PC": {
+    "recognition": "OCR",
+    "roi": [
+      1020,
+      74,
+      240,
+      92
+    ],
+    "expected": [
+      ".*[一-龥]{3,}.*"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        0,
+        -12
+      ],
+      "detect_roi": [
+        500,
+        560,
+        360,
+        120
+      ],
+      "settle_delay": 3800,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 100,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Collect_PC_MainQuestAutoMoving_PC",
+        "Collect_PC_DialogueOverlaySkip",
+        "Global_WaitingForLoading"
+      ],
+      "require_verify": true,
+      "lenient_verify": true
+    },
+    "post_delay": 1200,
+    "next": [
+      "Collect_PC_MainQuestAutoMoving_PC",
+      "Collect_PC_DialogueOverlaySkip",
+      "[JumpBack]Global_WaitingForLoading",
+      "Collect_OperationsMain_Sandplay"
+    ],
+    "focus": "CM.N.PC main-quest banner auto-move",
+    "doc": "PC override: on quest-driven sandbox cards, click the live top-right objective tracker to start the native auto-path. Anchor the click to the OCR result box instead of a remembered absolute point, and allow visual-diff fallback if the path transition is real but the first verification frame still misses the transient `自动移动` text."
+  },
+  "Collect_FindTeleporCircle0.9": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "focus": "CM.N.PC field teleport object (strict)",
+    "roi": [
+      420,
+      280,
+      500,
+      420
+    ],
+    "template": [
+      "CollectTeleportCircleDarkTightPC.png"
+    ],
+    "threshold": 0.72,
+    "target_offset": [
+      0,
+      24,
+      0,
+      0
+    ],
+    "post_delay": 5000,
+    "doc": "PC override: on the live `Story_09_铁假面` field map, the teleport object is a lower-middle scene prop instead of the Android bottom-right hand-icon cue. Probe that dark portal directly with a tight live crop first, so the shared collection map chain can enter the area-map stage without relying on mobile-only HUD positions."
+  },
+  "Collect_FindTeleporCircle": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "focus": "CM.N.PC field teleport object",
+    "roi": [
+      400,
+      260,
+      540,
+      430
+    ],
+    "template": [
+      "CollectTeleportCircleDarkTightPC.png",
+      "CollectTeleportCircleDarkPC.png"
+    ],
+    "threshold": 0.66,
+    "target_offset": [
+      0,
+      24,
+      0,
+      0
+    ],
+    "post_delay": 5000,
+    "doc": "PC override: replace the Android feature-match teleport probe with live dark-map portal crops from `Story_09_铁假面`. This keeps the shared `Collect_Navigation` semantics (`field map -> click teleport object -> wait for area map`) while avoiding the old false probes against the PC bottom-right skill area."
   },
   "Collect_PC_DialogueOverlaySkip": {
     "recognition": "TemplateMatch",
     "roi": [
-      940,
+      1036,
       0,
-      337,
-      95
+      136,
+      90
     ],
     "template": [
-      "LastNightDialogueOverlayIconsPC.png"
+      "CollectDialogueSkipF2ButtonPC.png"
     ],
-    "threshold": 0.72,
+    "threshold": 0.62,
     "action": "Custom",
     "custom_action": "SmartClick",
     "custom_action_param": {
-      "target": [
-        1090,
-        40
-      ],
+      "target_mode": "reco_box_center",
       "detect_roi": [
-        940,
-        0,
-        337,
-        95
+        438,
+        160,
+        402,
+        404
       ],
-      "settle_delay": 1400,
+      "settle_delay": 1800,
       "retry_times": 0,
       "threshold": 10.0,
       "short_side": 720,
@@ -256,19 +478,25 @@
       ],
       "allow_intrusive": true,
       "foreground_activate_ms": 180,
-      "foreground_hover_ms": 120,
-      "press_ms": 80,
-      "post_click_wait_ms": 120
+      "foreground_hover_ms": 100,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Collect_PC_DialogueSkipConfirm",
+        "Global_WaitingForLoading",
+        "Collect_OperationsMain_Sandplay"
+      ],
+      "require_verify": true
     },
-    "post_delay": 1600,
+    "post_delay": 1200,
     "max_hit": 6,
     "next": [
       "[JumpBack]Global_WaitingForLoading",
       "Collect_PC_DialogueSkipConfirm",
-      "Collect_OperationsMain_Sandplay",
-      "Collect_PC_DialogueOverlaySkip"
+      "Collect_PC_DialogueOverlaySkip",
+      "Collect_OperationsMain_Sandplay"
     ],
-    "doc": "PC override: some collection cards land on a prologue dialogue scene before the sandbox HUD appears. Reuse the confirmed top-right `F2/跳过` overlay control first, then return to loading/map recognition instead of immediately retrying the card template on a non-card frame."
+    "doc": "PC override: on the live collection prologue scene, posting keyboard `F2` only advances the spoken line and does not actually trigger the on-screen skip control. Match the narrower top-right `F2` button itself and click the recognition-box center with the layered SmartClick backend; only accept the click after it really transitions into `跳过对话` confirm, loading, or the sandbox HUD."
   },
   "Collect_PC_DialogueSkipConfirm": {
     "recognition": "OCR",
@@ -286,7 +514,7 @@
     "custom_action_param": {
       "target": [
         697,
-        520
+        407
       ],
       "detect_roi": [
         438,
@@ -308,20 +536,75 @@
         "controller_send_cursor",
         "real"
       ],
-      "allow_intrusive": true,
-      "foreground_activate_ms": 180,
-      "foreground_hover_ms": 120,
-      "press_ms": 80,
-      "post_click_wait_ms": 120
+        "allow_intrusive": true,
+        "foreground_activate_ms": 180,
+        "foreground_hover_ms": 120,
+        "press_ms": 80,
+        "post_click_wait_ms": 120,
+        "verify_hit_any": [
+          "Global_WaitingForLoading",
+          "Collect_PC_Story09TutorialBattle_PC",
+          "Collect_PC_DialogueOverlaySkip",
+          "Collect_OperationsMain_Sandplay"
+        ],
+        "verify_miss_all": [
+          "Collect_PC_DialogueSkipConfirm"
+        ],
+        "require_verify": true
+      },
+      "post_delay": 2000,
+      "max_hit": 4,
+      "next": [
+        "[JumpBack]Global_WaitingForLoading",
+        "Collect_PC_Story09TutorialBattle_PC",
+        "Collect_OperationsMain_Sandplay",
+        "Collect_PC_DialogueOverlaySkip"
+      ],
+      "doc": "PC override: after the top-right skip click, confirm the centered `跳过对话` popup explicitly through the real lower-right confirm button hotspot instead of the old off-dialog y target. Only accept success once the confirm popup itself has disappeared and control has transitioned into loading, the dialogue overlay, or the sandbox HUD."
     },
-    "post_delay": 2000,
-    "max_hit": 4,
-    "next": [
-      "[JumpBack]Global_WaitingForLoading",
-      "Collect_OperationsMain_Sandplay",
-      "Collect_PC_DialogueOverlaySkip"
+  "Collect_PC_Story09TutorialBattle_PC": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          240,
+          0,
+          420,
+          70
+        ],
+        "expected": [
+          ".*TIP.*"
+        ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          40,
+          636,
+          340,
+          60
+        ],
+        "expected": [
+          ".*(更换顺序|推荐部署).*"
+        ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          1060,
+          632,
+          180,
+          58
+        ],
+        "expected": [
+          ".*BATTLE.*"
+        ]
+      }
     ],
-    "doc": "PC override: after the top-right skip click, confirm the centered `跳过对话` popup explicitly, then hand control back to the shared loading/map branch."
+    "action": "StopTask",
+    "focus": "CM.N.PC Story_09 tutorial battle blocker",
+    "doc": "PC blocker: after skipping the `Story_09_铁假面` prologue, the live client can land directly in the tutorial battle deployment screen (`TIP ...`, `更换顺序 / 推荐部署`, `TURN.1 / BATTLE`) instead of the sandbox map. This battle branch is not yet adapted, so stop here explicitly and record the blocker instead of misreporting it as a map-HUD or empty-next failure."
   },
   "Collect_QuickCart_Menu": {
     "recognition": "And",
@@ -339,7 +622,18 @@
           ".*卡.*珍藏集.*"
         ]
       },
-      "Collect_PC_CollectionAnyRowVisible"
+      {
+        "recognition": "OCR",
+        "roi": [
+          24,
+          68,
+          520,
+          520
+        ],
+        "expected": [
+          ".*(剧情|角色|活动).*游戏卡.*"
+        ]
+      }
     ],
     "doc": "PC override: reinterpret the Android `QuickCart` ready state as the live `游戏卡珍藏集` overview, but require at least one visible collection row label so map HUD text can no longer impersonate the menu title.",
     "next": [
@@ -390,7 +684,19 @@
           ".*游戏卡珍藏集.*"
         ]
       },
-      "Collect_PC_StoryRowMissing"
+      {
+        "recognition": "OCR",
+        "roi": [
+          36,
+          70,
+          500,
+          48
+        ],
+        "expected": [
+          ".*剧情.*游戏卡.*"
+        ],
+        "inverse": true
+      }
     ],
     "action": "Custom",
     "custom_action": "SmartSwipe",
@@ -429,17 +735,8 @@
     "doc": "PC override: the live collection page keeps its last vertical scroll position, which can hide the `剧情游戏卡` row before the Android-derived branch even starts. Gate the reset with `游戏卡珍藏集` title OCR plus the helper node `Collect_PC_StoryRowMissing`, so the swipe fires only on the collection page when the story row is actually off-screen."
   },
   "Collect_QuickCart_SelectType_StoryPack": {
-    "recognition": "OCR",
+    "recognition": "DirectHit",
     "focus": "CM.L.PC story-card row ready",
-    "roi": [
-      36,
-      70,
-      500,
-      48
-    ],
-    "expected": [
-      ".*剧情游戏卡.*"
-    ],
     "action": "Custom",
     "custom_action": "PatchByRegex",
     "custom_action_param": {
@@ -490,22 +787,13 @@
     },
     "post_delay": 200,
     "next": [
-      "Collect_PC_StoryRowNormalize"
+      "Collect_PC_StoryRowScan"
     ],
-    "doc": "PC override: the collection overview already exposes the full story row, so patch every `Collect_Pack_Story_*` matcher to scan that live row directly instead of going through the Android slot-probe tree."
+    "doc": "PC override: once `Collect_QuickCart_Menu` has confirmed the collection overview, patch every `Collect_Pack_Story_*` matcher and scan the currently visible story row first. Only fall through to the existing row-swipe branch if the visible cards still do not match."
   },
   "Collect_QuickCart_SelectType_CharacterPack": {
-    "recognition": "OCR",
+    "recognition": "DirectHit",
     "focus": "CM.L.PC character-card row ready",
-    "roi": [
-      36,
-      258,
-      500,
-      48
-    ],
-    "expected": [
-      ".*角色游戏卡.*"
-    ],
     "action": "Custom",
     "custom_action": "PatchByRegex",
     "custom_action_param": {
@@ -521,9 +809,9 @@
           ],
           "value": [
             52,
-            280,
+            220,
             1188,
-            156
+            180
           ]
         },
         {
@@ -556,22 +844,13 @@
     },
     "post_delay": 200,
     "next": [
-      "Collect_PC_CharacterRowNormalize"
+      "Collect_PC_CharacterRowScan"
     ],
-    "doc": "PC override: scan the visible character-card shelf directly. This preserves the existing cooldown / mark-complete business nodes without inheriting Android's bottom slot probes."
+    "doc": "PC override: once the collection overview is confirmed, scan the currently visible character-card shelf first instead of blocking on a separate title OCR gate. Patch all visible character-pack matchers onto a row ROI that keeps the full card body inside the recognition window, so the shared cooldown / mark-complete business nodes still work while the existing row-swipe branch handles off-screen cards."
   },
   "Collect_QuickCart_SelectType_EventPack": {
-    "recognition": "OCR",
+    "recognition": "DirectHit",
     "focus": "CM.L.PC event-card row ready",
-    "roi": [
-      36,
-      648,
-      500,
-      46
-    ],
-    "expected": [
-      ".*活动游戏卡.*"
-    ],
     "action": "Custom",
     "custom_action": "PatchByRegex",
     "custom_action_param": {
@@ -607,9 +886,9 @@
     },
     "post_delay": 200,
     "next": [
-      "Collect_PC_EventRowNormalize"
+      "Collect_PC_EventRowScan"
     ],
-    "doc": "PC override: use the partially visible bottom event row as the initial event-card scan surface, then rely on row-level swipes for the remaining cards."
+    "doc": "PC override: once the collection overview is confirmed, scan the currently visible event shelf first instead of re-gating it with another weak OCR pass. The existing row-swipe branch still handles the remaining off-screen cards."
   },
   "Collect_QuickCart_FastUI": {
     "recognition": "OCR",
@@ -767,12 +1046,13 @@
           "RedemptionHomeCardThumbAltPC.png"
         ],
         "threshold": 0.56
-      }
+      },
+      "Global_ToHomePage_HomeReward1000DaysMissing_PC"
     ],
     "next": [
       "Collect_PC_ToCollectionHub_Menu"
     ],
-    "doc": "PC collection entry gate: require confirmed homepage landmarks plus the bottom-right card thumbnail before attempting the actual click, so card-entry maps naturally fall back to `Global_ToHomePage` instead of matching the thumbnail ROI."
+    "doc": "PC collection entry gate: require confirmed homepage landmarks plus the bottom-right card thumbnail, but also reject the centered `1000 Days / ???????` reward layer so collection entry never clicks through the covered homepage thumbnail. Once the popup is gone, the normal `Home -> ??????` branch can resume."
   },
   "Collect_PC_ToCollectionHub_Menu": {
     "recognition": "TemplateMatch",
@@ -856,7 +1136,19 @@
           ".*游戏卡珍藏集.*"
         ]
       },
-      "Collect_PC_StoryRowMissing"
+      {
+        "recognition": "OCR",
+        "roi": [
+          36,
+          70,
+          500,
+          48
+        ],
+        "expected": [
+          ".*剧情.*游戏卡.*"
+        ],
+        "inverse": true
+      }
     ],
     "action": "Custom",
     "custom_action": "SmartSwipe",
@@ -889,6 +1181,9 @@
     "post_delay": 1200,
     "max_hit": 1,
     "next": [
+      "Collect_QuickCart_Menu"
+    ],
+    "on_error": [
       "Collect_QuickCart_Menu"
     ],
     "doc": "PC override: normalize the collection page immediately after opening `游戏卡珍藏集` from Home only when the `剧情游戏卡` row is actually off-screen, so already-aligned entries flow straight into the shared menu branch instead of paying an unnecessary swipe."
@@ -1380,12 +1675,12 @@
         "template": [
           "Character5RouLabyrinthCardPC.png"
         ],
-        "threshold": 0.74,
+        "threshold": 0.72,
         "roi": [
           60,
-          280,
+          220,
           1180,
-          170
+          180
         ]
       },
       {
@@ -1395,6 +1690,18 @@
           "card_name": "Character_5_鲁的迷宫",
           "cycle_type": "g_weekly"
         }
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          110,
+          0,
+          260,
+          70
+        ],
+        "expected": [
+          ".*卡.*珍藏集.*"
+        ]
       }
     ],
     "box_index": 0,
@@ -1417,14 +1724,14 @@
         0
       ]
     },
-    "timeout": 1,
+    "timeout": 15,
     "post_delay": 5000,
     "next": [
       "[JumpBack]Global_WaitingForLoading",
-      "Collect_OperationsMain_Sandplay",
       "Collect_PC_DialogueOverlaySkip",
+      "Collect_OperationsMain_Sandplay",
       "Collect_Pack_Character_5"
     ],
-    "doc": "PC override: replace the Android `Q_cp5` matcher with a live PC `鲁的迷宫` card-face template from the collection shelf, then keep the shared cooldown patch and the dialogue-skip recovery branch for the in-card prologue."
+    "doc": "PC override: replace the Android `Q_cp5` matcher with a live full-card PC `鲁的迷宫` sample cropped from the collection shelf, keep the ROI high enough to cover the full character-card row, and require the `游戏卡珍藏集` header to still be present so in-card / map scenes cannot self-match as cartridge cards. After entry, prefer the dialogue-overlay skip branch before checking sandbox HUD, and allow a longer timeout so `loading -> F2/确认 -> 地图` can settle on PC."
   }
 }

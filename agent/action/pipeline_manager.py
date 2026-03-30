@@ -225,31 +225,48 @@ def _ensure_cache_loaded(force_refresh=False):
     utils.mfaalog.info("[Py] 💾 正在建立节点数据库 (Deep Cache)...")
     ALL_NODES_CACHE = {} 
     base_dir = Path(".") 
-    target_path = base_dir / "resource" / "pipeline"
-    if not target_path.exists():
-        found = list(base_dir.rglob("pipeline"))
-        if found: target_path = found[0]
+    pipeline_dirs = []
 
-    if not target_path.exists():
+    default_base = base_dir / "resource" / "pipeline"
+    default_pc = base_dir / "resource" / "PC" / "pipeline"
+    if default_base.exists():
+        pipeline_dirs.append(default_base)
+    if default_pc.exists():
+        pipeline_dirs.append(default_pc)
+
+    if not pipeline_dirs:
+        found = sorted(
+            {
+                str(path)
+                for path in base_dir.rglob("pipeline")
+                if path.is_dir()
+            }
+        )
+        if found:
+            pipeline_dirs = [Path(p) for p in found]
+
+    if not pipeline_dirs:
         utils.mfaalog.error(f"[Py] ❌ 找不到 pipeline 目录")
         return
 
     count = 0
-    for file_path in target_path.rglob("*.json"):
-        try:
-            with open(file_path, "r", encoding="utf-8") as f:
-                content_str = f.read()
-                content_str = re.sub(r"//.*", "", content_str)
-                data = json.loads(content_str)
-            if isinstance(data, dict):
-                for node_name, node_config in data.items():
-                    ALL_NODES_CACHE[node_name] = node_config
-                    count += 1
-        except Exception as e:
-            utils.mfaalog.warning(f"[Py] 读取跳过 {file_path.name}: {e}")
+    for target_path in pipeline_dirs:
+        utils.mfaalog.info(f"[Py] 💾 索引节点目录: {target_path}")
+        for file_path in target_path.rglob("*.json"):
+            try:
+                with open(file_path, "r", encoding="utf-8") as f:
+                    content_str = f.read()
+                    content_str = re.sub(r"//.*", "", content_str)
+                    data = json.loads(content_str)
+                if isinstance(data, dict):
+                    for node_name, node_config in data.items():
+                        ALL_NODES_CACHE[node_name] = node_config
+                        count += 1
+            except Exception as e:
+                utils.mfaalog.warning(f"[Py] 读取跳过 {file_path.name}: {e}")
 
     CACHE_LOADED = True
-    utils.mfaalog.info(f"[Py] 💾 数据库构建完成！已索引 {count} 个节点的原始配置。")
+    utils.mfaalog.info(f"[Py] 💾 数据库构建完成！已索引 {count} 个节点配置，后加载目录会覆盖同名节点。")
 
 def _process_reset_tags(params: dict):
     """

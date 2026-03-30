@@ -56,6 +56,7 @@
       "Global_ToHomePage_RedemptionKeyPopup_PC",
       "Global_ToHomePage_RedemptionFloor_PC",
       "Global_ToHomePage_GlupyPreview_PC",
+      "Global_ToHomePage_HomeReward1000DaysBack_PC",
       "Global_ToHomePage_HomePromoEsc_PC",
       "Global_ToHomePage_HomePromoDismiss_PC",
       "Global_ToHomePage_HomePopupCloseX_PC",
@@ -218,6 +219,98 @@
     ],
     "focus": "PC battle lineup back",
     "doc": "PC override: the live battle-lineup page exposes a stage-style top-left back arrow instead of the shared top-right Home icon. Detect the confirmed `更换伙伴` + `当前战斗阵形` layout first, then click the left-top back control to unwind into the normal `Global_ToHomePage` recovery chain."
+  },
+  "Global_ToHomePage_HomeReward1000DaysBanner_PC": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          220,
+          180,
+          240,
+          180
+        ],
+        "template": [
+          "HomeReward1000DaysTitlePC.png"
+        ],
+        "threshold": 0.72
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          235,
+          484,
+          237,
+          90
+        ],
+        "template": [
+          "HomeReward1000DaysBuyButtonPC.png"
+        ],
+        "threshold": 0.76
+      }
+    ],
+    "doc": "PC home reward popup probe: detect the live `1000 Days / ???????` centered homepage reward layer through the confirmed title art plus the blue `?? NT$265.00` button, so home-entry tasks stop clicking the covered collection thumbnail underneath."
+  },
+  "Global_ToHomePage_HomeReward1000DaysMissing_PC": {
+    "recognition": "And",
+    "all_of": [
+      "Global_ToHomePage_HomeReward1000DaysBanner_PC"
+    ],
+    "inverse": true,
+    "doc": "PC helper: invert the confirmed `1000 Days / ???????` reward-popup probe so homepage entry gates only fire after the centered reward layer has been dismissed."
+  },
+  "Global_ToHomePage_HomeReward1000DaysBack_PC": {
+    "recognition": "And",
+    "all_of": [
+      "Global_ToHomePage_HomeReward1000DaysBanner_PC"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        80,
+        66
+      ],
+      "detect_roi": [
+        220,
+        120,
+        820,
+        500
+      ],
+      "settle_delay": 1800,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 100,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Global_ToHomePage_HomePopupCloseX_PC",
+        "Global_ToHomePage_Enter"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "Global_ToHomePage_HomePopupCloseX_PC",
+      "Global_ToHomePage_HomePopupBlank_PC",
+      "Global_ToHomePage_Enter",
+      "Global_ToHomePage"
+    ],
+    "post_delay": 1200,
+    "doc": "PC home reward popup cleanup: the live `1000 Days / ???????` layer ignores blank-background dismissal, but its top-left back arrow does react. Click that arrow first, then reuse the shared popup-close-X/home chain that follows."
   },
   "Global_ToHomePage_HomePromoBanner_PC": {
     "recognition": "Or",
@@ -1131,6 +1224,7 @@
       "press_ms": 60,
       "post_click_wait_ms": 80,
       "verify_hit_any": [
+        "Global_ToHomePage_HomeReward1000DaysBanner_PC",
         "Global_ToHomePage_GlupyPreview_PC",
         "Global_ToHomePage_Enter"
       ],
@@ -1138,6 +1232,7 @@
     },
     "post_delay": 3000,
     "next": [
+      "Global_ToHomePage_HomeReward1000DaysBack_PC",
       "Global_ToHomePage_GlupyPreview_PC",
       "Global_ToHomePage_Enter",
       "Global_ToHomePage_HomeButton"
@@ -1531,6 +1626,7 @@
         "real"
       ],
       "verify_hit_any": [
+        "Global_ToHomePage_HomeReward1000DaysBanner_PC",
         "Global_ToHomePage_HomePromoBanner_PC",
         "Global_ToHomePage_GlupyPreview_PC",
         "Global_ToHomePage_Enter"
@@ -1544,6 +1640,7 @@
     },
     "post_delay": 2000,
     "next": [
+      "Global_ToHomePage_HomeReward1000DaysBack_PC",
       "Global_ToHomePage_HomePromoEsc_PC",
       "Global_ToHomePage_HomePromoDismiss_PC",
       "Global_ToHomePage_HomePopupCloseX_PC",
