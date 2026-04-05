@@ -392,14 +392,14 @@
       ],
       "settle_delay": 200,
       "retry_times": 0,
-      "threshold": 9999.0,
+      "threshold": 12.0,
       "short_side": 720,
       "strategies": [
-        "cursor_send"
+        "cursor_send",
+        "real"
       ],
       "allow_intrusive": true,
       "prefer_intrusive": false,
-      "assume_success_after_cursor": true,
       "foreground_activate_ms": 120,
       "foreground_hover_ms": 60,
       "press_ms": 60,
@@ -416,7 +416,7 @@
       "Daily_Busin_DecorCoin_Move_1",
       "Daily_Busin_DecorCoin_Move_2"
     ],
-    "doc": "PC override: align DecorCoin pickup semantics with Android `UI_BusinCoin.png`: match the small white speech-bubble marker instead of the table contents, and mask the bubble interior to pure green so both user-confirmed PC bubble variants (BusinCoin1/BusinCoin2) are covered by dedicated outline templates while keeping pickup dispatched via SmartClick(cursor_send) against the recognition-box center."
+    "doc": "PC override: align DecorCoin pickup semantics with Android `UI_BusinCoin.png`: match the small white speech-bubble marker instead of the table contents, and keep only the confirmed white-bubble PC templates. Dispatch pickup through SmartClick at the recognition-box center, but require a real scene change instead of blindly assuming background cursor delivery succeeded; if `cursor_send` is ignored, escalate once to `real` before falling back to the shared move/overlay recovery."
   },
   "Daily_Busin_DecorCoin_GuestOverlayClose_PC": {
     "recognition": "OCR",
@@ -499,6 +499,31 @@
     ],
     "focus": "PC diner exit to story map",
     "doc": "PC override: retire the Android-only diner `QuickCart` button. Reuse the validated shared `Global_BackToQC1` PC root, which now dispatches through `游戏卡珍藏集` / 已在卡带页 / Home fallback in order, so the diner branch can return to the story-map card without reopening the obsolete quick-card drawer."
+  },
+  "Daily_FantasiaSquare": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      320,
+      390,
+      420,
+      200
+    ],
+    "template": [
+      "DailyFantasiaSquarePortalPurplePC.png",
+      "DailyFantasiaSquarePortalRedPC.png"
+    ],
+    "threshold": 0.6,
+    "focus": "ROM.梦幻广场",
+    "doc": "PC override: replace the mobile bottom-icon probe with the confirmed Fantasia Square center portal ring. Live 2026-04-01 runs showed the PC client can enter the square correctly, but the Android `Mirror_FantasiaSquare_Ico` never appears on PC and causes the post-entry verification loop to time out before the shared prayer/daily-icon branch can continue.",
+    "next": [
+      "Daily_Pray",
+      "Daily_DailyIco_1",
+      "Daily_DailyIco_2"
+    ],
+    "timeout": 5000,
+    "on_error": [
+      "Global_BackToQC1"
+    ]
   },
   "Daily_Square_Hub": {
     "next": [
@@ -615,24 +640,24 @@
   "Daily_Square_PC_ToCollectionHub": {
     "recognition": "TemplateMatch",
     "roi": [
-      1080,
-      585,
-      170,
-      125
+      1000,
+      580,
+      250,
+      130
     ],
     "action": "Custom",
     "custom_action": "SmartClick",
     "custom_action_param": {
       "target_mode": "reco_box_center",
       "target_offset": [
-        32,
+        0,
         0
       ],
       "detect_roi": [
-        1080,
-        585,
-        170,
-        125
+        1000,
+        580,
+        250,
+        130
       ],
       "settle_delay": 3200,
       "retry_times": 0,
@@ -666,16 +691,18 @@
     ],
     "post_delay": 2600,
     "template": [
+      "HomeCardThumbMirrorWarsReturnLivePC.png",
       "HomeCardThumbMirrorWarsReturnPC.png",
       "HomeCardThumbGlupyPC.png",
       "HomeCardThumbLapisPC.png",
       "HomeCardThumbDarkGlupyPC.png",
       "RedemptionHomeCardThumbLivePC.png",
+      "RedemptionHomeCardThumbLiveFullPC.png",
       "RedemptionHomeCardThumbPC.png",
       "RedemptionHomeCardThumbAltPC.png"
     ],
-    "threshold": 0.58,
-    "doc": "PC override: enter the live collection overview through the confirmed bottom-right game-card thumbnail instead of Android's quick-card drawer."
+    "threshold": 0.56,
+    "doc": "PC override: align the Daily square entry with the already verified shared collection-thumbnail matcher. Expand the ROI to the proven homepage thumbnail window, add the newer live thumbnail variants, and click the recognition-box center instead of the older right-shifted offset so current homepage skins can still enter `游戏卡珍藏集` without drifting off the card."
   },
   "Daily_Square_Menu": {
     "recognition": "OCR",
@@ -690,6 +717,7 @@
     ],
     "next": [
       "Daily_Square_ToSquare",
+      "Daily_Square_ToSquare_LabelPC",
       "Daily_Square_ToSquare_OCRFallback",
       "Daily_Square_PC_CardShelfSwipe"
     ],
@@ -702,10 +730,10 @@
     "custom_action_param": {
       "target_mode": "reco_box_center",
       "detect_roi": [
-        24,
-        480,
-        1232,
-        170
+        0,
+        390,
+        1280,
+        175
       ],
       "settle_delay": 4200,
       "retry_times": 0,
@@ -745,17 +773,83 @@
     ],
     "post_delay": 4000,
     "roi": [
-      24,
-      480,
-      1232,
-      170
+      0,
+      390,
+      1280,
+      175
     ],
     "template": [
+      "FantasiaSquareCollectionCardRightEdgePC.png",
       "FantasiaSquareCollectionCardPC.png",
       "FantasiaSquareCollectionCardTightPC.png"
     ],
     "threshold": 0.68,
-    "doc": "PC override: prefer live 720p `Fantasia Square` card-art templates over OCR, because the PC collection label can degrade to partial characters (`场` / `HNI`) at 720p. Matching the card body keeps entry stable while card ordering remains dynamic."
+    "doc": "PC override: prefer live 720p `Fantasia Square` card-art templates over OCR, because the PC collection label can degrade to partial characters (`场` / `HNI`) at 720p. Add the 2026-04-01 right-edge live crop first so the entry still lands when `Fantasia Square` only appears on the far-right shelf edge after one swipe."
+  },
+  "Daily_Square_ToSquare_LabelPC": {
+    "recognition": "TemplateMatch",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        0,
+        -95
+      ],
+      "detect_roi": [
+        0,
+        504,
+        1280,
+        60
+      ],
+      "settle_delay": 4200,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Global_WaitingForLoading",
+        "Daily_FantasiaSquare",
+        "Daily_Pray",
+        "Daily_DailyIco_1",
+        "Daily_DailyIco_2"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "[JumpBack]Global_WaitingForLoading",
+      "Daily_FantasiaSquare",
+      "Daily_Pray",
+      "Daily_DailyIco_1",
+      "Daily_DailyIco_2",
+      "Daily_Square_ToSquare_LabelPC"
+    ],
+    "post_delay": 4000,
+    "roi": [
+      0,
+      504,
+      1280,
+      60
+    ],
+    "template": [
+      "FantasiaSquareCollectionLabelPC.png"
+    ],
+    "threshold": 0.72,
+    "doc": "PC fallback: when `Fantasia Square` only露出底部 `广场` 标签而整张卡面仍贴着右边缘时，优先用 2026-04-01 的 live 标签模板命中，再沿用与 OCR fallback 相同的上移点击。"
   },
   "Daily_Square_ToSquare_OCRFallback": {
     "recognition": "OCR",
@@ -768,10 +862,10 @@
         -95
       ],
       "detect_roi": [
-        24,
-        602,
-        1232,
-        54
+        0,
+        504,
+        1280,
+        60
       ],
       "settle_delay": 4200,
       "retry_times": 0,
@@ -811,10 +905,10 @@
     ],
     "post_delay": 4000,
     "roi": [
-      24,
-      602,
-      1232,
-      54
+      0,
+      504,
+      1280,
+      60
     ],
     "expected": [
       ".*广场.*",
@@ -844,10 +938,10 @@
         95
       ],
       "detect_roi": [
-        24,
-        480,
-        1232,
-        170
+        0,
+        390,
+        1280,
+        175
       ],
       "duration": 500,
       "end_hold": 1000,
@@ -862,6 +956,7 @@
     "max_hit": 14,
     "next": [
       "Daily_Square_ToSquare",
+      "Daily_Square_ToSquare_LabelPC",
       "Daily_Square_ToSquare_OCRFallback",
       "Daily_Square_PC_CardShelfSwipe"
     ],

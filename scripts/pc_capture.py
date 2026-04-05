@@ -2,6 +2,9 @@ import argparse
 import ctypes
 import datetime as dt
 import json
+import os
+import subprocess
+import sys
 import time
 from ctypes import wintypes
 from dataclasses import dataclass
@@ -149,6 +152,12 @@ PRESETS: dict[str, CropPreset] = {
         note="登录页 TOUCH TO START 识别区域。",
     ),
 }
+
+_AUTOMATION_SCRIPT_NAMES = (
+    "scripts\\pc_run_task.py",
+    "scripts\\pc_click.py",
+    "scripts\\pc_capture.py",
+)
 
 
 MAA_SCREENCAP_METHODS = {
@@ -664,6 +673,94 @@ def _default_prefix(tag: str, ts: str) -> str:
     return f"{tag}_{ts}" if tag else ts
 
 
+def _list_python_processes() -> list[dict]:
+    command = [
+        "powershell",
+        "-NoProfile",
+        "-Command",
+        (
+            "Get-CimInstance Win32_Process "
+            "| Where-Object { $_.Name -match '^(python|pythonw)(\\.exe)?$' } "
+            "| Select-Object ProcessId, Name, CommandLine "
+            "| ConvertTo-Json -Compress"
+        ),
+    ]
+    result = subprocess.run(
+        command,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    if result.returncode != 0:
+        return []
+
+    payload = (result.stdout or "").strip()
+    if not payload:
+        return []
+
+    parsed = json.loads(payload)
+    if isinstance(parsed, dict):
+        return [parsed]
+    if isinstance(parsed, list):
+        return [item for item in parsed if isinstance(item, dict)]
+    return []
+
+
+def find_competing_automation_processes(
+    current_pid: int | None = None,
+    script_paths: tuple[str, ...] = _AUTOMATION_SCRIPT_NAMES,
+) -> list[dict]:
+    normalized_targets = tuple(path.replace("/", "\\").lower() for path in script_paths)
+    competitors: list[dict] = []
+    for item in _list_python_processes():
+        pid = int(item.get("ProcessId") or 0)
+        if pid <= 0 or (current_pid is not None and pid == current_pid):
+            continue
+
+        command_line = str(item.get("CommandLine") or "")
+        normalized_command = command_line.replace("/", "\\").lower()
+        matched_script = next(
+            (script for script in normalized_targets if script in normalized_command),
+            "",
+        )
+        if not matched_script:
+            continue
+
+        competitors.append(
+            {
+                "pid": pid,
+                "name": str(item.get("Name") or ""),
+                "script": Path(matched_script).name,
+                "command_line": command_line.strip(),
+            }
+        )
+    return competitors
+
+
+def warn_if_competing_automation_processes(current_pid: int | None = None) -> None:
+    try:
+        competitors = find_competing_automation_processes(current_pid=current_pid)
+    except Exception as exc:
+        print(f"automation preflight: failed to inspect competing processes: {exc}")
+        return
+
+    if not competitors:
+        return
+
+    print(
+        "automation preflight: detected other MFABD2 PC automation processes; "
+        "they may resize the BD2 window or steal input during this run."
+    )
+    for item in competitors:
+        summary = f"pid={item['pid']} script={item['script']}"
+        command_line = item.get("command_line") or ""
+        if command_line:
+            summary += f" cmd={command_line}"
+        print(summary)
+
+
 def main() -> None:
     dpi_mode = _enable_dpi_awareness()
 
@@ -700,6 +797,19 @@ def main() -> None:
         action="store_true",
         help="Allow foreground activation / desktop fallback. By default, only background MAA capture is permitted.",
     )
+    ap.add_argument(
+        "--restore-window",
+        dest="restore_window",
+        action="store_true",
+        default=True,
+        help="Restore the original window placement after capture exits (default: enabled).",
+    )
+    ap.add_argument(
+        "--no-restore-window",
+        dest="restore_window",
+        action="store_false",
+        help="Keep any temporary window restoration/resize changes after capture.",
+    )
     args = ap.parse_args()
 
     if args.list_windows:
@@ -717,6 +827,19 @@ def main() -> None:
         title_contains=args.title_contains,
         pid=args.pid,
     )
+    warn_if_competing_automation_processes(current_pid=os.getpid())
+
+    original_window_placement = (
+        _get_window_placement(window.hwnd) if args.restore_window else None
+    )
+    original_client_size = _get_client_size(window.hwnd) if args.restore_window else None
+    if original_window_placement is not None and original_client_size is not None:
+        print(
+            "window snapshot: "
+            f"show_cmd={original_window_placement.show_cmd} "
+            f"normal_rect={original_window_placement.normal_rect} "
+            f"client={original_client_size[0]}x{original_client_size[1]}"
+        )
 
     requested_client_size: tuple[int, int] | None = None
     if args.force_client_size:
@@ -733,138 +856,157 @@ def main() -> None:
             "Use the default background MAA backend, or pass --allow-foreground if you explicitly want desktop capture."
         )
 
-    if _is_window_minimized(window.hwnd):
-        print("window is minimized; restoring it before capture...")
-        _restore_window(window.hwnd, activate=effective_backend == "desktop")
-
-    if requested_client_size is not None:
-        before_size = _get_client_size(window.hwnd)
-        after_size = _resize_window_client(
-            window.hwnd,
-            requested_client_size[0],
-            requested_client_size[1],
-            activate_on_restore=effective_backend == "desktop",
-        )
-        print(
-            "client resize: "
-            f"before={before_size[0]}x{before_size[1]} "
-            f"requested={requested_client_size[0]}x{requested_client_size[1]} "
-            f"after={after_size[0]}x{after_size[1]}"
-        )
-
-    capture_backend = effective_backend
     try:
-        if effective_backend == "maa":
-            img = _capture_with_maa(window.hwnd, args.scale_short_side, args.maa_screencap)
-        else:
+        if _is_window_minimized(window.hwnd):
+            print("window is minimized; restoring it before capture...")
+            _restore_window(window.hwnd, activate=effective_backend == "desktop")
+
+        if requested_client_size is not None:
+            before_size = _get_client_size(window.hwnd)
+            after_size = _resize_window_client(
+                window.hwnd,
+                requested_client_size[0],
+                requested_client_size[1],
+                activate_on_restore=effective_backend == "desktop",
+            )
+            print(
+                "client resize: "
+                f"before={before_size[0]}x{before_size[1]} "
+                f"requested={requested_client_size[0]}x{requested_client_size[1]} "
+                f"after={after_size[0]}x{after_size[1]}"
+            )
+
+        capture_backend = effective_backend
+        try:
+            if effective_backend == "maa":
+                img = _capture_with_maa(window.hwnd, args.scale_short_side, args.maa_screencap)
+            else:
+                img = _capture_with_desktop(window.hwnd)
+        except Exception as exc:
+            if args.backend != "auto":
+                raise
+            if not args.allow_foreground:
+                raise RuntimeError(
+                    "MAA background capture unavailable and desktop fallback is disabled "
+                    "to avoid foreground activation."
+                ) from exc
+            print(f"maa backend unavailable, fallback to desktop capture: {exc}")
+            capture_backend = "desktop"
             img = _capture_with_desktop(window.hwnd)
-    except Exception as exc:
-        if args.backend != "auto":
-            raise
-        if not args.allow_foreground:
-            raise RuntimeError(
-                "MAA background capture unavailable and desktop fallback is disabled "
-                "to avoid foreground activation."
-            ) from exc
-        print(f"maa backend unavailable, fallback to desktop capture: {exc}")
-        capture_backend = "desktop"
-        img = _capture_with_desktop(window.hwnd)
 
-    out_dir = Path(args.out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    ts = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
-    prefix = _default_prefix(args.tag, ts)
+        out_dir = Path(args.out_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        ts = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+        prefix = _default_prefix(args.tag, ts)
 
-    raw_path = out_dir / f"{prefix}_raw.png"
-    img.save(raw_path)
+        raw_path = out_dir / f"{prefix}_raw.png"
+        img.save(raw_path)
 
-    scaled = img if capture_backend == "maa" else _scale_to_short_side(img, args.scale_short_side)
-    scaled_path = out_dir / f"{prefix}_scaled_{args.scale_short_side}.png"
-    scaled.save(scaled_path)
+        scaled = img if capture_backend == "maa" else _scale_to_short_side(img, args.scale_short_side)
+        scaled_path = out_dir / f"{prefix}_scaled_{args.scale_short_side}.png"
+        scaled.save(scaled_path)
 
-    print(f"window hwnd={window.hwnd} pid={window.pid} class={window.class_name!r} title={window.title!r}")
-    if window.process_path:
-        print(f"process path: {window.process_path}")
-    print(f"dpi awareness: {dpi_mode}")
-    print(f"saved raw: {raw_path} size={img.size}")
-    print(f"saved scaled: {scaled_path} size={scaled.size}")
+        print(f"window hwnd={window.hwnd} pid={window.pid} class={window.class_name!r} title={window.title!r}")
+        if window.process_path:
+            print(f"process path: {window.process_path}")
+        print(f"dpi awareness: {dpi_mode}")
+        print(f"saved raw: {raw_path} size={img.size}")
+        print(f"saved scaled: {scaled_path} size={scaled.size}")
 
-    manifest: dict = {
-        "timestamp": ts,
-        "tag": args.tag,
-        "window": {
-            "hwnd": window.hwnd,
-            "pid": window.pid,
-            "class_name": window.class_name,
-            "title": window.title,
-            "process_path": window.process_path,
-        },
-        "capture": {
-            "backend": capture_backend,
-            "maa_screencap": args.maa_screencap if capture_backend == "maa" else "",
-            "dpi_awareness": dpi_mode,
-            "bbox": list(_get_client_bbox(window.hwnd)),
-            "raw_size": list(img.size),
-            "scaled_size": list(scaled.size),
-            "scale_short_side": args.scale_short_side,
-            "requested_client_size": list(requested_client_size) if requested_client_size else None,
-            "raw_path": raw_path.as_posix(),
-            "scaled_path": scaled_path.as_posix(),
-        },
-        "crops": [],
-    }
-
-    if args.crop:
-        x, y, w, h = args.crop
-        crop_img = _crop_scaled_image(scaled, (x, y, w, h))
-        crop_out = Path(args.crop_out) if args.crop_out else (out_dir / f"{prefix}_crop_{x}_{y}_{w}_{h}.png")
-        crop_out.parent.mkdir(parents=True, exist_ok=True)
-        crop_img.save(crop_out)
-        manifest["crops"].append(
-            {
-                "name": "manual_crop",
-                "roi": [x, y, w, h],
-                "crop_path": crop_out.as_posix(),
-            }
-        )
-        print(f"saved crop: {crop_out} size={crop_img.size}")
-
-    for preset in _resolve_presets(args.preset or []):
-        crop_img = _crop_scaled_image(scaled, preset.roi)
-        crop_path = out_dir / f"{prefix}_{preset.name}.png"
-        crop_path.parent.mkdir(parents=True, exist_ok=True)
-        crop_img.save(crop_path)
-
-        crop_record = {
-            "name": preset.name,
-            "roi": list(preset.roi),
-            "note": preset.note,
-            "crop_path": crop_path.as_posix(),
-            "templates": list(preset.templates),
-            "compare_sheet_path": "",
-            "templates_found": [],
+        manifest: dict = {
+            "timestamp": ts,
+            "tag": args.tag,
+            "window": {
+                "hwnd": window.hwnd,
+                "pid": window.pid,
+                "class_name": window.class_name,
+                "title": window.title,
+                "process_path": window.process_path,
+            },
+            "capture": {
+                "backend": capture_backend,
+                "maa_screencap": args.maa_screencap if capture_backend == "maa" else "",
+                "dpi_awareness": dpi_mode,
+                "bbox": list(_get_client_bbox(window.hwnd)),
+                "raw_size": list(img.size),
+                "scaled_size": list(scaled.size),
+                "scale_short_side": args.scale_short_side,
+                "requested_client_size": list(requested_client_size) if requested_client_size else None,
+                "raw_path": raw_path.as_posix(),
+                "scaled_path": scaled_path.as_posix(),
+            },
+            "crops": [],
         }
 
-        print(f"saved preset crop: {crop_path} roi={preset.roi}")
-
-        if args.compare_templates and preset.templates:
-            compare_path = out_dir / f"{prefix}_{preset.name}_compare.png"
-            found_templates = _build_compare_sheet(
-                crop_img=crop_img,
-                preset=preset,
-                template_dir=Path(args.template_dir),
-                out_path=compare_path,
+        if args.crop:
+            x, y, w, h = args.crop
+            crop_img = _crop_scaled_image(scaled, (x, y, w, h))
+            crop_out = Path(args.crop_out) if args.crop_out else (out_dir / f"{prefix}_crop_{x}_{y}_{w}_{h}.png")
+            crop_out.parent.mkdir(parents=True, exist_ok=True)
+            crop_img.save(crop_out)
+            manifest["crops"].append(
+                {
+                    "name": "manual_crop",
+                    "roi": [x, y, w, h],
+                    "crop_path": crop_out.as_posix(),
+                }
             )
-            if found_templates:
-                crop_record["compare_sheet_path"] = compare_path.as_posix()
-                crop_record["templates_found"] = found_templates
-                print(f"saved compare sheet: {compare_path}")
+            print(f"saved crop: {crop_out} size={crop_img.size}")
 
-        manifest["crops"].append(crop_record)
+        for preset in _resolve_presets(args.preset or []):
+            crop_img = _crop_scaled_image(scaled, preset.roi)
+            crop_path = out_dir / f"{prefix}_{preset.name}.png"
+            crop_path.parent.mkdir(parents=True, exist_ok=True)
+            crop_img.save(crop_path)
 
-    manifest_path = out_dir / f"{prefix}_manifest.json"
-    _save_manifest(manifest_path, manifest)
-    print(f"saved manifest: {manifest_path}")
+            crop_record = {
+                "name": preset.name,
+                "roi": list(preset.roi),
+                "note": preset.note,
+                "crop_path": crop_path.as_posix(),
+                "templates": list(preset.templates),
+                "compare_sheet_path": "",
+                "templates_found": [],
+            }
+
+            print(f"saved preset crop: {crop_path} roi={preset.roi}")
+
+            if args.compare_templates and preset.templates:
+                compare_path = out_dir / f"{prefix}_{preset.name}_compare.png"
+                found_templates = _build_compare_sheet(
+                    crop_img=crop_img,
+                    preset=preset,
+                    template_dir=Path(args.template_dir),
+                    out_path=compare_path,
+                )
+                if found_templates:
+                    crop_record["compare_sheet_path"] = compare_path.as_posix()
+                    crop_record["templates_found"] = found_templates
+                    print(f"saved compare sheet: {compare_path}")
+
+            manifest["crops"].append(crop_record)
+
+        manifest_path = out_dir / f"{prefix}_manifest.json"
+        _save_manifest(manifest_path, manifest)
+        print(f"saved manifest: {manifest_path}")
+    finally:
+        if original_window_placement is not None:
+            try:
+                _restore_window_placement(window.hwnd, original_window_placement)
+                restored_client_size = _get_client_size(window.hwnd)
+                if restored_client_size is not None:
+                    print(
+                        "window restore: "
+                        f"show_cmd={original_window_placement.show_cmd} "
+                        f"client={restored_client_size[0]}x{restored_client_size[1]}"
+                    )
+                else:
+                    print(
+                        "window restore: "
+                        f"show_cmd={original_window_placement.show_cmd} client=<unknown>"
+                    )
+            except Exception as exc:
+                print(f"window restore failed: {exc}", file=sys.stderr)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # PC 卡带入口统一迁移 TODO
 
-最后更新：2026-03-30
+最后更新：2026-04-04
 维护分支：`feature/pc_bd2`
 
 ## 目标
@@ -46,16 +46,52 @@
 - `Pass_HomePage`
 - `Mail_HomePage`
 
+## 与用户常用任务列表对齐（2026-04-01）
+
+后续默认先按用户最常用任务列表盘点；与本专题直接相关的顺序是：
+
+1. `PVP_TaskStart`
+2. `Collect_StartGame_HomePage_OnlyOnce`
+3. `Weekly_Start`
+4. `Collect_StartGame_HomePage`
+
+当前执行策略：
+
+- `PVP_TaskStart` 已通过 `debug_pyapi/pvp_taskstart_20260404-015813` 正式收口到 `Global_ToHomePage_Enter`；当前“无免费鸡尾酒 / 同轮重复执行”业务态已改为 `PVP_JustUseFreeCancel_PC -> Global_ToHomePage_Reset` 安全回主页。`PVP_PC_Home404Popup` 仅作为首页 `404` 居中弹层的预防 guard 接入，`debug_pyapi/pvp_pc_home404popup_20260404-015643` 当次无 `404` 弹层，不记作已正向验证；后续只在再现场景时回归。
+- `Collect_StartGame_HomePage_OnlyOnce` / `Collect_StartGame_HomePage` 保持 `HOLD`，等待“应当可接”的告示牌正样本。
+- `Weekly_Start` 仅保留共享恢复残留与非 `LastNight` 回归；`LastNight` 长链继续按用户要求暂挂。
+- `Equip_HomePage` 虽不属于 collection 迁移范围，但按用户常用任务顺序盘点时仍需跟踪：
+  - 2026-04-03 已确认当前 live 的右侧 `5` 会打开 `移动魔法阵`，不再把它当成正式技能页入口。
+  - 当前更可用的最小正路是“普通 HUD 的 `4` 槽白锤子 -> `装备制作`”；本轮已继续把后半链推进到 `立刻前往装备` CTA 模板化、缺料详情页安全回退，以及强化选料页 prompt gate。
+  - `debug_pyapi/equip_homepage_20260403-105112` 已证明“装备强化/分解选料页”异常起点现在可以直接接入 `Equip_EquipDec*` 后半链，不再卡在 `Global_BackToQC1`。
+  - 随后 `Equip_EquipDecPickFirst_PC` 的 real probe 证明此前 `CloseFilter -> PickFirst` 只是 debug 宽松校验下的假阳性；但 2026-04-03 latest follow-up 也进一步确认，当前优先级已从“绿色对号链”切到 warning 后的装备筛选链正式闭环：`Equip_filter` 先落库存页，库存页右上圆形按钮再开真正筛选弹层，`SR / +9 / 17 / 确认 / 空结果回退` 的 targeted live 语义都已成立。
+  - 2026-04-03 second follow-up：`debug_pyapi/equip_filter_20260403-150604` 已把 warning 后 targeted live 推进到 `Equip_RefiningEmptyBack_PC`；`EventBattleStageBackButtonPC.png + SmartClick` 已让空结果页真实返回地图，随后新增的 `Equip_RefiningEmptyBack_MapHud_PC` 也已在 `debug_pyapi/equip_refiningemptyback_maphud_pc_20260403-151657` 直接命中，专门吸收“左上 mini-map 被招募提示挡住”的返图现场。当前 `Equip` 的 residual formal blocker 已回到 `Equip_ToEquipGui`，不再是空结果页回退。
+  - 2026-04-03 third follow-up：`debug_pyapi/equip_homepage_20260403-153646` 已把 formal 链继续推进过 `Equip_ToEquipGui`，说明此前“分解选料页被 CTA 假阳性截住”的 blocker 已解除；随后 `debug_pyapi/equip_filteron_20260403-154759` 证明 `Equip_filterON` 改成 `SmartClick + verify_miss_all=[Equip_filterON]` 后，筛选确认按钮会真实收起弹窗并继续落到 `Equip_RefiningEmptyBack_MapHud_PC`。最终 `debug_pyapi/equip_homepage_20260403-154826` 已在 `1065x598` 基线完成 formal replay，到达“空结果页返回 -> 地图 HUD”终态；当前 `Equip_HomePage` 不再是 collection 迁移的优先 blocker。
+
+状态纠偏（2026-04-04）：
+
+- `Equip_HomePage` 虽然不在 collection 迁移范围，但当前只能记为“负路径/回收链已验证”，不能记为“正向制作/精炼主流程已通”；仍需真实可制作/可精炼现场。
+- `Gacha_HomePage` 当前也只能记为“无免费池 -> 返回首页”负路径已验证；免费抽主流程仍待 live 正样本。
+- `Redemption_HomePage` 当前只确认 `QuickBattUnable -> 返回首页` 负路径；正向 QuickBattle 的 `JustFree / QuickBattNoAP / MAX / On / Result` 仍是 formal blocker。
+- `Daily_HomePage` 当前只确认 `DecorCoin` 无白气泡回收与广场入口/回流；正向收币与 `Daily_Pray / Daily_DailyIco_*` 未完成态仍未 formal 闭环。
+
 ## 已确认无需改造
 
 - `Gacha_HomePage`
   - 已走首页左下入口，不依赖 `QuickCart`。
+  - 2026-04-01 复核：当前仍只有免费抽正样本待补，没有新增 collection / PC 入口缺口。
+  - 2026-04-03 formal 复核：`debug_pyapi/gacha_homepage_20260403-201246` 已在 `1601x901` 基线再次跑通 `无免费池 -> 返回首页`，当前仍只缺免费抽正样本。
 - `Equip_HomePage`
   - 已走地图/HUD 入口与技能页，不依赖 `QuickCart`。
+  - 2026-04-01 补记：`Equip` 正链仍依赖 `Setup_Entry5` 的快捷技能配置；本轮已补最小 `Setup_PC.json` 入口层，把该前置从安卓 `pin` 语义切到 PC `Home + SPACE` / 技能页高亮语义。
+  - 2026-04-02 follow-up：`Setup_SetSkill_3-1 ~ 3-5` 的卡名 OCR ROI 与 `*_Swip / ReLift` 页签锚点已继续 PC 化；`Setup_PC_SkillTap3` 当前也已能命中室内 HUD 的右侧 `5` 按钮（`debug_pyapi/setup_skillscan_now_20260402-231302`, score `0.452869`），但在 `F 马莫尼勒` 交互提示场景下所有点击策略都未能真正打开技能页，因此最新 blocker 已从共享 `3-1` OCR 错层前移到 `Setup_PC_SkillTap3` 的动作层。
+  - 2026-04-02 late probe：额外做了 `debug_pyapi/current_setup_probe_20260402-232705_scaled_720.png` -> `debug_pyapi/after_seize_key5_20260402-232757_scaled_720.png` 的后台 `seize 5` 探针，现场仍未切入技能页，且随后客户端假死被手动结束；因此 `PressKey(5, seize)` 目前只能记为高风险失败探针，不纳入正式方案。
+  - 2026-04-03 latest follow-up：当前 live 已证实右侧 `5` 会开 `移动魔法阵`，此前“`5`=技能页 opener”结论作废；普通 HUD 的 `4` 槽白锤子已可直达 `装备制作`。本轮继续把后半链推进到“`立刻前往装备` CTA 模板化 + 缺料详情页可安全回退 + 强化/分解选料页异常起点接入”之后，又补齐了 warning 后的筛选链正式桥接：`Equip_filter` 先落装备库存页，库存页右上圆形按钮再开真正筛选弹层，正式 pipeline 已新增 `Equip_FilterInventoryIcon_PC` 并改为模板化 `+9 / 17`。由于 `EquipFilter17ActivePC.png` 对 inactive 帧仍有高分，`Equip_filter<C17Ck` 暂保留现有校验。
+  - 2026-04-03 second follow-up：`Equip_filter` targeted 链现已继续闭环到“`空结果页返回 -> 地图 HUD`”，并补了本地终态 `Equip_RefiningEmptyBack_MapHud_PC` 来避开 `Global_BackToQC1_Fin` 被左上招募提示遮住 mini-map 时的漏判；当前 residual blocker 已改回 formal `Equip_HomePage` 的 `Equip_ToEquipGui`，而不是 warning 后筛选链本身。
 - `Event_HomePage`
   - 当前 PC 适配集中在活动页/战斗页，不依赖 `QuickCart`。
 - `Redemption_HomePage`
-  - 已迁移到 `Home -> 游戏卡珍藏集 -> Evil Castle`。
+  - 已迁移到 `Home -> 游戏卡珍藏集 -> Evil Castle`，并接受当前 live 的 `Home -> Evil Castle 地图直达` 变体。
 - `Weekly_LastNight_HomePage`
   - 已迁移到 `Home -> 游戏卡珍藏集 -> LAST NIGHT`。
 - `QuickHunt_Start`
@@ -66,11 +102,11 @@
 | 优先级 | 状态 | 任务/模块 | 现状 | 改造目标 | 验收 |
 | --- | --- | --- | --- | --- | --- |
 | P0 | `DONE` | 共享基础：Home 弹层清理 + 主页进入珍藏集 | 现有可复用能力已沉淀到 `Global_PC.json` / `PVP_PC.json` / `Redemption_PC.json` / `Weekly_PC.json`；`Global_OnceHomeButton` 也已接入共享 Home promo 清理链 | 收敛出可复用的 Home cleanup + collection 入口 gate，减少后续重复实现 | `PVP/Weekly/Redemption` 等任务已可复用主页缩略图点击 + `游戏卡珍藏集` settle；`Global_OnceHomeButton` 也已 live 走到 `Global_ToHomePage_Enter` |
-| P0 | `DOING` | `PVP_TaskStart` | 已能从 `Home` 进入 `游戏卡珍藏集` 并命中 `Mirror Wars`；`赛季奖励` 遮罩与 `赛季结束` 负路径已吸收，当前待赛季开放后继续回归自动战斗正链 | 改为 `Home -> 游戏卡珍藏集 -> 玩法/PVP 卡带 -> 进入竞技场` | live 成功进入 PVP 并走完整日常分支或负路径收口 |
-| P1 | `DONE` | 共享恢复：`Global_BackToQC1` | 根节点已改为 `DirectHit` dispatcher，并在 live 中走通 `Global_BackToPve2#_CardMenu -> _TouchPVEBook -> _FinBackMapPage`；剩余直接打到 `_Menu` 的旧调用转入 `Daily_HomePage` 等任务单独处理 | 改为“主页/卡内异常 -> 珍藏集 -> 目标剧情卡恢复”统一语义 | 根节点已不再依赖 `BusinQuickIcoGE`，live 证据见 `debug_pyapi/global_backtoqc1_20260330-000814` |
-| P1 | `DONE` | `Daily_HomePage` 餐馆/广场切卡 | `Daily_Busin_Quick_BackPVEPage_Str` 已切到共享 `Global_BackToQC1` collection root；`Daily_Square_Str/Menu/ToSquare` 也已从安卓 `QuickCart` 改到 `Home -> 游戏卡珍藏集 -> Fantasia Square`，并补齐玩法卡带行的动态拖动 fallback | 改为主页进入珍藏集后匹配目标卡带，再去餐馆/广场链路 | live 已两次跑通 `餐馆 -> 返回 -> 广场 -> 祈愿 -> 收口 -> Global_Hub_End`，证据见 `debug_pyapi/daily_square_hub_20260330-005958` / `debug_pyapi/daily_homepage_20260330-010138` / `debug_pyapi/daily_homepage_20260330-010840` |
-| P1 | `DONE` | `StartGame_Start` 异常起点恢复 | 已补 `StartGame_CardCollection_PC` / `StartGame_AtPack_*_PC`，并新增“故事地图 HUD + Home -> Global_BackToQC1_Fin”异常起点接受链 | 复用共享 collection 恢复与共享地图完成态，不新增重复地图节点 | `debug_pyapi/startgame_cardcollection_pc_20260330-030029` 与 `debug_pyapi/startgame_start_20260330-030604` 已分别证明“珍藏集起点”和“故事地图 HUD 起点”都能成功收口 |
-| P1 | `DOING` | `Collect_StartGame_HomePage` / `Collect_StartGame_HomePage_OnlyOnce` | collection 入口层已 live 走到 `Story_09_铁假面 -> Global_WaitingForLoading -> Collect_OperationsMain_Sandplay`；`Collect_PC_DialogueSkipConfirm` 已修成真实确认按钮落点，当前 formal blocker 已前移到 `Collect_PC_Story09TutorialBattle_PC` 教程战斗部署页，地图识别与召回分支退为次级待验证项 | 改为 collection menu 分组、选卡、卡带内退出与召回恢复 | live 至少完成单章/完整链各 1 次有效进入与退出 |
+| P0 | `DONE` | `PVP_TaskStart` | 已通过 `debug_pyapi/pvp_taskstart_20260404-015813` 正式走通 `Home -> 游戏卡珍藏集 -> Mirror Wars -> 无免费鸡尾酒提示 -> 取消 -> Global_ToHomePage_Reset -> 返回首页`；`PVP_PC_Home404Popup` 已接入，但当前只记为待再现场景补正向验证的预防 guard | 改为 `Home -> 游戏卡珍藏集 -> 玩法/PVP 卡带 -> 进入竞技场` | 当前账号现场已能在“无需继续执行”时安全跳过并回主页；后续仅在再现首页 `404` 居中弹层或出现新的可执行 PVP 正样本时补充验证 |
+| P1 | `DONE` | 共享恢复：`Global_BackToQC1` | 根节点已改为 `DirectHit` dispatcher；2026-04-02 又把 `Global_BackToQC1_Fin` 从“裸 `Home` / `Home + quest banner`”收紧到 `pin / Run / Home + mini-map`，主页任务追踪与餐馆内页不再误记成剧情地图 | 改为“主页/卡内异常 -> 珍藏集 -> 目标剧情卡恢复”统一语义 | live 证据：`debug_pyapi/global_backtoqc1_20260330-000814`、`debug_pyapi/global_backtoqc1_20260402-142822`、`debug_pyapi/global_backtoqc1_20260402-143205` |
+| P1 | `DOING` | `Daily_HomePage` 餐馆/广场切卡 | 餐馆回流已稳定接入共享 `Global_BackToQC1`；2026-04-01 已修正 `Daily_Square` far-right 卡带的纵向 ROI 误裁，并补 `FantasiaSquare` PC 场景确认模板；2026-04-02 已打断 `Daily_Busin_DecorCoin_PickUp` 的 `cursor_send` 假成功空转，并把共享恢复层误收口收敛为 `pin / Run / Home + mini-map`；夜间又把 `Global_ToHomePage_HomePopupBlank_PC.threshold` 收紧到 `0.68`，去掉地图 HUD 假阳性后 `debug_pyapi/daily_homepage_20260402-201517` 已重新正式收口到 `Global_Hub_End`；2026-04-04 的 `debug_pyapi/daily_homepage_20260404-004757` 又在当前 `1601x901` 基线再次以 `safe` 正式收口到 `Global_Hub_End`，`debug_pyapi/daily_homepage_20260404-031953` 也再次走过 union / 餐馆 / DecorCoin 回收，只是被外层 `--timeout 150` 截在末段 `Daily_Square_Hub`；同日 targeted `debug_pyapi/daily_square_hub_20260404-040257` 又证明 `Daily_Square_PC_ToCollectionHub` 对齐共享缩略图 matcher 后，已可从当前首页再次进入 `游戏卡珍藏集` 并跑到 `Daily_Square_PC_CardShelfSwipe`，主页右下卡带入口不再单独构成 blocker；当前 blocker 继续维持为 `DecorCoin` 真实白气泡正样本、残留候选与祈愿未完成态样本 | 改为主页进入珍藏集后匹配目标卡带，再去餐馆/广场链路 | live 至少稳定命中 `Fantasia Square` 场景，并证明 `DecorCoin` 只在真实白气泡出现时才会被消费；后续补齐 `Daily_Pray / Daily_DailyIco_*` 与残留候选语义后，再恢复更高完成度声明 |
+| P1 | `DONE` | `StartGame_Start` 异常起点恢复 | 已补 `StartGame_CardCollection_PC` / `StartGame_AtPack_*_PC`，并新增“故事地图 HUD + Home -> Global_BackToQC1_Fin”异常起点接受链；2026-04-01 修正标题页 cold-start 误分流后，2026-04-03 又补证 `StartGame_Check_App_Alive` 可从登录失败提示恢复到 `StartGame_HomeReady_PC` | 复用共享 collection 恢复与共享地图完成态，不新增重复地图节点 | `debug_pyapi/startgame_cardcollection_pc_20260330-030029`、`debug_pyapi/startgame_start_20260330-030604`、`debug_pyapi/startgame_start_20260401-214016`、`debug_pyapi/pclogintouchtest_start_20260401-222457` 与 `debug_pyapi/startgame_check_app_alive_20260403-203423` 已分别证明“珍藏集起点”“故事地图 HUD 起点”“游戏内主页起点”“标题页 cold-start 起点”和“登录失败提示恢复”都能成功收口 |
+| P1 | `HOLD` | `Collect_StartGame_HomePage` / `Collect_StartGame_HomePage_OnlyOnce` | collection 入口层、剧情确认、教程战斗、战斗结算后的地图恢复已能推进到首块告示板页内，并打通 `前往卢戈镇 -> 移动 -> 卢戈镇地图`；但用户进一步确认告示牌任务是否可接受受“前置条件 / 已接未完成 / 已完成”影响，当前卢戈镇告示板现场无法仅凭“没开页”判断自动化语义，formal blocker 暂挂在 `Collect_PC_PostTutorialNoticeBoardStillPrompt_PC` | 先把当前告示牌接受态改为挂起专题，记录状态判定待办；主线优先级回切给其他任务 | 后续需先拿到稳定“应当可接”的告示牌正样本或可判定的任务状态，再恢复 collection 主线推进 |
 | P2 | `HOLD` | `Weekly_Start` 残留恢复 | `Weekly_LastNight_End` 已绕开，但周常其余链仍可能依赖共享旧恢复；且 `LastNight` 长链当前按用户要求暂挂 | 在共享恢复切换后回归 weekly 全链，确认无旧 QuickCart 残留依赖 | weekly 非 LastNight 分支不回归旧恢复链 |
 | P2 | `TODO` | `Collect` 子模块文档/命名清理 | 现有命名仍以 `QuickCart` 为主 | PC override 层补充“collection 语义”，必要时保留安卓旧名但明确注释 | 文档能区分“安卓 QuickCart”与“PC Collection” |
 
@@ -186,14 +222,18 @@
 - `Daily_Square_Str`
 - `Daily_Square_Menu`
 - `Daily_Square_ToSquare`
+- `Daily_Square_ToSquare_LabelPC`
 - `Daily_Square_PC_CardShelfSwipe`
+- `Daily_FantasiaSquare`
 - `Daily_FantasiaSquare.on_error -> Global_BackToQC1`
 - `Daily_Pray -> Global_BackToQC1`
 
 验收：
 
 - 餐馆链结束后可回到目标卡带/主页，不依赖旧 QuickCart
-- 广场链可稳定进入并完成祈愿
+- 广场链可稳定进入 `Fantasia Square`
+- 若当前账号现场没有可祈愿/可点击的日常图标，需显式回收，不在卡带货架或广场场景死循环
+- 取得“未完成态”样本后，再补齐“完成祈愿”正链
 - `广场` 不在当前视野时，横向拖动必须锚定玩法行真实卡带标签，而不是标题栏/写死 y
 - 失败时显式回收，不死循环
 
@@ -214,21 +254,26 @@
 - `StartGame_AtPack_FantasiaSquare_PC` / `StartGame_AtPack_GoldenColosseum_PC` 已覆盖两类已知卡带内异常起点
 - 新增共享接受链：`故事地图 HUD + Home -> Global_BackToQC1_Fin`
   - 这样 `立刻前往探索告示板` 这类地图内任务文案不再被误当成新弹窗页
+- 2026-04-01 晚间补记：
+  - `StartGame_TouchStart` / `StartGame_TouchStart_Quick_PC` 已移除 `[JumpBack]Daily_Busin_Quick_BackPVEPage_Str`，避免标题页点完后误入 `Daily` 私有恢复树
+  - `[JumpBack]Global_OnceHomeButton` 已前移到 `[JumpBack]Global_BackToQC1_Fin` 前，并补入 `StartGame_Check_App_Alive.next`
+  - 这样“已在游戏内但未回主页”的现场会先经共享 `Home` 回收链统一拉回主页，再交给正式入口收口
 
 验收：
 
 - `debug_pyapi/startgame_cardcollection_pc_20260330-030029`
 - `debug_pyapi/startgame_start_20260330-030604`
+- `debug_pyapi/startgame_start_20260401-214016`
+- `debug_pyapi/pclogintouchtest_start_20260401-222457`
 
 ## 执行顺序
 
-1. `Collect_StartGame_HomePage_OnlyOnce`
-2. `Collect_StartGame_HomePage`
-3. `Collect_TeleportRecall` / `Collect_Navigation` 回流替换
-4. `PVP_TaskStart` 正链回归（待赛季开放后继续）
-5. `Daily_HomePage`（已闭环，仅保留拖动 fallback 专项回归观察）
-6. `Weekly_Start` 残留恢复（待用户解除暂挂后回归）
-7. `Collect` 子模块命名/文档清理
+1. `Redemption_HomePage`（已通过 `debug_pyapi/redemption_homepage_20260404-024919` 在当前 `1601x901` 首页再次完成 `safe` 正式链；`Redemption_PC_ToPackByTitle` 的卡面点击 offset 与 `Redemption_Evil_Redemption_Reposition_PlatformActive_PC.detect_roi` 均已修正，formal blocker 继续维持为 `JustFree / QuickBattNoAP / MAX / On / Result` 正样本缺口）
+2. `Daily_HomePage`（已通过 `debug_pyapi/daily_homepage_20260404-004757` 在当前 `1601x901` 基线再次以 `safe` 正式收口到 `Global_Hub_End`；`debug_pyapi/daily_homepage_20260404-031953` 又证明当前账号仍是“DecorCoin 无白气泡 -> 正确回收”，但该次被外层 `--timeout 150` 截在末段 `Daily_Square_Hub`；formal blocker 仍是 `DecorCoin` 白气泡正样本与 `Daily_Pray / Daily_DailyIco_*` 未完成态）
+3. `Collect` 子模块命名/文档清理
+4. `Collect_TeleportRecall` / `Collect_Navigation` 回流替换
+5. `Weekly_Start` 残留恢复（待用户解除暂挂后回归）
+6. `Collect_StartGame_HomePage_OnlyOnce` / `Collect_StartGame_HomePage`（告示牌接受态专题挂起，等待可复现正样本后恢复）
 
 ## 进度记录
 
@@ -239,7 +284,7 @@
   - `Daily_HomePage`
   - `StartGame_Start`（仅异常卡带起点恢复）
   - `Weekly_Start`（仅共享恢复残留；`LastNight` 长链继续按用户要求暂挂）
-  - `Redemption_HomePage`（已首轮打通，保留 `QuickBatt / QuickBattNoAP / 结算` 分支后续回归）
+  - `Redemption_HomePage`（已首轮打通；2026-04-01 已补 `QuickBatt` 楼层页 gate，当前 blocker 收敛到正向快速战斗弹窗层缺 PC 样本）
 - 2026-03-29：确认已完成 collection 化、当前无需纳入本轮改造的任务：
   - `Weekly_LastNight_HomePage`
   - `Redemption_HomePage`
@@ -273,6 +318,59 @@
     - `debug_pyapi/pvp_pc_battlelineup_20260329-235117`
     - `debug_pyapi/pvp_pc_battlelineup_20260329-235248`
   - 当前 `PVP` 剩余工作回到“等待赛季开放后补齐自动战斗正链 formal 回归”，不再卡死在赛季结束现场。
+- 2026-04-01：`PVP_AutoBattle` 后新增 `PVP_AutoBattle_SucCK_PC`
+  - 直接用 `PVPFreeCocktailRowOnPC.png` / `PVPFreeCocktailRowOffPC.png` 确认自动战斗弹窗是否真正打开
+  - 目的：减少继续依赖安卓 `PVP_AutoBattle_SucCK` OCR 的风险；即使标题文字偏软，只要“免费鸡尾酒”行出现就能继续走 PC 正链
+- 2026-04-02：`PVP_TaskStart` 当前重复执行现场收敛为“业务态跳过”而不是继续重试
+  - `debug_pyapi/pvp_pc_tocollectionhub_20260402-000331/maa.log`
+    - 已再次证明 `PVP_PC_ToCollectionHub` 稳定命中主页 `Mirror Wars / 返回战场` 缩略图，score `0.904423`
+  - `debug_pyapi/pvp_battleleave_20260402-000121`
+    - 已再次证明 `PVP_BattleLeave -> PVP_BackPVEPage -> PVP_BackHomePage2` 可把 PVP 结算页收回主页
+  - `debug_pyapi/pvp_autobattle_20260402-001419/on_error/PVP_JustUseFreeClick_PC_2026.04.02-00.15.02.233.png`
+    - 已明确显示 `当前未拥有任何免费鲜血鸡尾酒。`
+    - 用户同时确认：当前这类“点击无响应 / 弹提示”是同轮重复执行导致，应按“已执行完成 / 跳过”处理
+  - 因此 `PVP_PC.json` 已新增：
+    - `PVP_NoFreeCocktail_PC`
+    - `PVP_JustUseFreeCancel_PC`
+    - 把这类现场直接接回 `PVP_BackPVEPage`
+  - 当前结论：
+    - `PVP_JustUseFreeClick_PC` 继续保留“严格失败而非假成功”的安全语义
+    - 但当前 PVP formal blocker 不再是这组 toggle 节点本身；它们已在“无免费鸡尾酒 / 重复执行”现场按跳过处理
+- 2026-04-03：`PVP_TaskStart` 的新根因已从“`Mirror Wars` 模板失效”收敛为“珍藏集滚动残留”
+  - `debug_pyapi/pvp_taskstart_20260403-203758`
+    - `PVP_PC_MirrorWars` 实际只拿到 `0.261154 / 0.360078`
+    - 同页直接 OCR 读到 `活动游戏卡4/6活动限定提供或复刻后常规提供的游戏卡`，说明现场停在活动卡带区而不是玩法行
+  - 本轮已在 `assets/resource/PC/pipeline/PVP_PC.json` / `install/resource/PC/pipeline/PVP_PC.json` 新增 `PVP_PC_CollectionMenuResetTop`
+    - `PVP_PC_CollectionMenu.next` 改为先走归顶节点，再进 `PVP_PC_MirrorWars`
+    - 归顶动作通过右侧滚动条 `SmartSwipe` 把 `游戏卡珍藏集` 拉回顶部；`on_error` 仍保留继续尝试 `PVP_PC_MirrorWars`
+  - `debug_pyapi/pvp_taskstart_20260403-205012`
+    - 已实际命中 `PVP_PC_CollectionMenuResetTop -> PVP_PC_MirrorWars`
+    - `PVP_PC_MirrorWars` 分数恢复到 `0.969862`
+    - 整体再次收口到 `Global_Hub_End`
+  - 当前结论：
+    - `PVP` 当前 collection 入口层 blocker 已解除
+    - 最新 full run 未触发“重启提示 -> 登录恢复”分支，因此该分支继续保留为 targeted 已验证、待机会性整链回归
+- 2026-04-04：`PVP_TaskStart` 已完成“无免费鸡尾酒”业务回流修正并正式收口
+  - `debug_pyapi/pvp_taskstart_20260404-014142/summary.json`
+    - 已证明 `PVP_NoFreeCocktail_PC -> PVP_JustUseFreeCancel_PC` 这条分支可以稳定命中
+    - 暴露的问题不是识别不到，而是取消后旧链仍误走 `PVP_BackPVEPage`
+  - `debug_pyapi/global_tohomepage_reset_20260404-014650/summary.json`
+    - 已单独证明 `Global_ToHomePage_Reset` 能从战前布阵页左上返回，并收口到 `Global_ToHomePage_Enter`
+  - 本轮已在 `assets/resource/PC/pipeline/PVP_PC.json` / `install/resource/PC/pipeline/PVP_PC.json` 继续做最小修正：
+    - `PVP_JustUseFreeCancel_PC.next` 改为优先走 `Global_ToHomePage_Reset`
+    - `PVP_PC_CollectionMenuResetTop.custom_action_param.threshold` 从 `1.0` 放宽到 `0.0`
+    - `PVP_PC_MirrorWars_LeftSlot` 新增 live 正样本 `PVPCollectionMirrorWarsCardLiveAltPC.png`，阈值下调到 `0.58`
+    - `PVP_PC_HomePopupBlank_PC.threshold` 收紧到 `0.68`
+    - 新增 `PVP_PC_Home404Popup` 作为首页 `404` 居中弹层 guard
+  - `debug_pyapi/pvp_taskstart_20260404-014721/on_error/PVP_PC_HomePopupBlank_PC_2026.04.04-01.47.47.942.png`
+    - 已留下首页 `404` 居中弹层点穿到底层页面的现场证据
+  - `debug_pyapi/pvp_pc_home404popup_20260404-015643/summary.json`
+    - 当次没有正向命中；预检截图 `debug_pyapi/live_capture_pre_404_test/pre_404_test_20260404-015643_scaled_720.png` 已确认当时主页没有 `404` 弹层，因此 guard 只记为待后续复现场景补验证
+  - `debug_pyapi/pvp_taskstart_20260404-015813/summary.json`
+    - 已正式走通 `PVP_PC_HomePopupBlank_PC -> PVP_PC_ToCollectionHub -> PVP_PC_CollectionMenu -> PVP_PC_CollectionMenuResetTop -> PVP_PC_MirrorWars_LeftSlot -> PVP_NoFreeCocktail_PC -> PVP_JustUseFreeCancel_PC -> Global_ToHomePage_Reset -> Global_ToHomePage_Enter`
+  - 当前结论：
+    - `PVP_TaskStart` 当前已不再是 collection 迁移的 formal blocker
+    - `PVP_PC_Home404Popup` 当前只算预防性 guard，不单独占用后续优先级
 - 2026-03-30：`Global_BackToQC1` 根节点已完成 PC collection 化：
   - 失败旧 run `debug_pyapi/global_backtoqc1_20260330-000454` 证明仅删除识别字段不够，PC override 仍会继承安卓基线 `TemplateMatch`
   - 现已改为显式 `recognition: DirectHit` + `action: DoNothing` dispatcher
@@ -280,6 +378,19 @@
     - `Global_BackToQC1 => DirectHit`
     - `Global_BackToPve2#_CardMenu -> Global_BackToPve2#_TouchPVEBook -> Global_BackToPve2#_FinBackMapPage`
     - `Tasker.Task.Succeeded`
+- 2026-04-02：`Global_BackToQC1_Fin` 的 PC 地图完成态已进一步收紧：
+  - `debug_pyapi/daily_busin_decorcoin_hub_20260402-135752` 暴露餐馆内页会被旧版“裸 `Home`”语义误记成地图完成
+  - 实验性 `Glupy` 专用前置拦截在 `debug_pyapi/daily_busin_decorcoin_hub_20260402-140704` 仅拿到 `score≈0.4137`，而且 `debug_pyapi/daily_busin_decorcoin_hub_20260402-142033` 进一步证明旧版 `Home + quest banner` 也会把主页任务追踪误判为地图
+  - 因此最终没有保留 `Global_BackToQC1_GlupyInnerHome_PC`，而是直接把 `Global_BackToQC1_Fin` 收紧为只接受：
+    - `pin`
+    - `Run`
+    - `Home + mini-map`
+  - 同时明确拒绝：
+    - 裸 `Home`
+    - `Home + quest banner`
+  - live 证据：
+    - `debug_pyapi/global_backtoqc1_20260402-142822`：已从主页成功走通 `主页 -> 珍藏集 -> 目标剧情卡 -> 地图`
+    - `debug_pyapi/global_backtoqc1_20260402-143205`：已证明真实地图可由新的 `Home + mini-map` 复合语义直接收口
   - 后续优先级前移到 `Daily_HomePage` / `StartGame_Start` / `Collect_*` 的直接 QuickCart 子节点替换
 - 2026-03-30：`Daily_Busin_Quick_BackPVEPage_Str` 已完成第一段 PC collection 化：
   - 初版直跳 `Global_BackToPve2#` 失败：`debug_pyapi/daily_busin_quick_backpvepage_str_20260330-002127`
@@ -295,6 +406,99 @@
     - `debug_pyapi/daily_square_hub_20260330-005958`
     - `debug_pyapi/daily_homepage_20260330-010138`
     - `debug_pyapi/daily_homepage_20260330-010840`
+- 2026-04-01：`Daily_HomePage` 广场链再次 live 复核，修正 far-right regression：
+  - `debug_pyapi/daily_homepage_20260401-031839` 证明此前 miss 的根因不是仅右边缘裁切，而是 `Daily_Square_ToSquare / Daily_Square_ToSquare_LabelPC / Daily_Square_ToSquare_OCRFallback / Daily_Square_PC_CardShelfSwipe.detect_roi` 的纵向 ROI 偏低，真实卡面与 `广场` 标签都落在旧 ROI 之外
+  - 已把上述 ROI/detect_roi 上移并放宽到全宽；并新增 `Daily_FantasiaSquare` PC 场景模板 `DailyFantasiaSquarePortalPurplePC.png` / `DailyFantasiaSquarePortalRedPC.png`
+  - `debug_pyapi/daily_homepage_20260401-034409` 已实际命中 `Daily_Square_ToSquare_LabelPC -> Daily_FantasiaSquare -> Global_BackToQC1_Fin -> Global_Hub_End`
+  - 当前账号现场未出现 `Daily_Pray / Daily_DailyIco_*` 未完成态 UI，因此当前 formal 结论更新为“入口/回流已恢复闭环，祈愿未完成态仍缺 live 正样本”
+- 2026-04-02：`Daily_Busin_DecorCoin_PickUp` 已去掉 `cursor_send` 假成功循环：
+  - `debug_pyapi/daily_homepage_20260402-010839` 的首个命中 `box=[354,394,36,36]` 确实出现了 `Diff 51.00 > 12.0`，但结合用户现场反馈，目前只能确认发生过场景变化，不能记成 `DecorCoin` 已增加
+  - 后续残留候选统一收敛到 `box=[386,328,36,36]`；`cursor_send` / `real` 连续失败时会正确转入 `Daily_Busin_DecorCoin_Move_1/2`，不再在同一候选上无限假成功
+  - 对照安卓 `Daily_Busin_DecorCoin_PickUp` 后确认：安卓只识别 `UI_BusinCoin.png` 白气泡，并交给 `IsFull / Move_1 / Move_2` 回路判断；不会根据一次 diff 推断 `coin + 1`
+  - 因此 PC `Daily_PC.json` 已移除临时加入的 `BubbleOrder*` 前置模板，回退为白气泡 `BubbleMasked*` 识别，继续等待真实正样本
+- 2026-04-02：白气泡语义 live follow-up
+  - `debug_pyapi/daily_busin_decorcoin_pickup_20260402-135705` 已证明当前餐馆 live 现场的多枚订单泡泡不会再被 `BubbleMasked*` 命中
+  - `debug_pyapi/daily_busin_decorcoin_hub_20260402-135752` 暴露的餐馆内页 `Home` 假完成，已通过收紧共享 `Global_BackToQC1_Fin` 语义解决，不再单独维护 `Glupy` 专用前置拦截
+  - `debug_pyapi/global_backtoqc1_20260402-142822` 与 `debug_pyapi/global_backtoqc1_20260402-143205` 已分别证明“主页任务追踪不再误收口”与“真实地图仍能正常通过”
+  - 当前 blocker 更新为“真实白气泡正样本 + 残留候选语义/热区待判定”，而不再是共享恢复层或 `cursor_send` 假成功机制本身
+- 2026-04-02：`Global_ToHomePage_HomePopupBlank_PC` 夜间补修
+  - `debug_pyapi/daily_homepage_20260402-200134/on_error/Global_ToHomePage_HomePopupBlank_PC_2026.04.02-20.05.25.369.png` 已暴露卢戈镇地图 HUD 假阳性，live 分数 `0.65389`
+  - 因此已在 `assets/resource/PC/pipeline/Global_PC.json` / `install/resource/PC/pipeline/Global_PC.json` 将 `Global_ToHomePage_HomePopupBlank_PC.threshold` 从 `0.6` 收紧到 `0.68`
+  - `debug_pyapi/global_tohomepage_20260402-201425` 已从主页 404 居中弹层证明正向仍能命中，live 分数 `0.737966 / 0.753370`
+  - `debug_pyapi/daily_homepage_20260402-201517` 已重新正式收口到 `Global_Hub_End`
+  - 当前 `Daily_HomePage` 的 formal blocker 继续维持为 `DecorCoin` 真实白气泡正样本与 `Daily_Pray / Daily_DailyIco_*` 未完成态，不再包含 `HomePopupBlank` 共享假阳性
+- 2026-04-04：`Daily_HomePage` 当前 `1601x901` 基线再次拿到 `safe` 正式成功证据
+  - `debug_pyapi/daily_homepage_20260404-004757` 已再次完整走过 `工会 -> 拜访小屋 -> 餐馆 -> DecorCoin 无白气泡回收 -> 广场入口`，最终收口到 `Global_Hub_End`
+  - `Daily_Busin_DecorCoin_Hub` 本轮没有命中白气泡，超时后按 `Daily_Busin_Quick_BackPVEPage_Str -> Global_BackToQC1` 正确回收；中间 `Global_OnceHomeButton` 首次失败后第二次成功，说明共享回流链仍稳定
+  - `Daily_Square_PC_CardShelfSwipe` 第二次 `SmartSwipe` 画面无变化并保存了 on-error 截图，但父层随即回收到 `Global_Hub_End`；这继续只是 far-right 货架尾部观察项，不是 formal blocker
+  - `debug_pyapi/daily_homepage_20260404-031953` 再次从首页走过 `工会 / 拜访小屋 / 餐馆 / DecorCoin 无白气泡回收 / Global_BackToQC1`；该次是被外层 `--timeout 150` 截在末段 `Daily_Square_Hub`，不应把它记成新的 blocker
+  - 因此 `Daily_HomePage` 当前 formal blocker 继续维持为 `DecorCoin` 白气泡正样本、残留候选语义与 `Daily_Pray / Daily_DailyIco_*` 未完成态样本
+- 2026-04-01：`Redemption_HomePage` 根入口假阳性已去除：
+  - `Redemption_HomePage.next` 已移除 `Redemption_Mapck / Redemption_Evil_Settlement`
+  - `debug_pyapi/redemption_homepage_20260401-025354` / `debug_pyapi/redemption_homepage_20260401-025847` 已证明会先经 `Global_ToHomePage` 再进入 `Home -> 游戏卡珍藏集 -> Evil Castle`，`QuickBattUnable` 负路径再次 live 闭环
+- 2026-04-02：`Redemption_HomePage` 当前 live blocker 又前移回赎罪之塔入口触发阶段：
+  - `debug_pyapi/redemption_homepage_20260402-144501` 已证明当前从启动页仍可重新走到 `Redemption_Mapck -> Redemption_Evil_Move`
+  - 但随后会停在 `Redemption_Evil_Redemption_Approach_PC / Redemption_Evil_Redemption_Reposition_PC` 循环，并最终超时
+  - `debug_pyapi/redemption_evil_redemption_start_20260402-145844` 复现同样问题，说明这次不是 collection 入口回退，而是塔入口锚点重新漂移
+  - 因此本轮已在 `Redemption_PC.json` 追加：
+    - `Redemption_Evil_Redemption_Approach_PlatformDim_PC`
+    - `Redemption_Evil_Redemption_Reposition_PlatformActive_PC`
+    作为基于平台模板的 fallback，并插回 `Redemption_Evil_Redemption_Start / Approach_PC / Reposition_PC` 的 next 链；当前仍待从干净 `Home` 基线重新 live 验证，不把它记成已闭环
+  - 当前 blocker 维持为 `JustFree / QuickBattNoAP / MAX / On / Result` 正向快速战斗弹窗层缺 PC 正样本
+- 2026-04-02 夜间追加 live 复测：`Redemption` 已重新从入口/平台回退阶段恢复到正式闭环
+  - `docs/pc/screenshots/redemption_back_target82_20260402-193227_scaled_720.png` 已确认 `街机游戏` 子页左上返回需要走 `82,33` 的 foreground `real` 点击
+  - `docs/pc/screenshots/redemption_to_collection_real_probe_20260402-193304_scaled_720.png` 已确认当前 Home 右下热点会直接落到 `Redemption_Mapck`，因此 formal chain 不能再只接受 collection 页面
+  - 本轮已把 `Redemption_PC_ArcadeSubpage`、`Redemption_HomePage.next`、`Redemption_PC_ToCollectionHub.verify_hit_any/next` 一并更新为接受上述 live 变体
+  - `debug_pyapi/redemption_homepage_20260402-193953/summary.json` 已再次证明 `Redemption_Mapck -> Redemption_Evil_Redemption_Start -> Redemption_Evil_Redemption_SelLv-1 -> Redemption_Evil_Redemption_QuickBattUnable -> Global_ToHomePage_Enter` 正式闭环
+  - `debug_pyapi/redemption_homepage_20260402-195255/summary.json` 已从当前 Home 的 `Evil Castle / 返回战场` 缩略图现场再次复测，结果仍然是同一条 `QuickBattUnable -> Global_ToHomePage_Enter` 负路径
+  - 因此当前 blocker 已重新收敛回 `JustFree / QuickBattNoAP / MAX / On / Result` 正向快速战斗弹窗层缺 PC 正样本，不再是 collection 入口或赎罪之塔平台靠近阶段
+- 2026-04-03：`Redemption_HomePage` 当前 live 首页又暴露出 `Mirror Wars / 返回战场` 缩略图变体
+  - `debug_pyapi/redemption_homepage_20260403-230707` / `debug_pyapi/redemption_homepage_20260403-231342`
+    - 当前 `1601x901` Home 右下 ROI 里，`Redemption_PC_ToCollectionHub` 会出现 `box=[1080,585,150,94]` 与 `box=[1090,598,150,94]` 两个候选
+    - 本轮已在 `assets/resource/PC/pipeline/Redemption_PC.json` / `install/resource/PC/pipeline/Redemption_PC.json` 为 `Redemption_PC_ToCollectionHub.template` 补入 `HomeCardThumbMirrorWarsReturnLivePC.png`
+    - 但 `safe` profile 仍会在 `Redemption_PC_ToCollectionHub` 耗尽点击策略而提前失败，说明当前 live 首页 `返回战场` 缩略图仍有背景点击残余风险
+  - `debug_pyapi/redemption_homepage_20260403-231501`
+    - 切到 `debug` profile 后，链路再次走通 `Redemption_PC_ToCollectionHub -> Redemption_PC_CollectionMenu -> Redemption_Mapck -> Redemption_Evil_Redemption_Start -> Redemption_Evil_Redemption_SelLv-1 -> Redemption_Evil_Redemption_QuickBattUnable -> Global_ToHomePage_Enter`
+  - 当前判断：
+    - 本轮补的 live 模板是有效修正，不再把当前首页 `Mirror Wars / 返回战场` 变体完全漏掉
+    - 当时判断：`safe` 入口残余风险重新前移到了 `Redemption_PC_ToCollectionHub` 动作层；该入口残余已于 2026-04-04 通过首页锚点门禁 + `ToPackByTitle` safe 策略补齐后重新消除，当前只剩 `JustFree / QuickBattNoAP / MAX / On / Result` 样本缺口
+- 2026-04-04：`Redemption_HomePage` 的 `safe` 入口与珍藏集内点击已重新收口
+  - `debug_pyapi/redemption_homepage_20260404-001008`
+    - on-error 截图已确认此前 `safe` 卡在 `Redemption_PC_ToCollectionHub` 的现场并非标准首页，而是标题/小屋随机交互页；旧问题不只是缩略图点不中，而是首页专属节点被跨页面假阳性提前消费
+  - `debug_pyapi/redemption_homepage_20260404-002134`
+    - 首页门禁修正后，`safe` 已重新进入 `Redemption_PC_CollectionMenu`
+    - 后继 blocker 前移到 `Redemption_PC_ToPackByTitle`：识别框正确，但 `safe` 缺少 debug 已验证过的 `cursor_post / cursor_send`
+  - `debug_pyapi/redemption_homepage_20260404-003955`
+    - 已从当前 `1601x901` 标准首页再次完成整条 `safe` 正式链：
+      `Redemption_PC_HomePopupCleanup -> Redemption_PC_ToCollectionHub -> Redemption_PC_CollectionMenu -> Redemption_PC_ToPackByTitle -> Redemption_Mapck -> Redemption_Evil_Redemption_QuickBattUnable -> Redemption_Evil_Redemption_PageBackHub -> Global_ToHomePage_Enter`
+  - `debug_pyapi/redemption_homepage_20260404-021350`
+    - `Redemption_PC_ToPackByTitle` on-error 截图已确认识别本身正常，但旧 `target_offset=[0,-45]` 会把点击点抬到卡面上缘无效区；随后通过 `docs/pc/screenshots/redemption_after_center_probe_20260404-023003_scaled_720.png` 现场 probe 证明，改回 `[0,0]` 后即可重新进入 `Global_WaitingForLoading / Redemption_Mapck`
+  - `debug_pyapi/redemption_homepage_20260404-024109`
+    - 入口修复后，`safe` 又在 `Redemption_Evil_Redemption_Reposition_PlatformActive_PC` 失败；同图手工 real probe 证明 `640,620` 点击本身仍然有效，真正问题是该节点仍沿用顶部平台 ROI 做 visual diff，导致动作成功后仍被 SmartClick 误判成“无变化”
+  - `debug_pyapi/redemption_homepage_20260404-024919`
+    - 将 `Redemption_Evil_Redemption_Reposition_PlatformActive_PC.custom_action_param.detect_roi` 扩大到与 `Redemption_Evil_Redemption_Reposition_PC` 相同的地图主体 ROI `[220,80,840,560]` 后，`safe` 已再次回到 `Redemption_Evil_Redemption_Approach_PlatformDim_PC -> Redemption_Evil_Redemption_In -> Redemption_Evil_Redemption_QuickBattUnable -> Redemption_Evil_Redemption_PageBackHub -> Global_ToHomePage_Reset` 正式闭环
+    - 因此 `Redemption_PC_ToPackByTitle` 与 `Redemption_Evil_Redemption_Reposition_PlatformActive_PC` 这两个 2026-04-04 当晚新暴露的动作层问题都已收敛并回归通过
+  - `debug_pyapi/redemption_homepage_20260404-031237`
+    - 再次从当前首页推进到 `Redemption_Evil_Redemption_ListLast -> Redemption_Evil_Redemption_SelLv-1`
+    - 该次停止是被外层 `--timeout 130` 截在楼层列表阶段，不属于新的 pipeline blocker
+  - `debug_pyapi/redemption_evil_redemption_quickbatt_20260404-031644`
+    - 直接 targeted `Redemption_Evil_Redemption_QuickBatt` 未命中，说明当前现场并不在正向快速战斗页
+  - `debug_pyapi/redemption_evil_redemption_sellv-1_20260404-031719`
+    - 从同一楼层列表现场再次走到 `Redemption_Evil_Redemption_QuickBattUnable -> Global_ToHomePage_Enter`
+    - 说明当前账号仍只有负路径样本；`JustFree / QuickBattNoAP / MAX / On / Result` 继续保持为待采样项
+  - 结论：
+    - `Redemption_HomePage` 当前 formal blocker 继续维持为 `JustFree / QuickBattNoAP / MAX / On / Result` 等正向快速战斗弹窗层缺 PC 正样本
+    - 不再把 `Redemption_PC_ToCollectionHub` 的 `safe` 点击残余风险记作正式 blocker
+- 2026-04-01：`StartGame_Start` 的 cold-start collection / Home recovery 已补齐：
+  - `StartGame_TouchStart` / `StartGame_TouchStart_Quick_PC` 已移除 `[JumpBack]Daily_Busin_Quick_BackPVEPage_Str`
+  - `[JumpBack]Global_OnceHomeButton` 已前移到 `[JumpBack]Global_BackToQC1_Fin` 前，并补入 `StartGame_Check_App_Alive.next`
+  - `debug_pyapi/global_oncehomebutton_20260401-213824` 已证明共享 `Home` 回收链能稳定拉回主页
+  - `debug_pyapi/startgame_start_20260401-214016` 与 `debug_pyapi/pclogintouchtest_start_20260401-222457` 已证明正式入口与标题页测试入口都能从 live 现场收口到 `StartGame_HomeReady_PC`
+- 2026-04-03：`StartGame` 登录恢复链补充验证：
+  - `debug_pyapi/startgame_loginportal_pc_20260403-203315`
+    - 单独 targeted `StartGame_LoginPortal_PC` 命中 `0.758509` 且点击有效，但这种单节点入口不会自己承接后继状态，因此不能把它记成整链闭环；问题不在阈值
+  - `debug_pyapi/startgame_check_app_alive_20260403-203423`
+    - 已证明 `StartGame_Check_App_Alive` 可从登录失败提示/加载现场恢复到 `StartGame_HomeReady_PC`
 - 2026-03-30：共享 `Home` 清理与 `Global_OnceHomeButton` 已闭环：
   - `Global_OnceHomeButton` 已从“故事地图 HUD 伪成功”修到“地图 HUD -> Home banner -> 共享清弹层 -> Global_ToHomePage_Enter`
   - `Global_ToHomePage_HomePromoDismiss_PC` 已改为点击 banner 外空白区，而不再误点 `7天内不再显示`
@@ -345,3 +549,53 @@
     - `Collect_FindTeleporCircle0.9`
     - `Collect_FindTeleporCircle`
     - `Collect_Tab3`
+- 2026-03-31：`Collect_StartGame_HomePage` 的 `Story_09` 教程战斗后回流已推进到告示板前：
+  - `debug_pyapi/collect_pc_story09tutorialbattleresult_pc_20260331-032241`
+    - 已反复命中 `Collect_PC_Story09TutorialBattleResult_PC -> Collect_PC_PostTutorialMapResume_PC -> Collect_PC_MainQuestBannerAutoMove_PC -> Collect_PC_MainQuestAutoMoving_PC -> Collect_OperationsMain_Sandplay`
+    - 旧的 `PostTutorialMapResume -> Collect_Tab3` blocker 已解除
+  - 本轮新增：
+    - `Collect_PC_PostTutorialNoticeBoardInteract_PC`
+    - `Collect_PC_PostTutorialNoticeBoardStillPrompt_PC`
+    - `Collect_PC_PostTutorialNoticeBoardPage_PC`
+  - `debug_pyapi/collect_pc_posttutorialnoticeboardinteract_pc_20260331-035404`
+    - 已证明当前 live 现场会命中 `Collect_PC_PostTutorialNoticeBoardStillPrompt_PC`
+  - `debug_pyapi/collect_operationsmain_sandplay_20260331-035427`
+    - 已证明 shared `Collect_OperationsMain_Sandplay` 入口也会稳定前移到同一 blocker
+  - 当前剩余 blocker 已从“教程战斗部署/战斗页”继续前移到：
+    - `Collect_PC_PostTutorialNoticeBoardStillPrompt_PC`
+    - `Collect_PC_PostTutorialNoticeBoardPage_PC`（待交互稳定打开后继续页内推进）
+- 2026-04-01：首块告示板页内链已接通，但 formal blocker 在卢戈镇告示板继续后移：
+  - 本轮新增：
+    - `Collect_PC_PostTutorialNoticeBoardTravelButton_PC`
+    - `Collect_PC_PostTutorialNoticeBoardMoveConfirm_PC`
+  - agent 侧补齐：
+    - `pc_controller_helper.py` 新增 `seize`
+    - `smart_scroller.py` 新增 `SmartClick(strategy="seize")`
+  - `debug_pyapi/collect_pc_posttutorialnoticeboardpage_pc_20260401-003531`
+    - 已证明首块告示板页在弹出任务详情后，`Collect_PC_PostTutorialNoticeBoardPage_PC` 仍能稳定命中
+  - `debug_pyapi/captures/noticeboard_gotolugo_seizeprobe_20260401_20260401-004008_scaled_720.png`
+    - 已证明首块告示板页内 `前往卢戈镇` 需要 intrusive `seize`
+  - `debug_pyapi/captures/noticeboard_moveconfirm_seizeprobe_20260401_20260401-004139_scaled_720.png`
+    - 已证明二次确认 `移动` 同样需要 intrusive `seize`
+  - `debug_pyapi/captures/noticeboard_moveconfirm_afterload_20260401_20260401-004209_scaled_720.png`
+    - 已证明确认后会重新落到 shared sandbox 地图链（卢戈镇地图 HUD）
+  - `debug_pyapi/collect_operationsmain_sandplay_20260401-004941`
+    - 已证明链路在卢戈镇地图继续自动寻路后，又会命中新的 `F 探索告示板`
+    - 当前 formal blocker 仍是 `Collect_PC_PostTutorialNoticeBoardStillPrompt_PC`，但已经不是首块告示板，而是卢戈镇拥挤 NPC 场景下的后续告示板
+  - `debug_pyapi/captures/lugotown_noticeboard_manual_seizef_20260401_20260401-005054_scaled_720.png`
+    - 已证明该现场下单发 `seize F` 也不会消费提示，说明问题不在 runner profile
+- 2026-04-01：按用户要求，当前“告示牌接受任务”专题改为挂起：
+  - 用户补充的有效结论：
+    - 告示牌里不是所有任务都应该能接
+    - 可能存在前置条件未满足，导致当前任务不可接受
+    - 可能已经接过且仍未完成，因此当前不可重复接受
+    - 可能已经完成过该任务，因此当前不再可接受
+  - 因此当前卢戈镇 `F 探索告示板` 现场，不能再简单等价为“输入没生效”或“识别失败”；它也可能是业务状态导致的预期不可接受
+  - 当前挂起前已确认可复用的成果：
+    - 首块告示板页内 `前往卢戈镇 -> 移动` 两层按钮链已打通
+    - shared sandbox 地图恢复未断
+  - 挂起后的待办：
+    - 先确认哪一类告示牌任务在当前账号/当前剧情进度下“理论上应该可接”
+    - 为三种状态分别补最小样本：`前置未满足`、`已接未完成`、`已完成不可接`
+    - 判断卢戈镇这块告示板是否实际上需要先完成右侧其他 NPC 主线，或先清空已接任务，再回到告示牌
+    - 只有拿到稳定正样本后，才恢复 `Collect_StartGame_HomePage*` 的主线优先级

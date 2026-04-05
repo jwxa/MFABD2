@@ -60,12 +60,12 @@
       "Global_ToHomePage_HomePromoEsc_PC",
       "Global_ToHomePage_HomePromoDismiss_PC",
       "Global_ToHomePage_HomePopupCloseX_PC",
+      "Global_ToHomePage_Reset",
       "Global_ToHomePage_HomePopupBlank_PC",
       "Global_ToHomePage_Enter",
       "Global_ToHomePage_HomeButton",
       "Global_ToHomePage_GlupyInnerHome_PC",
-      "Global_ToHomePage_LoginTouch_PC",
-      "Global_ToHomePage_Reset"
+      "Global_ToHomePage_LoginTouch_PC"
     ],
     "doc": "PC override: keep the Android-style inverse home detector semantics, but add template fallbacks for the confirmed PC `经营` / `工会` icons because the left-bottom `抽抽乐` OCR can degrade into garbage on live homepage frames. Tighten the `经营` template threshold to 0.70 so Glupy inner/preview pages with ~0.61-0.66 false positives do not short-circuit the recovery chain before the dedicated diner cleanup nodes can run."
   },
@@ -255,15 +255,65 @@
   "Global_ToHomePage_HomeReward1000DaysMissing_PC": {
     "recognition": "And",
     "all_of": [
-      "Global_ToHomePage_HomeReward1000DaysBanner_PC"
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          220,
+          180,
+          240,
+          180
+        ],
+        "template": [
+          "HomeReward1000DaysTitlePC.png"
+        ],
+        "threshold": 0.72
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          235,
+          484,
+          237,
+          90
+        ],
+        "template": [
+          "HomeReward1000DaysBuyButtonPC.png"
+        ],
+        "threshold": 0.76
+      }
     ],
     "inverse": true,
-    "doc": "PC helper: invert the confirmed `1000 Days / ???????` reward-popup probe so homepage entry gates only fire after the centered reward layer has been dismissed."
+    "doc": "PC helper: invert the confirmed `1000 Days / ???????` reward-popup probe so homepage entry gates only fire after the centered reward layer has been dismissed. Keep the two template checks inlined here instead of referencing `Global_ToHomePage_HomeReward1000DaysBanner_PC`, because live nested `all_of` references were resolving as `DirectHit` and blocking homepage recovery."
   },
   "Global_ToHomePage_HomeReward1000DaysBack_PC": {
     "recognition": "And",
     "all_of": [
-      "Global_ToHomePage_HomeReward1000DaysBanner_PC"
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          220,
+          180,
+          240,
+          180
+        ],
+        "template": [
+          "HomeReward1000DaysTitlePC.png"
+        ],
+        "threshold": 0.72
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          235,
+          484,
+          237,
+          90
+        ],
+        "template": [
+          "HomeReward1000DaysBuyButtonPC.png"
+        ],
+        "threshold": 0.76
+      }
     ],
     "action": "Custom",
     "custom_action": "SmartClick",
@@ -310,7 +360,7 @@
       "Global_ToHomePage"
     ],
     "post_delay": 1200,
-    "doc": "PC home reward popup cleanup: the live `1000 Days / ???????` layer ignores blank-background dismissal, but its top-left back arrow does react. Click that arrow first, then reuse the shared popup-close-X/home chain that follows."
+    "doc": "PC home reward popup cleanup: the live `1000 Days / ???????` layer ignores blank-background dismissal, but its top-left back arrow does react. Click that arrow first, then reuse the shared popup-close-X/home chain that follows. The reward-popup probe is duplicated inline here instead of referencing `Global_ToHomePage_HomeReward1000DaysBanner_PC`, because live nested `all_of` references were resolving as `DirectHit` and falsely hijacking non-popup scenes."
   },
   "Global_ToHomePage_HomePromoBanner_PC": {
     "recognition": "Or",
@@ -532,8 +582,8 @@
       "MainBotmBusinGE.png",
       "MainBotmBusin_F_GE.png"
     ],
-    "threshold": 0.6,
-    "doc": "PC shared home-popup cleanup: mirror the validated Android-style blank-area click, but deliver it through `SmartClick` so debug/intrusive runs can fall back to a real click when PostMessage-style input cannot dismiss the live PC banner."
+    "threshold": 0.68,
+    "doc": "PC shared home-popup cleanup: mirror the validated Android-style blank-area click, but deliver it through `SmartClick` so debug/intrusive runs can fall back to a real click when PostMessage-style input cannot dismiss the live PC banner. Tighten the template threshold to 0.68 because live map HUD false positives have reached ~0.654, while the weakest confirmed homepage-popup hit still stayed around 0.688."
   },
   "Global_ToHomePage_BgmOverlayGuard_PC": {
     "recognition": "TemplateMatch",
@@ -1241,22 +1291,15 @@
     "doc": "PC override: keep the Android-style home-button reset semantics, but use a verified real click on the top-right house icon. Live 2026-03-25 checks showed background PostMessage-style clicks on the LastNight HUD can open the local map overview instead of returning to the real homepage, whereas the same coordinate with a real click lands on the homepage reliably."
   },
   "Global_ToHomePage_LoginTouch_PC": {
-    "recognition": "TemplateMatch",
+    "recognition": "OCR",
     "roi": [
       760,
-      190,
-      350,
-      140
+      430,
+      360,
+      110
     ],
-    "template": [
-      "TitleLogoPC.png"
-    ],
-    "threshold": 0.75,
-    "action": "Click",
-    "target": [
-      970,
-      468
-    ],
+    "threshold": 0.65,
+    "action": "Custom",
     "max_hit": 1,
     "post_delay": 8000,
     "post_wait_freezes": 2000,
@@ -1264,8 +1307,41 @@
       "[JumpBack]Global_WaitingForLoading",
       "Global_ToHomePage"
     ],
-    "focus": "PC title logo -> touch",
-    "doc": "PC override: when the task starts from the title screen, recognize the stable BROWN DUST II logo and click the fixed TOUCH TO START area once, then hand control back to the normal home recovery chain."
+    "focus": "PC title prompt -> touch",
+    "doc": "PC override: when the task starts from the title screen, match the live `TOUCH TO START` prompt and click its OCR recognition-box center with `SmartClick` once, then hand control back to the normal home recovery chain.",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "detect_roi": [
+        760,
+        430,
+        360,
+        110
+      ],
+      "settle_delay": 1200,
+      "retry_times": 1,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "controller_post_cursor",
+        "cursor_post",
+        "controller_send_cursor",
+        "cursor_send",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "prefer_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "require_verify": false,
+      "lenient_verify": true
+    },
+    "expected": [
+      ".*TOUCH.*",
+      ".*START.*"
+    ]
   },
   "Global_ToSandBox_Enter": {
     "recognition": "Or",
@@ -1311,7 +1387,7 @@
     ],
     "post_delay": 2200,
     "focus": "PC collection restore entry",
-    "doc": "PC override: convert `Global_BackToQC1` into an unconditional dispatcher so the PC pipeline no longer inherits Android's `BusinQuickIcoGE.png` quick-card entry matcher. Once invoked, probe the already-restored map, the collection menu, the home-entry collection button, and the generic loading/home fallbacks in that order."
+    "doc": "PC override: convert `Global_BackToQC1` into an unconditional dispatcher so the PC pipeline no longer inherits Android's `BusinQuickIcoGE.png` quick-card entry matcher. Live 2026-04-02 checks showed the experimental Glupy-specific pre-click also false-hit on real field maps, so the dispatcher now relies on the stricter `Global_BackToQC1_Fin` map gate plus the existing generic `Home -> homepage -> card collection` fallback."
   },
   "Global_BackToQC1_Menu": {
     "recognition": "OCR",
@@ -1449,22 +1525,55 @@
       {
         "recognition": "TemplateMatch",
         "roi": [
-          1132,
-          4,
-          122,
-          77
+          1047,
+          516,
+          107,
+          110
         ],
-        "green_mask": true,
         "template": [
-          "MainHomeCollectHudTighterPC.png",
-          "MainHomeIceGE.png",
-          "MainHomeRIceGE.png"
+          "Run.png"
         ],
-        "threshold": 0.6
+        "green_mask": true
+      },
+      {
+        "recognition": "And",
+        "all_of": [
+          {
+            "recognition": "TemplateMatch",
+            "roi": [
+              1132,
+              4,
+              122,
+              77
+            ],
+            "green_mask": true,
+            "template": [
+              "MainHomeCollectHudTighterPC.png",
+              "MainHomeIceGE.png",
+              "MainHomeRIceGE.png"
+            ],
+            "threshold": 0.6
+          },
+          {
+            "recognition": "TemplateMatch",
+            "roi": [
+              0,
+              16,
+              260,
+              260
+            ],
+            "template": [
+              "CollectMapMiniHudMaskedDarkPC.png",
+              "CollectMapMiniHudMaskedBrightPC.png"
+            ],
+            "green_mask": true,
+            "threshold": 0.55
+          }
+        ]
       }
     ],
     "focus": "PC quick card map restored",
-    "doc": "PC override: after entering the selected story card, the PC client can land either on Android's pin-equipped chapter map or on an on-foot story-map HUD that only exposes the top-right Home icon. Accept either as a completed quick-card restore state so the recovery chain no longer treats the valid PC map landing as a failure."
+    "doc": "PC override: align `Global_BackToQC1` with the stricter PC map semantics already used by `Collect_PC` / `Global_ToSandBox`. A standalone top-right Home icon is no longer enough because the Glupy diner inner page exposes the same HUD and caused live false completion on 2026-04-02; additionally, the homepage story tracker can also mimic the old `Home + quest banner` check. Only accept the restored story map through confirmed map landmarks (`pin` / `Run`) or through the PC field-HUD compound (`Home + mini-map`)."
   },
   "Global_BackToPve2#_CardMenu": {
     "recognition": "OCR",

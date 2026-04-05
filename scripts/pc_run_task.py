@@ -37,6 +37,7 @@ from pc_capture import (
     _resize_window_client,
     _restore_window_placement,
     _restore_window,
+    warn_if_competing_automation_processes,
 )
 
 
@@ -46,6 +47,9 @@ DEFAULT_AGENT_CONNECT_TIMEOUT = 15.0
 AGENT_ALLOW_INTRUSIVE_ENV = "MFABD2_PC_ALLOW_INTRUSIVE_INPUT"
 AGENT_PREFER_INTRUSIVE_ENV = "MFABD2_PC_PREFER_INTRUSIVE_INPUT"
 AGENT_LENIENT_VERIFY_ENV = "MFABD2_PC_LENIENT_VERIFY"
+AGENT_GUARD_CLIENT_SIZE_ENV = "MFABD2_PC_GUARD_CLIENT_SIZE"
+AGENT_GUARD_CLIENT_WIDTH_ENV = "MFABD2_PC_GUARD_CLIENT_WIDTH"
+AGENT_GUARD_CLIENT_HEIGHT_ENV = "MFABD2_PC_GUARD_CLIENT_HEIGHT"
 
 
 SCREENCAP_METHODS = {
@@ -506,6 +510,7 @@ def main() -> int:
 
     Toolkit.init_option(str(install_dir))
     target_window = find_target_window(args.title_regex, args.class_regex, args.list_windows)
+    warn_if_competing_automation_processes(current_pid=os.getpid())
 
     run_dir = make_run_dir(args.log_root.resolve(), args.entry)
     configure_logging(run_dir, args.stdout_level, args.save_draw, args.save_on_error)
@@ -553,6 +558,12 @@ def main() -> int:
             f"using_current={current_size[0]}x{current_size[1]} "
             f"dpi_awareness={dpi_mode}"
         )
+    guard_client_size = _get_client_size(hwnd)
+    if guard_client_size is not None:
+        print(
+            "client guard baseline: "
+            f"{guard_client_size[0]}x{guard_client_size[1]}"
+        )
 
     controller = Win32Controller(
         hwnd,
@@ -598,6 +609,9 @@ def main() -> int:
                 AGENT_ALLOW_INTRUSIVE_ENV: "1" if allow_intrusive_input else "0",
                 AGENT_PREFER_INTRUSIVE_ENV: "1" if prefer_intrusive_input else "0",
                 AGENT_LENIENT_VERIFY_ENV: "1" if input_config["lenient_verify"] else "0",
+                AGENT_GUARD_CLIENT_SIZE_ENV: "1",
+                AGENT_GUARD_CLIENT_WIDTH_ENV: str(guard_client_size[0]) if guard_client_size else "",
+                AGENT_GUARD_CLIENT_HEIGHT_ENV: str(guard_client_size[1]) if guard_client_size else "",
             },
         )
         if not agent_client.bind(resource):

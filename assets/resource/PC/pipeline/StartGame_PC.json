@@ -14,6 +14,7 @@
       "StartGame_CardCollection_PC",
       "[JumpBack]StartGame_AtPack_FantasiaSquare_PC",
       "[JumpBack]StartGame_AtPack_GoldenColosseum_PC",
+      "[JumpBack]Global_OnceHomeButton",
       "[JumpBack]Global_BackToQC1_Fin",
       "StartGame_AnnouncementConfirm_PC",
       "StartGame_LoginPortal_PC",
@@ -56,8 +57,8 @@
     "doc": "PC override: StartApp is Android-only. Disabled on PC."
   },
   "StartGame_TouchStart": {
-    "recognition": "TemplateMatch",
-    "action": "Click",
+    "recognition": "OCR",
+    "action": "Custom",
     "next": [
       "[JumpBack]StartGame_PayFailed",
       "StartGame_DataDownloadConfirm_PC",
@@ -69,7 +70,6 @@
       "StartGame_MainMsgBox_Remove",
       "[JumpBack]StartGame_PVPSet",
       "[JumpBack]StartGame_Special",
-      "[JumpBack]Daily_Busin_Quick_BackPVEPage_Str",
       "[JumpBack]StartGame_NewChar",
       "[JumpBack]StartGame_SeasonSet",
       "[JumpBack]PVP_PerOperationsMain_Error",
@@ -77,36 +77,62 @@
       "[JumpBack]StartGame_BackMapPage",
       "[JumpBack]StartGame_AtPack_FantasiaSquare_PC",
       "[JumpBack]StartGame_AtPack_GoldenColosseum_PC",
-      "[JumpBack]Global_BackToQC1_Fin",
       "[JumpBack]Global_WaitingForLoading",
       "[JumpBack]Global_OnceHomeButton",
+      "[JumpBack]Global_BackToQC1_Fin",
       "StartGame_SandPlayPage"
     ],
     "pre_delay": 5000,
     "post_delay": 10000,
     "post_wait_freezes": 2000,
     "max_hit": 1,
-    "focus": "SM.TO Touch (PC Logo)",
+    "focus": "SM.TO Touch (PC Prompt OCR)",
     "roi": [
       760,
-      190,
-      350,
-      140
+      430,
+      360,
+      110
     ],
-    "template": [
-      "TitleLogoPC.png"
-    ],
-    "threshold": 0.75,
-    "target": [
-      970,
-      468
-    ],
-    "doc": "PC override: recognize the stable title logo instead of the stylized TOUCH text, then click the fixed TOUCH TO START area once under forced 1280x720. If the click resolves straight into a PC story-map HUD, accept that landing through the shared `Global_BackToQC1_Fin` guard before trying to press Home or sandbox-only probes.",
-    "timeout": 120000
+    "threshold": 0.65,
+    "doc": "PC override: match the live `TOUCH TO START` prompt inside a dedicated startup ROI and click the OCR recognition-box center with `SmartClick`, instead of relying on a hard-coded absolute hotspot. If the touch resolves straight into a PC story-map HUD, the shared `Global_BackToQC1_Fin` guard still absorbs that valid landing before any home/sandbox recovery.",
+    "timeout": 120000,
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "detect_roi": [
+        760,
+        430,
+        360,
+        110
+      ],
+      "settle_delay": 1200,
+      "retry_times": 1,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "controller_post_cursor",
+        "cursor_post",
+        "controller_send_cursor",
+        "cursor_send",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "prefer_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "require_verify": false,
+      "lenient_verify": true
+    },
+    "expected": [
+      ".*TOUCH.*",
+      ".*START.*"
+    ]
   },
   "StartGame_TouchStart_Quick_PC": {
-    "recognition": "TemplateMatch",
-    "action": "Click",
+    "recognition": "OCR",
+    "action": "Custom",
     "next": [
       "[JumpBack]StartGame_PayFailed",
       "StartGame_DataDownloadConfirm_PC",
@@ -118,7 +144,6 @@
       "StartGame_MainMsgBox_Remove",
       "[JumpBack]StartGame_PVPSet",
       "[JumpBack]StartGame_Special",
-      "[JumpBack]Daily_Busin_Quick_BackPVEPage_Str",
       "[JumpBack]StartGame_NewChar",
       "[JumpBack]StartGame_SeasonSet",
       "[JumpBack]PVP_PerOperationsMain_Error",
@@ -126,32 +151,58 @@
       "[JumpBack]StartGame_BackMapPage",
       "[JumpBack]StartGame_AtPack_FantasiaSquare_PC",
       "[JumpBack]StartGame_AtPack_GoldenColosseum_PC",
-      "[JumpBack]Global_BackToQC1_Fin",
       "[JumpBack]Global_WaitingForLoading",
       "[JumpBack]Global_OnceHomeButton",
+      "[JumpBack]Global_BackToQC1_Fin",
       "StartGame_SandPlayPage"
     ],
     "pre_delay": 700,
     "post_delay": 10000,
     "post_wait_freezes": 2000,
     "max_hit": 1,
-    "focus": "SM.TO Touch (PC Logo Quick)",
+    "focus": "SM.TO Touch (PC Prompt OCR)",
     "roi": [
       760,
-      190,
-      350,
-      140
+      430,
+      360,
+      110
     ],
-    "template": [
-      "TitleLogoPC.png"
-    ],
-    "threshold": 0.75,
-    "target": [
-      970,
-      468
-    ],
-    "doc": "PC-only fast touch-start branch used right after dismissing startup announcements. Live 2026-03-26 probing showed the announcement popup can reappear if the title page idles for several seconds, so this node clicks the TOUCH area quickly while the title logo is already visible. If the client resumes directly inside a story-map HUD, the shared `Global_BackToQC1_Fin` matcher now absorbs that valid landing immediately.",
-    "timeout": 120000
+    "threshold": 0.65,
+    "doc": "PC-only fast touch-start branch used right after dismissing startup announcements. Anchor the click to the OCR-detected `TOUCH TO START` prompt itself so short-lived title-page re-entry no longer depends on a remembered absolute point; the shared title/loading/home recovery chain remains unchanged after the prompt is clicked.",
+    "timeout": 120000,
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "detect_roi": [
+        760,
+        430,
+        360,
+        110
+      ],
+      "settle_delay": 1200,
+      "retry_times": 1,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "controller_post_cursor",
+        "cursor_post",
+        "controller_send_cursor",
+        "cursor_send",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "prefer_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "require_verify": false,
+      "lenient_verify": true
+    },
+    "expected": [
+      ".*TOUCH.*",
+      ".*START.*"
+    ]
   },
   "StartGame_CardCollection_PC": {
     "recognition": "Or",
@@ -294,7 +345,7 @@
     "template": [
       "StartGameLoginGoogleButtonPC.png"
     ],
-    "threshold": 0.9,
+    "threshold": 0.75,
     "post_delay": 300,
     "max_hit": 3,
     "next": [
@@ -304,7 +355,7 @@
       "StartGame_LoadingPage",
       "StartGame_LoginPortal_PC"
     ],
-    "doc": "PC-only startup login bridge. Live 2026-03-26 probing showed the embedded login portal can be advanced by clicking the cached `Google Login` button, but it must use cursor-aware intrusive delivery rather than background-safe message clicks. Keep this node ahead of `TitleLogoPC` checks so the background title art does not hijack the login popup."
+    "doc": "PC-only startup login bridge. Live 2026-03-26 probing showed the embedded login portal can be advanced by clicking the cached `Google Login` button, but it must use cursor-aware intrusive delivery rather than background-safe message clicks. The current forced-restart login popup at `1601x901` renders the same button slightly softer than the earlier sample, so lower the template threshold just enough to admit the observed `0.758509` live score while keeping the tight button ROI unchanged. Keep this node ahead of `TitleLogoPC` checks so the background title art does not hijack the login popup."
   },
   "StartGame_GoogleAccountChoose_PC": {
     "recognition": "OCR",

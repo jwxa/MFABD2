@@ -1,0 +1,689 @@
+{
+  "Setup_SkillScan_Now": {
+    "focus": "Set.技能放置检查开始(PC)",
+    "next": [
+      "Setup_SkillScan_Check",
+      "Setup_PC_SkillTap3"
+    ],
+    "doc": "PC override: when the daily setup chain needs to verify or repair the equip-entry quick skill, first accept the live PC tab-3 skill page if it is already open; otherwise reopen it from the confirmed `Home + SPACE` field HUD instead of jumping back into the Android `pin`-based skill-tab click."
+  },
+  "Setup_PC_SkillTap3": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      1118,
+      468,
+      140,
+      128
+    ],
+    "template": [
+      "EquipTalentOpenButtonPC.png"
+    ],
+    "threshold": 0.44,
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "detect_roi": [
+        0,
+        410,
+        420,
+        150
+      ],
+      "settle_delay": 1200,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Setup_SkillScan_Check",
+        "Setup_SetSkill_OpenSklMenu",
+        "Setup_SetSkill_tab3"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "Setup_SkillScan_Check",
+      "Setup_PC_SkillTap3"
+    ],
+    "post_delay": 1000,
+    "doc": "PC override: live 2026-04-02 probing proved the right-side `5` quick-skill menu button is the real talent-page opener on PC, while the field HUD `x3` icon only indicates the selected tab. Match that PC button directly and click its recognition-box center so `Setup_Entry5` can reopen the talent panel without depending on the vanished Android `pin` hotspot."
+  },
+  "Setup_SkillScan_Check": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          10,
+          430,
+          180,
+          70
+        ],
+        "expected": [
+          ".*天赋技能.*"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          285,
+          410,
+          90,
+          85
+        ],
+        "template": [
+          "EquipTalentTab3ActivePC.png"
+        ],
+        "threshold": 0.62
+      }
+    ],
+    "focus": "Set.技能页3-正确(PC)",
+    "next": [
+      "Setup_PC_SkillScan_Skill3"
+    ],
+    "doc": "PC override: once the PC talent panel is open, confirm it from the live bottom-left `天赋技能` label plus the highlighted `x3` tab icon, instead of reusing the Android `pin` sample. Then stay inside the PC override file and continue with a right-side icon verification chain, avoiding the unresolved shared `Setup_SkillScan_Skill1` hop observed in live runs."
+  },
+  "Setup_PC_SkillScan_Skill3": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      966,
+      436,
+      81,
+      80
+    ],
+    "template": [
+      "Skill3-3GE.png"
+    ],
+    "green_mask": true,
+    "threshold": 0.58,
+    "focus": "Set.右侧技能3图标校验(PC)",
+    "next": [
+      "Setup_PC_SkillScan_Skill4"
+    ],
+    "timeout": 1200,
+    "rate_limit": 200,
+    "on_error": [
+      "Setup_SetSkill_Switch"
+    ],
+    "doc": "PC override: use the more stable right-side quick-skill icon cluster as the first verification anchor. If the expected slot-3 icon is missing, fail fast into the shared reset flow instead of looping on the Android card-strip anchor."
+  },
+  "Setup_PC_SkillScan_Skill4": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      1058,
+      452,
+      110,
+      96
+    ],
+    "template": [
+      "EquipSkill4HammerPC.png"
+    ],
+    "threshold": 0.6,
+    "focus": "Set.右侧技能4图标校验(PC)",
+    "next": [
+      "Setup_PC_SkillScan_Skill5"
+    ],
+    "timeout": 1200,
+    "rate_limit": 200,
+    "on_error": [
+      "Setup_SetSkill_Switch"
+    ],
+    "doc": "PC override: verify slot 4 with the live 2026-04-03 white hammer crop instead of the old Android generic icon. This keeps the bad-state detector aligned with the current PC HUD before `Setup_SetSkill_Switch` repairs the layout."
+  },
+  "Setup_PC_SkillScan_Skill5": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      1140,
+      447,
+      83,
+      83
+    ],
+    "template": [
+      "skill3-5.png"
+    ],
+    "threshold": 0.55,
+    "focus": "Set.右侧技能5图标校验(PC)",
+    "next": [
+      "Setup_PC_SkillScan_Success"
+    ],
+    "timeout": 1200,
+    "rate_limit": 200,
+    "on_error": [
+      "Setup_SetSkill_Switch"
+    ],
+    "doc": "PC override: slot 5 is the key equip-entry anchor for `Equip_HomePage`. Reuse the shared white hammer icon sample at the PC slot-5 ROI; if it is absent, hand control to the existing OCR-based reset flow immediately."
+  },
+  "Setup_PC_SkillScan_Success": {
+    "focus": "Set.PC右侧技能链校验通过"
+  },
+  "Setup_SetSkill_Switch": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          10,
+          430,
+          180,
+          70
+        ],
+        "expected": [
+          ".*天赋技能.*"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          285,
+          410,
+          90,
+          85
+        ],
+        "template": [
+          "EquipTalentTab3ActivePC.png"
+        ],
+        "threshold": 0.62
+      }
+    ],
+    "next": [
+      "Setup_SetSkill_Per"
+    ],
+    "max_hit": 1,
+    "doc": "PC override: when the verification chain decides to reset quick skills, require the live PC `天赋技能` label plus the highlighted `x3` tab icon before entering the shared placement flow."
+  },
+  "Setup_SetSkill_Per": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          10,
+          430,
+          180,
+          70
+        ],
+        "expected": [
+          ".*天赋技能.*"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          285,
+          410,
+          90,
+          85
+        ],
+        "template": [
+          "EquipTalentTab3ActivePC.png"
+        ],
+        "threshold": 0.62
+      }
+    ],
+    "doc": "PC override: live 2026-04-02 runs showed the PC repair flow is already sitting on the `天赋技能 / x3` page after `Setup_SetSkill_Per`; neither the Android-only open-menu button nor the shared tab-3 OCR gate is a stable PC anchor here. Since the page is already confirmed active, jump straight into the shared slot-reset chain from `Setup_SetSkill_tab3_Reset5`.",
+    "focus": "Setup.技能位置修改开始(PC)",
+    "next": [
+      "[JumpBack]Setup_SetSkill_tab3_Reset5"
+    ]
+  },
+  "Setup_SetSkill_tab3_ReLift": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          10,
+          430,
+          180,
+          70
+        ],
+        "expected": [
+          ".*天赋技能.*"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          285,
+          410,
+          90,
+          85
+        ],
+        "template": [
+          "EquipTalentTab3ActivePC.png"
+        ],
+        "threshold": 0.62
+      }
+    ],
+    "action": "Swipe",
+    "end": [
+      1134,
+      592,
+      1,
+      1
+    ],
+    "begin": [
+      115,
+      590,
+      1,
+      1
+    ],
+    "duration": 500,
+    "end_hold": 800,
+    "max_hit": 3,
+    "doc": "PC override: the shared relift gate crops too tightly around the Android label and misses the live PC `天赋技能 / x3` footer. Reuse the confirmed PC footer OCR plus active-tab template before swiping the card strip back to the start."
+  },
+  "Setup_SetSkill_3-1": {
+    "recognition": "OCR",
+    "expected": [
+      "探查"
+    ],
+    "roi": [
+      80,
+      600,
+      1155,
+      95
+    ],
+    "action": "Click",
+    "target_offset": [
+      0,
+      -78,
+      0,
+      0
+    ],
+    "next": [
+      "Setup_SetSkill_3-1_Shake1"
+    ],
+    "doc": "PC override: the Android ROI at y=580 only clips the top edge of the PC talent cards, so OCR never sees the card titles. Expand the scan window down onto the live title rows before clicking `探查`."
+  },
+  "Setup_SetSkill_3-1_Swip": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          10,
+          430,
+          180,
+          70
+        ],
+        "expected": [
+          ".*天赋技能.*"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          285,
+          410,
+          90,
+          85
+        ],
+        "template": [
+          "EquipTalentTab3ActivePC.png"
+        ],
+        "threshold": 0.62
+      }
+    ],
+    "action": "Swipe",
+    "begin": [
+      1134,
+      592,
+      1,
+      1
+    ],
+    "end": [
+      103,
+      590,
+      1,
+      1
+    ],
+    "duration": 500,
+    "end_hold": 800,
+    "max_hit": 2,
+    "doc": "PC override: use the same footer gate as the validated PC skill page before swiping left for the next talent card instead of relying on the small Android-only label crop."
+  },
+  "Setup_SetSkill_3-2": {
+    "recognition": "OCR",
+    "expected": [
+      "吸收"
+    ],
+    "roi": [
+      80,
+      600,
+      1155,
+      95
+    ],
+    "action": "Click",
+    "target_offset": [
+      0,
+      -78,
+      0,
+      0
+    ],
+    "post_delay": 500,
+    "next": [
+      "Setup_SetSkill_3-2_Shake1"
+    ],
+    "doc": "PC override: keep the wider live title-strip ROI for `吸收`, matching the actual PC card text band."
+  },
+  "Setup_SetSkill_1to2_Swip": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          10,
+          430,
+          180,
+          70
+        ],
+        "expected": [
+          ".*天赋技能.*"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          285,
+          410,
+          90,
+          85
+        ],
+        "template": [
+          "EquipTalentTab3ActivePC.png"
+        ],
+        "threshold": 0.62
+      }
+    ],
+    "action": "Swipe",
+    "begin": [
+      1134,
+      592,
+      1,
+      1
+    ],
+    "end": [
+      103,
+      590,
+      1,
+      1
+    ],
+    "duration": 500,
+    "end_hold": 800,
+    "max_hit": 2,
+    "doc": "PC override: the swipe fallback should stay anchored on the confirmed PC footer, not the undersized Android label crop."
+  },
+  "Setup_SetSkill_3-3": {
+    "recognition": "OCR",
+    "expected": [
+      "召集"
+    ],
+    "roi": [
+      80,
+      600,
+      1155,
+      95
+    ],
+    "action": "Click",
+    "target_offset": [
+      0,
+      -78,
+      0,
+      0
+    ],
+    "next": [
+      "Setup_SetSkill_3-3_Shake1"
+    ],
+    "doc": "PC override: reuse the corrected live title-strip ROI for `召集`."
+  },
+  "Setup_SetSkill_2to3_Swip": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          10,
+          430,
+          180,
+          70
+        ],
+        "expected": [
+          ".*天赋技能.*"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          285,
+          410,
+          90,
+          85
+        ],
+        "template": [
+          "EquipTalentTab3ActivePC.png"
+        ],
+        "threshold": 0.62
+      }
+    ],
+    "action": "Swipe",
+    "begin": [
+      1134,
+      592,
+      1,
+      1
+    ],
+    "end": [
+      103,
+      590,
+      1,
+      1
+    ],
+    "duration": 500,
+    "end_hold": 800,
+    "max_hit": 2,
+    "doc": "PC override: keep the page-open check aligned with the validated PC `天赋技能 / x3` footer before swiping toward later cards."
+  },
+  "Setup_SetSkill_3-4": {
+    "recognition": "OCR",
+    "expected": [
+      "生成魔法阵"
+    ],
+    "roi": [
+      80,
+      600,
+      1155,
+      95
+    ],
+    "action": "Click",
+    "target_offset": [
+      0,
+      -78,
+      0,
+      0
+    ],
+    "next": [
+      "Setup_SetSkill_3-4_Shake1"
+    ],
+    "doc": "PC override: widen the OCR band so the longer `生成魔法阵` title is scanned from the actual PC card-title row."
+  },
+  "Setup_SetSkill_3to4_Swip": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          10,
+          430,
+          180,
+          70
+        ],
+        "expected": [
+          ".*天赋技能.*"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          285,
+          410,
+          90,
+          85
+        ],
+        "template": [
+          "EquipTalentTab3ActivePC.png"
+        ],
+        "threshold": 0.62
+      }
+    ],
+    "action": "Swipe",
+    "begin": [
+      1134,
+      592,
+      1,
+      1
+    ],
+    "end": [
+      103,
+      590,
+      1,
+      1
+    ],
+    "duration": 500,
+    "end_hold": 800,
+    "max_hit": 2,
+    "doc": "PC override: use the stable PC footer gate while advancing from the third to the fourth visible card group."
+  },
+  "Setup_SetSkill_3-5": {
+    "recognition": "OCR",
+    "expected": [
+      "装备制作"
+    ],
+    "roi": [
+      80,
+      600,
+      1155,
+      95
+    ],
+    "action": "Click",
+    "target_offset": [
+      0,
+      -78,
+      0,
+      0
+    ],
+    "next": [
+      "Setup_SetSkill_3-5_Shake1"
+    ],
+    "doc": "PC override: `Equip_HomePage` ultimately depends on slot 5 carrying `装备制作`, so scan the corrected PC title row for the hammer card instead of the Android title strip."
+  },
+  "Setup_SetSkill_4to5_Swip": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          10,
+          430,
+          180,
+          70
+        ],
+        "expected": [
+          ".*天赋技能.*"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          285,
+          410,
+          90,
+          85
+        ],
+        "template": [
+          "EquipTalentTab3ActivePC.png"
+        ],
+        "threshold": 0.62
+      }
+    ],
+    "action": "Swipe",
+    "begin": [
+      1134,
+      592,
+      1,
+      1
+    ],
+    "end": [
+      103,
+      590,
+      1,
+      1
+    ],
+    "duration": 500,
+    "end_hold": 800,
+    "max_hit": 2,
+    "doc": "PC override: keep the last-page swipe anchored on the stable PC footer before searching for `装备制作`."
+  },
+  "Setup_SetSkill_ReLift": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          10,
+          430,
+          180,
+          70
+        ],
+        "expected": [
+          ".*天赋技能.*"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          285,
+          410,
+          90,
+          85
+        ],
+        "template": [
+          "EquipTalentTab3ActivePC.png"
+        ],
+        "threshold": 0.62
+      }
+    ],
+    "action": "Swipe",
+    "end": [
+      1134,
+      592,
+      1,
+      1
+    ],
+    "begin": [
+      115,
+      590,
+      1,
+      1
+    ],
+    "duration": 500,
+    "end_hold": 600,
+    "post_delay": 1000,
+    "focus": "将技能列表复位(PC)",
+    "doc": "PC override: the shared relift gate misses the PC footer too often after card selection. Re-anchor the relift swipe to the verified PC footer and active `x3` tab."
+  }
+}

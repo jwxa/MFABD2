@@ -1,4 +1,5 @@
 import argparse
+import os
 import time
 import ctypes
 from ctypes import wintypes
@@ -11,9 +12,12 @@ from pc_capture import (
     _enable_dpi_awareness,
     _find_window,
     _get_client_size,
+    _get_window_placement,
     _is_window_minimized,
     _resize_window_client,
+    _restore_window_placement,
     _restore_window,
+    warn_if_competing_automation_processes,
 )
 
 
@@ -318,6 +322,19 @@ def main() -> None:
     ap.add_argument("--post-click-wait-ms", type=int, default=50, help="Wait after click before optional cursor restore in real mode.")
     ap.add_argument("--keep-cursor", action="store_true", help="Do not restore the previous cursor position after a real-mode move/click.")
     ap.add_argument("--move-only", action="store_true", help="Only move the cursor to the real-mode target without clicking.")
+    ap.add_argument(
+        "--restore-window",
+        dest="restore_window",
+        action="store_true",
+        default=True,
+        help="Restore the original window placement after the click probe exits (default: enabled).",
+    )
+    ap.add_argument(
+        "--no-restore-window",
+        dest="restore_window",
+        action="store_false",
+        help="Keep any temporary restore/resize changes after the click probe.",
+    )
     args = ap.parse_args()
 
     if args.preset is None and (args.x is None or args.y is None):
@@ -329,6 +346,19 @@ def main() -> None:
         title_contains=args.title_contains,
         pid=args.pid,
     )
+    warn_if_competing_automation_processes(current_pid=os.getpid())
+
+    original_window_placement = (
+        _get_window_placement(window.hwnd) if args.restore_window else None
+    )
+    original_client_size = _get_client_size(window.hwnd) if args.restore_window else None
+    if original_window_placement is not None and original_client_size is not None:
+        print(
+            "window snapshot: "
+            f"show_cmd={original_window_placement.show_cmd} "
+            f"normal_rect={original_window_placement.normal_rect} "
+            f"client={original_client_size[0]}x{original_client_size[1]}"
+        )
 
     requested_client_size: tuple[int, int] | None = None
     if args.force_client_size:
@@ -351,77 +381,93 @@ def main() -> None:
             "Use the background MAA backend, or pass --allow-intrusive-input if you explicitly want that behavior."
         )
 
-    if _is_window_minimized(window.hwnd):
-        print("window is minimized; restoring it before click...")
-        _restore_window(window.hwnd, activate=backend == "legacy")
+    try:
+        if _is_window_minimized(window.hwnd):
+            print("window is minimized; restoring it before click...")
+            _restore_window(window.hwnd, activate=backend == "legacy")
 
-    if requested_client_size is not None:
-        before_size = _get_client_size(window.hwnd)
-        after_size = _resize_window_client(
-            window.hwnd,
-            requested_client_size[0],
-            requested_client_size[1],
-            activate_on_restore=backend == "legacy",
+        if requested_client_size is not None:
+            before_size = _get_client_size(window.hwnd)
+            after_size = _resize_window_client(
+                window.hwnd,
+                requested_client_size[0],
+                requested_client_size[1],
+                activate_on_restore=backend == "legacy",
+            )
+            print(
+                "client resize: "
+                f"before={before_size[0]}x{before_size[1]} "
+                f"requested={requested_client_size[0]}x{requested_client_size[1]} "
+                f"after={after_size[0]}x{after_size[1]}"
+            )
+
+        client_width, client_height = _get_client_size(window.hwnd)
+        if args.preset:
+            preset = PRESETS[args.preset]
+            scaled_x = preset.roi[0] + preset.roi[2] // 2
+            scaled_y = preset.roi[1] + preset.roi[3] // 2
+            source = f"preset={args.preset}"
+        else:
+            scaled_x = args.x
+            scaled_y = args.y
+            source = "manual"
+
+        client_x, client_y = _scaled_to_client(scaled_x, scaled_y, client_width, client_height)
+        print(
+            f"window hwnd={window.hwnd} pid={window.pid} title={window.title!r} "
+            f"client={client_width}x{client_height} dpi_awareness={dpi_mode} backend={backend}"
         )
         print(
-            "client resize: "
-            f"before={before_size[0]}x{before_size[1]} "
-            f"requested={requested_client_size[0]}x{requested_client_size[1]} "
-            f"after={after_size[0]}x{after_size[1]}"
+            f"click source={source} scaled=({scaled_x},{scaled_y}) "
+            f"client=({client_x},{client_y}) repeat={args.repeat} mode={args.mode}"
         )
 
-    client_width, client_height = _get_client_size(window.hwnd)
-    if args.preset:
-        preset = PRESETS[args.preset]
-        scaled_x = preset.roi[0] + preset.roi[2] // 2
-        scaled_y = preset.roi[1] + preset.roi[3] // 2
-        source = f"preset={args.preset}"
-    else:
-        scaled_x = args.x
-        scaled_y = args.y
-        source = "manual"
+        if backend == "maa":
+            _maa_click(window.hwnd, scaled_x, scaled_y, args.mode, args.repeat, args.interval)
+        else:
+            _activate_window(window.hwnd)
+            for i in range(args.repeat):
+                if args.mode in {"real", "real_sendinput"}:
+                    _real_click(
+                        window.hwnd,
+                        client_x,
+                        client_y,
+                        activate_wait_ms=args.foreground_activate_ms,
+                        hover_ms=args.real_hover_ms,
+                        press_ms=args.press_ms,
+                        post_click_wait_ms=args.post_click_wait_ms,
+                        restore_cursor=not args.keep_cursor,
+                        move_only=args.move_only,
+                        pointer_api="sendinput" if args.mode == "real_sendinput" else "setcursor",
+                    )
+                elif args.mode == "send_cursor":
+                    _cursor_message_click(window.hwnd, client_x, client_y, use_send=True)
+                elif args.mode == "post_cursor":
+                    _cursor_message_click(window.hwnd, client_x, client_y, use_send=False)
+                else:
+                    _message_click(window.hwnd, client_x, client_y, use_send=args.mode == "send")
+                print(f"clicked {i + 1}/{args.repeat}")
+                if i + 1 < args.repeat:
+                    time.sleep(args.interval)
 
-    client_x, client_y = _scaled_to_client(scaled_x, scaled_y, client_width, client_height)
-    print(
-        f"window hwnd={window.hwnd} pid={window.pid} title={window.title!r} "
-        f"client={client_width}x{client_height} dpi_awareness={dpi_mode} backend={backend}"
-    )
-    print(
-        f"click source={source} scaled=({scaled_x},{scaled_y}) "
-        f"client=({client_x},{client_y}) repeat={args.repeat} mode={args.mode}"
-    )
-
-    if backend == "maa":
-        _maa_click(window.hwnd, scaled_x, scaled_y, args.mode, args.repeat, args.interval)
-    else:
-        _activate_window(window.hwnd)
-        for i in range(args.repeat):
-            if args.mode in {"real", "real_sendinput"}:
-                _real_click(
-                    window.hwnd,
-                    client_x,
-                    client_y,
-                    activate_wait_ms=args.foreground_activate_ms,
-                    hover_ms=args.real_hover_ms,
-                    press_ms=args.press_ms,
-                    post_click_wait_ms=args.post_click_wait_ms,
-                    restore_cursor=not args.keep_cursor,
-                    move_only=args.move_only,
-                    pointer_api="sendinput" if args.mode == "real_sendinput" else "setcursor",
+        if args.wait_after > 0:
+            print(f"waiting {args.wait_after:.1f}s after click...")
+            time.sleep(args.wait_after)
+    finally:
+        if original_window_placement is not None:
+            _restore_window_placement(window.hwnd, original_window_placement)
+            restored_client_size = _get_client_size(window.hwnd)
+            if restored_client_size is not None:
+                print(
+                    "window restore: "
+                    f"show_cmd={original_window_placement.show_cmd} "
+                    f"client={restored_client_size[0]}x{restored_client_size[1]}"
                 )
-            elif args.mode == "send_cursor":
-                _cursor_message_click(window.hwnd, client_x, client_y, use_send=True)
-            elif args.mode == "post_cursor":
-                _cursor_message_click(window.hwnd, client_x, client_y, use_send=False)
             else:
-                _message_click(window.hwnd, client_x, client_y, use_send=args.mode == "send")
-            print(f"clicked {i + 1}/{args.repeat}")
-            if i + 1 < args.repeat:
-                time.sleep(args.interval)
-
-    if args.wait_after > 0:
-        print(f"waiting {args.wait_after:.1f}s after click...")
-        time.sleep(args.wait_after)
+                print(
+                    "window restore: "
+                    f"show_cmd={original_window_placement.show_cmd} client=<unknown>"
+                )
 
 
 if __name__ == "__main__":

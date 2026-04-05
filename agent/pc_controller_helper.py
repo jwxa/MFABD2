@@ -15,6 +15,7 @@ INPUT_METHODS = {
     "post_cursor": MaaWin32InputMethodEnum.PostMessageWithCursorPos,
     "send_cursor": MaaWin32InputMethodEnum.SendMessageWithCursorPos,
     "postthread": MaaWin32InputMethodEnum.PostThreadMessage,
+    "seize": MaaWin32InputMethodEnum.Seize,
 }
 
 SPECIAL_KEYS = {

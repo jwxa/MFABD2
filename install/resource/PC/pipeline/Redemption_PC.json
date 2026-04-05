@@ -1,40 +1,77 @@
 {
   "Redemption_HomePage": {
     "next": [
-      "Redemption_Mapck",
-      "Redemption_Evil_Settlement",
       "Redemption_PC_CardMenu",
       "Redemption_PC_CollectionMenu",
+      "Redemption_Mapck",
+      "Redemption_PC_ArcadeSubpage",
       "Redemption_PC_HomePopupCleanup",
       "Redemption_PC_ToCollectionHub",
       "[JumpBack]Global_ToHomePage"
     ],
-    "doc": "PC override: align Redemption with the verified live PC chain `Home -> collection overview -> Evil Castle`, instead of the earlier homepage `story` detour and mistaken `Story Cards` precondition."
+    "timeout": 60000,
+    "doc": "PC override: align Redemption with the verified live PC chain `Home -> collection overview -> Evil Castle`, instead of the earlier homepage `story` detour and mistaken `Story Cards` precondition. Do not accept generic in-map HUD states at the root entry anymore: the current PC baseline can start from unrelated sandbox maps, and those should first normalize through `Global_ToHomePage` before re-entering Evil Castle. Keep a longer entry timeout here because the live reset path can legitimately spend >20s on `Global_ToHomePage_Reset -> Global_ToHomePage_Enter` before control returns to Redemption."
   },
   "Redemption_PC_HomePopupCleanup": {
-    "recognition": "TemplateMatch",
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          32,
+          136,
+          108,
+          86
+        ],
+        "template": [
+          "MainBotmBusinGE.png",
+          "MainBotmBusin_F_GE.png"
+        ],
+        "threshold": 0.6
+      },
+      {
+        "recognition": "Or",
+        "any_of": [
+          {
+            "recognition": "OCR",
+            "roi": [
+              98,
+              656,
+              66,
+              32
+            ],
+            "expected": [
+              ".*(抽|鎶|娊|鑷).*(乐|涔).*"
+            ]
+          },
+          {
+            "recognition": "TemplateMatch",
+            "roi": [
+              256,
+              84,
+              100,
+              111
+            ],
+            "template": [
+              "MainBotmUnionGE.png",
+              "MainBotmUnionAcGE.png"
+            ],
+            "threshold": 0.6
+          }
+        ]
+      }
+    ],
     "action": "Click",
     "next": [
       "Redemption_PC_HomePopupCloseX",
       "Redemption_PC_ToCollectionHub"
     ],
     "post_delay": 900,
-    "roi": [
-      32,
-      136,
-      108,
-      86
-    ],
-    "template": [
-      "MainBotmBusinGE.png",
-      "MainBotmBusin_F_GE.png"
-    ],
-    "threshold": 0.6,
     "target": [
       60,
       460
     ],
-    "doc": "PC override: mirror Android's homepage blank-click popup cleanup before entering Redemption. This gives the centered homepage banner a cheap dismiss path even when the live popup does not expose a visible close-X."
+    "doc": "PC override: mirror Android's homepage blank-click popup cleanup before entering Redemption, but require a real homepage anchor (`抽抽乐` OCR or the shared `工会` icon) together with the legacy `经营` probe so title/cabin scenes can no longer hijack this homepage-only blank click."
   },
   "Redemption_PC_HomePopupCloseX": {
     "recognition": "TemplateMatch",
@@ -58,26 +95,74 @@
     "doc": "PC override: before entering Redemption from the homepage, reuse the validated centered-popup close-X templates from the weekly chain. This keeps banner/notice popups from absorbing the bottom-bar `珍藏集` nav click."
   },
   "Redemption_PC_ToCollectionHub": {
-    "recognition": "TemplateMatch",
-    "roi": [
-      1000,
-      580,
-      250,
-      130
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1080,
+          585,
+          170,
+          125
+        ],
+        "template": [
+          "HomeCardThumbMirrorWarsReturnLivePC.png",
+          "HomeCardThumbMirrorWarsReturnPC.png",
+          "HomeCardThumbGlupyPC.png",
+          "HomeCardThumbLapisPC.png",
+          "HomeCardThumbDarkGlupyPC.png",
+          "RedemptionHomeCardThumbLivePC.png",
+          "RedemptionHomeCardThumbLiveFullPC.png",
+          "RedemptionHomeCardThumbPC.png",
+          "RedemptionHomeCardThumbAltPC.png"
+        ],
+        "threshold": 0.56
+      },
+      {
+        "recognition": "Or",
+        "any_of": [
+          {
+            "recognition": "OCR",
+            "roi": [
+              98,
+              656,
+              66,
+              32
+            ],
+            "expected": [
+              ".*(抽|鎶|娊|鑷).*(乐|涔).*"
+            ]
+          },
+          {
+            "recognition": "TemplateMatch",
+            "roi": [
+              256,
+              84,
+              100,
+              111
+            ],
+            "template": [
+              "MainBotmUnionGE.png",
+              "MainBotmUnionAcGE.png"
+            ],
+            "threshold": 0.6
+          }
+        ]
+      }
     ],
     "action": "Custom",
     "custom_action": "SmartClick",
     "custom_action_param": {
       "target_mode": "reco_box_center",
       "target_offset": [
-        0,
+        32,
         0
       ],
       "detect_roi": [
-        1000,
-        580,
-        250,
-        130
+        1080,
+        585,
+        170,
+        125
       ],
       "settle_delay": 3200,
       "retry_times": 0,
@@ -91,6 +176,8 @@
         "controller_send",
         "controller_post_cursor",
         "controller_send_cursor",
+        "cursor_post",
+        "cursor_send",
         "real"
       ],
       "allow_intrusive": true,
@@ -99,6 +186,7 @@
       "press_ms": 80,
       "post_click_wait_ms": 120,
       "verify_hit_any": [
+        "Redemption_Mapck",
         "Redemption_PC_CollectionMenu",
         "Redemption_PC_SelectStoryCardTab",
         "Redemption_PC_CardMenu",
@@ -107,6 +195,7 @@
       "require_verify": true
     },
     "next": [
+      "Redemption_Mapck",
       "Redemption_PC_CollectionMenu",
       "Redemption_PC_SelectStoryCardTab",
       "Redemption_PC_CardMenu",
@@ -114,14 +203,7 @@
       "Redemption_PC_ToCollectionHub"
     ],
     "post_delay": 2600,
-    "doc": "PC override: use the verified homepage right-bottom cartridge thumbnail instead of the bottom-nav `珍藏集` icon, because only the thumbnail leads into the real game-card collection page on live PC.",
-    "template": [
-      "RedemptionHomeCardThumbLivePC.png",
-      "RedemptionHomeCardThumbLiveFullPC.png",
-      "RedemptionHomeCardThumbPC.png",
-      "RedemptionHomeCardThumbAltPC.png"
-    ],
-    "threshold": 0.6
+    "doc": "PC override: reuse the verified homepage right-bottom cartridge hotspot, but require a real homepage anchor (`抽抽乐` OCR or the shared `工会` icon) at the same time so title / cabin-return scenes fall through to `Global_ToHomePage` instead of letting low-score live card false positives consume the entry click. Keep the thumbnail matcher as the first `all_of` term so `reco_box_center` still clicks the cartridge box, not the home anchor."
   },
   "Redemption_PC_CollectionMenu": {
     "recognition": "OCR",
@@ -139,6 +221,59 @@
       "Redemption_PC_CardShelfSwipe"
     ],
     "doc": "PC override: the live PC entry lands on the collection overview page, not a dedicated Story Cards tab. Once `Game Card Collection` is confirmed, search the visible shelves directly for Evil Castle."
+  },
+  "Redemption_PC_ArcadeSubpage": {
+    "recognition": "OCR",
+    "roi": [
+      136,
+      0,
+      240,
+      64
+    ],
+    "expected": [
+      ".*街机游戏.*"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        82,
+        33
+      ],
+      "detect_roi": [
+        0,
+        0,
+        320,
+        120
+      ],
+      "settle_delay": 1800,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 120,
+      "require_verify": true,
+      "verify_hit_any": [
+        "Redemption_PC_HomePopupCleanup",
+        "Global_ToHomePage_Enter",
+        "Redemption_PC_CollectionMenu"
+      ]
+    },
+    "next": [
+      "Redemption_PC_ArcadeSubpage",
+      "Redemption_PC_CardMenu",
+      "Redemption_PC_CollectionMenu",
+      "Redemption_PC_HomePopupCleanup",
+      "Redemption_PC_ToCollectionHub",
+      "[JumpBack]Global_ToHomePage"
+    ],
+    "doc": "PC guard: when Redemption starts from the `街机游戏` child page instead of the homepage, the left-top back arrow behaves like the weekly arcade tile and needs a deterministic foreground real click. Verify against known home / collection states before re-entering the Redemption homepage chain, so the homepage cartridge thumbnail template cannot false-hit inside the mini-game list."
   },
   "Redemption_PC_ToStoryHub": {
     "recognition": "TemplateMatch",
@@ -174,6 +309,8 @@
         "controller_send",
         "controller_post_cursor",
         "controller_send_cursor",
+        "cursor_post",
+        "cursor_send",
         "real"
       ],
       "allow_intrusive": true,
@@ -302,7 +439,7 @@
       "target_mode": "reco_box_center",
       "target_offset": [
         0,
-        -45
+        0
       ],
       "detect_roi": [
         220,
@@ -359,7 +496,7 @@
       "Cartridges_EvilCas.png"
     ],
     "threshold": 0.65,
-    "doc": "PC override: search the collection overview's visible gameplay-card row for Evil Castle with live PC full/tight/lower crops first, then click upward into the card body so lower/title matches still open the pack."
+    "doc": "PC override: search the collection overview's visible gameplay-card row for Evil Castle with live PC full/tight/lower crops first, then click upward into the card body so lower/title matches still open the pack. Keep `cursor_post/cursor_send` explicitly in the safe stack because the live collection shelf can ignore the pure background/controller variants even when debug later verifies the same hotspot."
   },
   "Redemption_PC_CardShelfSwipe": {
     "recognition": "OCR",
@@ -437,6 +574,8 @@
   "Redemption_Evil_Redemption_Start": {
     "next": [
       "Redemption_Evil_Redemption_In",
+      "Redemption_Evil_Redemption_Reposition_PlatformActive_PC",
+      "Redemption_Evil_Redemption_Approach_PlatformDim_PC",
       "Redemption_Evil_Redemption_Approach_PC"
     ],
     "doc": "PC override: after the first ground-click move, either detect the tower entrance directly or continue nudging toward the stairs while the map HUD is still visible."
@@ -452,7 +591,7 @@
     "template": [
       "RedemptionMapRunHudPC.png"
     ],
-    "threshold": 0.72,
+    "threshold": 0.64,
     "action": "Custom",
     "custom_action": "SmartClick",
     "custom_action_param": {
@@ -486,10 +625,12 @@
     "max_hit": 2,
     "next": [
       "Redemption_Evil_Redemption_In",
+      "Redemption_Evil_Redemption_Reposition_PlatformActive_PC",
+      "Redemption_Evil_Redemption_Approach_PlatformDim_PC",
       "Redemption_Evil_Redemption_Reposition_PC",
       "Redemption_Evil_Redemption_Approach_PC"
     ],
-    "doc": "PC override: if the Evil Castle run-hud is still present after the first approach, keep the proven upper-center trigger point at the stairs but dispatch it through SmartClick(real) instead of the profile default mouse mode. Restrict recognition to the run-hud cluster so the generic homepage icon cannot keep this node alive after an unexpected reset-to-home."
+    "doc": "PC override: if the Evil Castle run-hud is still present after the first approach, keep the proven upper-center trigger point at the stairs but dispatch it through SmartClick(real) instead of the profile default mouse mode. Restrict recognition to the run-hud cluster so the generic homepage icon cannot keep this node alive after an unexpected reset-to-home, but relax the template threshold to the currently observed live-PC score band so the entrance branch still fires when the radial HUD is slightly dimmer than the older sample."
   },
   "Redemption_Evil_Redemption_Reposition_PC": {
     "recognition": "TemplateMatch",
@@ -502,7 +643,7 @@
     "template": [
       "RedemptionMapRunHudPC.png"
     ],
-    "threshold": 0.72,
+    "threshold": 0.64,
     "action": "Custom",
     "custom_action": "SmartClick",
     "custom_action_param": {
@@ -533,9 +674,112 @@
     "max_hit": 2,
     "next": [
       "Redemption_Evil_Redemption_In",
+      "Redemption_Evil_Redemption_Reposition_PlatformActive_PC",
+      "Redemption_Evil_Redemption_Approach_PlatformDim_PC",
+      "Redemption_Evil_Redemption_Reposition_PC",
       "Redemption_Evil_Redemption_Approach_PC"
     ],
-    "doc": "PC override: if the upper-center approach lands on the glowing platform without opening the tower picker, pull the party back to the stair-foot trigger zone before retrying the same `640,118` click. Live re-probing on 2026-03-28 showed `640,620 -> 640,118` restores the reliable tower-picker open path under the current PC camera framing, but only when both clicks use SmartClick(real) rather than the runner's default background cursor mode."
+    "doc": "PC override: if the upper-center approach lands on the glowing platform without opening the tower picker, pull the party back to the stair-foot trigger zone before retrying the same `640,118` click. Live re-probing on 2026-03-28 showed `640,620 -> 640,118` restores the reliable tower-picker open path under the current PC camera framing, but only when both clicks use SmartClick(real) rather than the runner's default background cursor mode. Relax the run-hud threshold to the current live-PC score band so this fallback remains reachable even when the HUD ring renders softer than the historic sample."
+  },
+  "Redemption_Evil_Redemption_Approach_PlatformDim_PC": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      430,
+      0,
+      430,
+      180
+    ],
+    "template": [
+      "RedemptionTowerPlatformDimPC.png"
+    ],
+    "threshold": 0.34,
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        640,
+        118
+      ],
+      "detect_roi": [
+        430,
+        0,
+        430,
+        180
+      ],
+      "settle_delay": 2600,
+      "retry_times": 0,
+      "threshold": 3.0,
+      "short_side": 720,
+      "strategies": [
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Redemption_Evil_Redemption_In"
+      ]
+    },
+    "post_delay": 2800,
+    "max_hit": 2,
+    "next": [
+      "Redemption_Evil_Redemption_In",
+      "Redemption_Evil_Redemption_Reposition_PlatformActive_PC",
+      "Redemption_Evil_Redemption_Approach_PlatformDim_PC",
+      "Redemption_Evil_Redemption_Reposition_PC",
+      "Redemption_Evil_Redemption_Approach_PC"
+    ],
+    "doc": "PC override: when the dim tower-platform template is visible, use it as an upper-screen gate for the proven stair trigger `640,118` instead of insisting on the softer run-hud sample. The current clean-PC baseline renders the platform along the top edge rather than mid-screen, so the fallback ROI must live on the upper strip before it can safely reuse the known entrance click."
+  },
+  "Redemption_Evil_Redemption_Reposition_PlatformActive_PC": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      430,
+      0,
+      430,
+      180
+    ],
+    "template": [
+      "RedemptionTowerPlatformActivePC.png"
+    ],
+    "threshold": 0.32,
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        640,
+        620
+      ],
+      "detect_roi": [
+        220,
+        80,
+        840,
+        560
+      ],
+      "settle_delay": 2200,
+      "retry_times": 0,
+      "threshold": 3.0,
+      "short_side": 720,
+      "strategies": [
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120
+    },
+    "post_delay": 2600,
+    "max_hit": 2,
+    "next": [
+      "Redemption_Evil_Redemption_In",
+      "Redemption_Evil_Redemption_Reposition_PlatformActive_PC",
+      "Redemption_Evil_Redemption_Approach_PlatformDim_PC",
+      "Redemption_Evil_Redemption_Approach_PC"
+    ],
+    "doc": "PC override: when the active/glowing tower-platform template is visible on the upper screen strip, reuse it as the gate for the proven reposition click `640,620`. Keep recognition on the top strip, but widen SmartClick.detect_roi to the same map-body ROI used by `Redemption_Evil_Redemption_Reposition_PC`, because the live movement feedback happens around the party and lower stair zone rather than inside the platform template crop itself."
   },
   "Redemption_Evil_Redemption_In": {
     "recognition": "OCR",
@@ -671,8 +915,8 @@
       "Redemption_Evil_Redemption_SelLv-1"
     ],
     "max_hit": 30,
-    "threshold": 0.59,
-    "doc": "PC override: the tower floor label template scores lower on PC than on Android. Use a feature-relative SmartClick anchored on the matched `LV` label and offset it toward the real clickable floor hotspot, then re-evaluate `QuickBatt/grey disabled` state until a selectable floor is reached."
+    "threshold": 0.54,
+    "doc": "PC override: the tower floor label template scores lower on PC than on Android. Use a feature-relative SmartClick anchored on the matched `LV` label and offset it toward the real clickable floor hotspot, then re-evaluate `QuickBatt/grey disabled` state until a selectable floor is reached. The current live floor-list skin lands around `0.53~0.57`, so keep the threshold below the clean-PC sample band instead of inheriting the tighter earlier probe."
   },
   "Redemption_Evil_Redemption_QuickBattUnable": {
     "recognition": "ColorMatch",
@@ -699,5 +943,73 @@
       86
     ],
     "doc": "PC override: the disabled quick-battle button uses a wider grey pill on live PC, so the Android color ROI misses it entirely."
+  },
+  "Redemption_Evil_Redemption_QuickBatt": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          780,
+          620,
+          180,
+          60
+        ],
+        "expected": [
+          ".*快速战斗.*"
+        ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          1010,
+          618,
+          220,
+          70
+        ],
+        "expected": [
+          ".*(?:去战斗|开始挑战).*"
+        ]
+      }
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        892,
+        655
+      ],
+      "detect_roi": [
+        780,
+        618,
+        190,
+        70
+      ],
+      "settle_delay": 1800,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 80
+    },
+    "post_delay": 1000,
+    "next": [
+      "Redemption_Evil_Redemption_JustFree_Ok",
+      "Redemption_Evil_Redemption_JustFree_No"
+    ],
+    "doc": "PC override: only treat quick battle as clickable when the live floor-detail page simultaneously shows the left `快速战斗` control and the right `去战斗/开始挑战` CTA. The inherited Android OCR was false-hitting the homepage return-card widget and locked higher floors on PC. This override only fixes the floor-page entrance; the follow-up quick-battle popup still needs live PC samples."
   }
 }

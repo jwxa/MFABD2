@@ -1,57 +1,87 @@
 {
   "Equip_HomePage": {
     "next": [
+      "Equip_Skill_Tap3_clr",
+      "Equip_Skill4_EquipMake_PC",
       "Equip_Skill_Tap3",
+      "Equip_EquipGui",
+      "Equip_EquipDecGui_PC",
+      "Equip_FilterPanelCloseX_PC",
+      "Equip_filter",
       "Equip_HomePageHub",
       "Equip_HomePageHub1",
-      "Equip_HomePageHub2",
-      "[JumpBack]Global_BackToPve2#"
+      "[JumpBack]Global_BackToQC1",
+      "Equip_HomePageHub2"
     ],
-    "doc": "PC override: accept the confirmed field HUD (`Home` icon + `SPACE`) as the primary equip-start state, keep the legacy Android `Run` / `pin` landmarks as semantic fallbacks, and recover unexpected starts through the shared `Global_BackToPve2#` story-map reset instead of treating the missing Android map templates as a hard task failure."
+    "doc": "PC override: accept the confirmed field HUD (`Home` icon + `SPACE`) as the primary equip-start state, keep the legacy Android `Run` / `pin` landmarks as semantic fallbacks, and recover unexpected starts through the shared PC `Global_BackToQC1` dispatcher. This reuses the validated `card collection / homepage / story-map` restore chain, so abnormal starts on `娓告垙鍗＄弽钘忛泦` no longer spin inside the narrower `Global_BackToPve2#` reset."
+  },
+  "Equip_FilterPanelCloseX_PC": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "Equip_filter",
+      "Equip_EquipGui",
+      "Equip_EquipDecGui_PC",
+      "Equip_FilterPanelCloseX_PC"
+    ],
+    "post_delay": 1000,
+    "roi": [
+      900,
+      130,
+      140,
+      90
+    ],
+    "template": [
+      "PopupCloseXWhitePC.png",
+      "PopupCloseXDarkPC.png"
+    ],
+    "threshold": 0.7,
+    "focus": "EM.PC close lingering equipment filter popup",
+    "doc": "PC abnormal start 2026-04-03: `Equip_HomePage` can resume while the equipment filter popup is still open, which hides the inventory anchors and makes the task fall through to `Global_BackToQC1`. Reuse the shared popup-close-X templates with a tighter modal ROI, close the panel first, then hand control back to the local inventory / strengthen detection."
+  },
+  "Equip_Skill4_EquipMake_PC": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      1058,
+      452,
+      110,
+      96
+    ],
+    "template": [
+      "EquipSkill4HammerPC.png"
+    ],
+    "threshold": 0.6,
+    "action": "Click",
+    "next": [
+      "Equip_EquipGuiToMake_PC",
+      "Equip_EquipMakeGui",
+      "Equip_Skill4_EquipMake_PC"
+    ],
+    "post_delay": 1000,
+    "doc": "PC live 2026-04-03: re-anchor slot 4 to the confirmed white hammer crop and click the matched icon directly. The older SmartClick probe was opening the wrong field utility on this HUD, so the PC override now stays with the simpler recognition-box center click.",
+    "post_wait_freezes": 1000
   },
   "Equip_Skill_Tap3": {
-    "recognition": "And",
-    "all_of": [
-      {
-        "recognition": "TemplateMatch",
-        "roi": [
-          1132,
-          4,
-          122,
-          77
-        ],
-        "green_mask": true,
-        "template": [
-          "MainHomeIceGE.png",
-          "MainHomeRIceGE.png"
-        ],
-        "threshold": 0.6
-      },
-      {
-        "recognition": "OCR",
-        "roi": [
-          1080,
-          628,
-          120,
-          70
-        ],
-        "expected": [
-          ".*SPACE.*"
-        ]
-      }
+    "recognition": "TemplateMatch",
+    "roi": [
+      1118,
+      468,
+      140,
+      128
     ],
+    "template": [
+      "EquipTalentOpenButtonPC.png"
+    ],
+    "threshold": 0.44,
     "action": "Custom",
     "custom_action": "SmartClick",
     "custom_action_param": {
-      "target": [
-        1200,
-        664
-      ],
+      "target_mode": "reco_box_center",
       "detect_roi": [
-        1040,
-        600,
-        220,
-        110
+        0,
+        410,
+        420,
+        150
       ],
       "settle_delay": 1200,
       "retry_times": 0,
@@ -84,15 +114,183 @@
       "Equip_Skill_Tap3"
     ],
     "post_delay": 1000,
-    "doc": "PC override: the live field HUD no longer exposes Android's `pin` marker near the skill bar. Gate the tap by the verified `Home + SPACE` HUD signature instead, then click the third skill hotspot with SmartClick so background-safe delivery is tried first and only escalates to a real cursor click if the post-click skill-page verification does not advance."
+    "doc": "PC exploratory fallback: reuse the widened live-PC ROI around the right-side `5` slot icon so the task can still probe the older talent-page hypothesis when no direct equip-entry hammer is available. As of 2026-04-03 this path is no longer the primary formal route for `Equip_HomePage`, because the current indoor HUD maps the verified slot-4 hammer directly to `瑁呭鍒朵綔`, while slot 5 can instead lead into other field utilities such as `绉诲姩榄旀硶闃礰."
   },
   "Equip_Skill_Tap3_clr": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          10,
+          430,
+          180,
+          70
+        ],
+        "expected": [
+          ".*澶╄祴鎶€鑳.*"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          285,
+          410,
+          90,
+          85
+        ],
+        "template": [
+          "EquipTalentTab3ActivePC.png"
+        ],
+        "threshold": 0.62
+      }
+    ],
     "next": [
       "Equip_Skill3_5",
       "Equip_Skill3_5_Nothing",
-      "[JumpBack]Setup_Entry5"
+      "[JumpBack]Setup_SkillScan_Now"
     ],
-    "doc": "PC override: once the skill page is open, first prefer the real equip-entry skill, then explicitly treat an empty slot as a terminal misconfiguration. Only fall back to the shared daily skill-setup branch when neither the expected skill nor the empty-slot marker can be confirmed from the current PC frame."
+    "doc": "PC override: once the PC talent panel is open, confirm it from the live bottom-left `澶╄祴鎶€鑳絗 label plus the highlighted `x3` tab icon in the same strip. This closes the earlier false-positive gap where the field HUD's standalone `x3` badge impersonated an opened skill page. If slot-5 is neither the expected equip entry nor the known empty marker, dispatch straight into `Setup_SkillScan_Now` so Equip can repair the quick-skill layout immediately instead of being blocked by the shared daily cooldown gate on `Setup_Entry5`."
+  },
+  "Equip_EquipMakeGui": {
+    "recognition": "TemplateMatch",
+    "action": "DoNothing",
+    "next": [
+      "Equip_EquipSelect",
+      "Equip_EquipMakeGui"
+    ],
+    "post_delay": 1000,
+    "post_wait_freezes": 1000,
+    "focus": "EM.瑁呭鍒朵綔.寮€濮?",
+    "roi": [
+      980,
+      640,
+      240,
+      60
+    ],
+    "template": [
+      "EquipToEquipCtaPC.png"
+    ],
+    "threshold": 0.84,
+    "doc": "PC override: replace the unstable bottom-right CTA OCR with the shared live CTA template. This node remains a pure readiness gate and lets `Equip_EquipSelect` take over once the craft-list footer button is visible."
+  },
+  "Equip_EquipSelect": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "Equip_EquipMakeNoMaterial_PC",
+      "Equip_EquipMake",
+      "Equip_EquipSelect"
+    ],
+    "post_delay": 1000,
+    "post_wait_freezes": 1000,
+    "focus": "EM.瑁呭鍒朵綔.鍐冲畾閫夊瀮鍦?",
+    "roi": [
+      470,
+      120,
+      120,
+      220
+    ],
+    "template": [
+      "EquipCraftSelectSwordPC.png"
+    ],
+    "threshold": 0.68,
+    "doc": "PC override: the slot-4 direct-entry craft page currently lands with the SR band already near the top of the list, so widen the left-column probe upward instead of locking the search to the older lower-row crop."
+  },
+  "Equip_EquipMakeNoMaterial_PC": {
+    "recognition": "ColorMatch",
+    "action": "DoNothing",
+    "next": [
+      "Equip_EquipMakeNoMaterialBack_PC"
+    ],
+    "roi": [
+      145,
+      470,
+      215,
+      80
+    ],
+    "count": 80,
+    "lower": [
+      140,
+      0,
+      0
+    ],
+    "upper": [
+      255,
+      110,
+      110
+    ],
+    "focus": "EBO.[WRN]PC craft detail missing material",
+    "doc": "PC business-state guard: when the selected craft item shows red shortage counts in the material strip, do not keep polling the greyed `制作` button. Back out to the craft list and continue into the equipment inventory flow instead."
+  },
+  "Equip_EquipMakeNoMaterialBack_PC": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "Equip_EquipGui",
+      "Equip_EquipDecGui_PC",
+      "Equip_ToEquipGui",
+      "Equip_EquipMakeNoMaterialBack_PC"
+    ],
+    "post_delay": 1000,
+    "roi": [
+      1,
+      1,
+      231,
+      124
+    ],
+    "template": [
+      "BackButGe.png",
+      "BackButGe2.png"
+    ],
+    "green_mask": true,
+    "focus": "EM.PC craft detail no-material back",
+    "doc": "PC override: the insufficient-material detail page still exposes the same verified top-left back icon. Reuse it to leave the greyed craft screen and resume the shared CTA-to-inventory chain."
+  },
+  "Equip_EquipMakeClose": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "Equip_EquipMakeBack",
+      "Equip_EquipMakeClose"
+    ],
+    "post_delay": 1000,
+    "post_wait_freezes": 1000,
+    "focus": "EM.瑁呭鍒朵綔.瀹屾瘯椤甸潰x鎵惧埌",
+    "roi": [
+      915,
+      190,
+      70,
+      60
+    ],
+    "template": [
+      "EquipMakeClosePC.png"
+    ],
+    "threshold": 0.74,
+    "doc": "PC override: after crafting, the white popup close button is shifted left/up versus Android. Use the live popup crop to close the PC result modal reliably before returning to the crafting list."
+  },
+  "Equip_ToEquipGui": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "Equip_EquipGui",
+      "Equip_EquipDecGui_PC",
+      "Equip_ToEquipGui"
+    ],
+    "post_delay": 300,
+    "post_wait_freezes": 1000,
+    "focus": "EM.鍓嶅線姝﹀櫒搴撳瓨",
+    "roi": [
+      980,
+      640,
+      240,
+      60
+    ],
+    "template": [
+      "EquipToEquipCtaPC.png"
+    ],
+    "threshold": 0.84,
+    "doc": "PC override: the craft-list footer CTA drifts horizontally between live scenes, so reuse the shared right-half CTA template inside a wider bottom-right band instead of the truncated OCR strip."
   },
   "Equip_Skill3_5_Nothing": {
     "roi": [
@@ -106,7 +304,1051 @@
     ],
     "threshold": 0.55,
     "action": "StopTask",
-    "focus": "EM.[WRN]装备快捷技能未配置，停止流程",
+    "focus": "EM.[WRN]瑁呭蹇嵎鎶€鑳芥湭閰嶇疆锛屽仠姝㈡祦绋?",
     "doc": "PC override: the Android `Skill-Nothing.png` sample does not match the live PC field HUD. Re-anchor the empty-slot check to the confirmed PC slot-5 plus-circle sample and stop immediately when that empty slot is visible, instead of recursing into the shared setup branch."
+  },
+  "Equip_EquipGuiToMake_PC": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "Equip_EquipMakeGui",
+      "Equip_EquipGuiToMake_PC"
+    ],
+    "post_delay": 1000,
+    "post_wait_freezes": 1000,
+    "focus": "EM.PC inventory -> craft",
+    "roi": [
+      770,
+      646,
+      170,
+      40
+    ],
+    "expected": [
+      ".*瑁呭鍒朵綔.*"
+    ],
+    "doc": "PC override: the slot-4 hammer currently opens the equipment inventory first. When the inventory footer shows the equipment-crafting button, click it so the shared crafting chain can resume from the expected page."
+  },
+  "Equip_EquipMakeBack": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "Equip_EquipGui",
+      "Equip_EquipDecGui_PC",
+      "Equip_ToEquipGui",
+      "Equip_EquipMakeBack"
+    ],
+    "post_delay": 1000,
+    "focus": "EM.PC craft detail back",
+    "roi": [
+      943,
+      600,
+      149,
+      120
+    ],
+    "expected": [
+      "鍒朵綔"
+    ],
+    "target": [
+      116,
+      40
+    ],
+    "doc": "PC override: after closing the craft result popup, the same back action can now return either to the inventory page (`涓€閿己鍖朻) or to the craft list (`绔嬪埢鍓嶅線瑁卄). Check the already-open inventory page first, then fall back to the shared craft-list jump if needed."
+  },
+  "Equip_EquipGui": {
+    "recognition": "TemplateMatch",
+    "action": "DoNothing",
+    "next": [
+      "Equip_EquipUp",
+      "Equip_EquipGui"
+    ],
+    "post_delay": 1000,
+    "post_wait_freezes": 1000,
+    "focus": "EM.PC inventory strengthen",
+    "roi": [
+      520,
+      636,
+      140,
+      40
+    ],
+    "template": [
+      "EquipUpChooseStrengthenPromptPC.png"
+    ],
+    "threshold": 0.9,
+    "doc": "PC override: `立即前往装备` lands directly on the strengthen selection page instead of the older `一键强化` inventory footer. Gate on the live `...强化的装备。` prompt and hand off to the existing PC strengthen filter flow without re-clicking the CTA."
+  },
+  "Equip_EquipDecGui_PC": {
+    "recognition": "TemplateMatch",
+    "action": "DoNothing",
+    "next": [
+      "Equip_EquipDec2",
+      "Equip_EquipDecGui_PC"
+    ],
+    "post_delay": 1000,
+    "post_wait_freezes": 1000,
+    "focus": "EM.PC inventory dismantle selection",
+    "roi": [
+      520,
+      636,
+      160,
+      40
+    ],
+    "template": [
+      "EquipDecChoosePromptPC.png"
+    ],
+    "threshold": 0.9,
+    "doc": "PC abnormal-start guard: when Equip starts on the dismantle selection page (`...分解的装备。`), accept that state directly and continue into the existing PC dismantle filter flow instead of delegating to the generic map recovery chain."
+  },
+  "Equip_EquipUp": {
+    "recognition": "TemplateMatch",
+    "action": "Custom",
+    "next": [
+      "Equip_EquipUp_CK",
+      "Equip_EquipUp"
+    ],
+    "post_delay": 2000,
+    "roi": [
+      1058,
+      649,
+      60,
+      62
+    ],
+    "template": [
+      "EquipUpMorePC.png"
+    ],
+    "threshold": 0.8,
+    "doc": "PC override: the bottom-right `...` is the PC strengthen filter toggle. Use a recognition-box-center SmartClick and require the panel label to appear so the open-panel step stops treating the adjacent close button as a valid hit.",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "detect_roi": [
+        720,
+        338,
+        500,
+        290
+      ],
+      "settle_delay": 1200,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 100,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Equip_EquipUp_CK"
+      ],
+      "require_verify": true
+    }
+  },
+  "Equip_EquipUp_AfterMoreProbe_PC": {
+    "recognition": "DirectHit",
+    "action": "StopTask",
+    "focus": "EM.debug stop after clicking PC strengthen more",
+    "doc": "Temporary debug probe: stop after the first PC strengthen more click so we can inspect the live post-more state."
+  },
+  "Equip_EquipUp_CK": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      744,
+      356,
+      92,
+      50
+    ],
+    "template": [
+      "EquipUpFilterLevelLabelPC.png"
+    ],
+    "threshold": 0.9,
+    "next": [
+      "Equip_EquipUpSelectN",
+      "Equip_EquipUp_CK"
+    ],
+    "focus": "EM.PC strengthen filter panel",
+    "doc": "PC override: gate on the live strengthen filter level label template after clicking the bottom-right more button."
+  },
+  "Equip_EquipUpSelectN": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "Equip_EquipUpSelect",
+      "Equip_EquipUpSelectN"
+    ],
+    "post_delay": 800,
+    "roi": [
+      860,
+      354,
+      92,
+      56
+    ],
+    "template": [
+      "EquipUpFilterNButtonPC.png"
+    ],
+    "threshold": 0.82,
+    "focus": "EM.PC strengthen filter N",
+    "doc": "PC override: keep Android's `select N -> tap the green submit/check` semantics on the live PC filter panel instead of detouring through a speculative `close panel -> pick first card` branch."
+  },
+  "Equip_EquipUpCloseFilter_PC": {
+    "recognition": "TemplateMatch",
+    "action": "Custom",
+    "next": [
+      "Equip_EquipUpPickFirst_PC",
+      "Equip_EquipUpCloseFilter_PC"
+    ],
+    "post_delay": 1000,
+    "roi": [
+      1058,
+      649,
+      60,
+      62
+    ],
+    "template": [
+      "EquipUpMorePC.png"
+    ],
+    "threshold": 0.8,
+    "focus": "EM.PC strengthen close filter panel",
+    "doc": "PC live 2026-04-03: the same bottom-right `...` also closes the filter panel. Close it first, because the green `鈭歚 is the strengthen-confirm button, not an apply-filter button.",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "detect_roi": [
+        720,
+        338,
+        500,
+        290
+      ],
+      "settle_delay": 1000,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 100,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_miss_all": [
+        "Equip_EquipUp_CK"
+      ],
+      "require_verify": true
+    }
+  },
+  "Equip_EquipUpSelectedCount_PC": {
+    "recognition": "OCR",
+    "roi": [
+      470,
+      654,
+      108,
+      40
+    ],
+    "expected": [
+      ".*[1-9][0-9]*/2000.*"
+    ],
+    "focus": "EM.PC strengthen selected-count",
+    "doc": "PC anchor: after picking a target equipment card, the bottom-left counter changes from `0/2000` to a positive count such as `1/2000`."
+  },
+  "Equip_EquipUpPickFirst_PC": {
+    "recognition": "TemplateMatch",
+    "action": "Custom",
+    "next": [
+      "Equip_EquipUpSelect",
+      "Equip_EquipUpPickFirst_PC"
+    ],
+    "post_delay": 800,
+    "roi": [
+      1158,
+      646,
+      54,
+      50
+    ],
+    "template": [
+      "EquipUpFilterApplyCheckPC.png"
+    ],
+    "threshold": 0.78,
+    "focus": "EM.PC strengthen pick first filtered equipment",
+    "doc": "PC live 2026-04-03: after the filter panel closes, the missing step is selecting a target equipment card. Reuse the stable bottom-right `鈭歚 anchor and click the first visible slot relative to it on the standard PC baseline.",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        -663,
+        -535
+      ],
+      "detect_roi": [
+        470,
+        86,
+        116,
+        104
+      ],
+      "settle_delay": 700,
+      "retry_times": 0,
+      "threshold": 12.0,
+      "short_side": 720,
+      "strategies": [
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 100,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Equip_EquipUpSelectedCount_PC"
+      ],
+      "require_verify": true
+    }
+  },
+  "Equip_EquipUpSelect": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "Equip_EquipUpSelect2",
+      "Equip_EquipUpSelect_Err",
+      "Equip_EquipUpSelect"
+    ],
+    "post_delay": 1500,
+    "roi": [
+      1158,
+      646,
+      54,
+      50
+    ],
+    "template": [
+      "EquipUpFilterApplyCheckPC.png"
+    ],
+    "threshold": 0.78,
+    "focus": "EM.PC strengthen apply/submit selection",
+    "doc": "PC rollback 2026-04-03: after choosing `N`, reuse the same bottom-right green `鈭歚` as the Android flow. On live PC this click is only accepted when it advances to a positive selected-count, the strengthen modal, or the shared `请选择装备后重新尝试` warning."
+  },
+  "Equip_EquipUpSelect_Err": {
+    "recognition": "OCR",
+    "action": "DoNothing",
+    "roi": [
+      534,
+      42,
+      211,
+      295
+    ],
+    "next": [
+      "Equip_EquipSelectErr_CloseFilter_PC",
+      "Equip_EquipUpSelect_Err"
+    ],
+    "post_delay": 400,
+    "expected": "请选择装备后重新尝试",
+    "focus": "EM.[WRN]PC strengthen/dismantle no equipment selected",
+    "doc": "PC override 2026-04-03: after the shared `请选择装备后重新尝试。` warning, the live PC strengthen/dismantle page keeps the filter panel open instead of returning to the inventory page. Close the panel first, then continue into the shared equipment filter flow."
+  },
+  "Equip_EquipUpSelect_AfterApplyProbe_PC": {
+    "recognition": "DirectHit",
+    "action": "StopTask",
+    "focus": "EM.debug stop after applying PC strengthen filter",
+    "doc": "Temporary debug probe: stop after clicking the PC filter apply button so we can inspect the live post-apply state."
+  },
+  "Equip_EquipSelectErr_CloseFilter_PC": {
+    "recognition": "TemplateMatch",
+    "action": "Custom",
+    "next": [
+      "Equip_filter",
+      "Equip_EquipSelectErr_CloseFilter_PC"
+    ],
+    "post_delay": 1000,
+    "roi": [
+      1058,
+      649,
+      60,
+      62
+    ],
+    "template": [
+      "EquipUpMorePC.png"
+    ],
+    "threshold": 0.8,
+    "focus": "EM.PC close equipment filter panel after empty warning",
+    "doc": "PC override 2026-04-03: the shared empty-selection warning leaves the live PC filter panel open. Reuse the bottom-right `...` toggle to close whichever strengthen/dismantle panel is active before handing control back to the shared equipment filter chain.",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "detect_roi": [
+        720,
+        338,
+        500,
+        290
+      ],
+      "settle_delay": 1000,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 100,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_miss_all": [
+        "Equip_EquipUp_CK",
+        "Equip_EquipDec_MenuCK"
+      ],
+      "require_verify": true
+    }
+  },
+  "Equip_EquipDec2": {
+    "recognition": "TemplateMatch",
+    "action": "Custom",
+    "next": [
+      "Equip_EquipDec_MenuCK",
+      "Equip_EquipDec2"
+    ],
+    "post_delay": 2000,
+    "roi": [
+      1058,
+      649,
+      60,
+      62
+    ],
+    "template": [
+      "EquipUpMorePC.png"
+    ],
+    "threshold": 0.8,
+    "focus": "EM.PC dismantle more",
+    "doc": "PC override: the dismantle page reuses the same bottom-right `...` filter toggle as strengthen. Open it through the verified PC template instead of the Android `more.png` crop.",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "detect_roi": [
+        720,
+        338,
+        500,
+        290
+      ],
+      "settle_delay": 1200,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 100,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Equip_EquipDec_MenuCK"
+      ],
+      "require_verify": true
+    }
+  },
+  "Equip_EquipDec_MenuCK": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      744,
+      356,
+      92,
+      50
+    ],
+    "template": [
+      "EquipUpFilterLevelLabelPC.png"
+    ],
+    "threshold": 0.55,
+    "next": [
+      "Equip_EquipDecSelectN",
+      "Equip_EquipDec_MenuCK"
+    ],
+    "focus": "EM.PC dismantle filter panel",
+    "doc": "PC live 2026-04-03: the dismantle filter panel still exposes the same `绛夌骇` landmark, but its current PC rendering is visibly dimmer than strengthen. Lower the template threshold just enough to accept the live panel while staying well above the closed-page false-positive score."
+  },
+  "Equip_EquipDecSelectN": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "Equip_EquipDecSelect",
+      "Equip_EquipDecSelectN"
+    ],
+    "post_delay": 800,
+    "roi": [
+      860,
+      354,
+      92,
+      56
+    ],
+    "template": [
+      "EquipUpFilterNButtonPC.png"
+    ],
+    "threshold": 0.28,
+    "focus": "EM.PC dismantle filter N",
+    "doc": "PC live 2026-04-03: the dismantle `N` chip is much dimmer than the strengthen sample, so keep the dedicated lower threshold but return to Android's `select N -> tap the green submit/check` semantics instead of closing the panel and probing a grid card."
+  },
+  "Equip_EquipDecCloseFilter_PC": {
+    "recognition": "TemplateMatch",
+    "action": "Custom",
+    "next": [
+      "Equip_EquipDecPickFirst_PC",
+      "Equip_EquipDecCloseFilter_PC"
+    ],
+    "post_delay": 1000,
+    "roi": [
+      1058,
+      649,
+      60,
+      62
+    ],
+    "template": [
+      "EquipUpMorePC.png"
+    ],
+    "threshold": 0.8,
+    "focus": "EM.PC dismantle close filter panel",
+    "doc": "PC live 2026-04-03: dismantle reuses the same bottom-right `...` to close the filter panel before selecting target equipment.",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "detect_roi": [
+        720,
+        338,
+        500,
+        290
+      ],
+      "settle_delay": 1000,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 100,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_miss_all": [
+        "Equip_EquipDec_MenuCK"
+      ],
+      "require_verify": true
+    }
+  },
+  "Equip_EquipDecSelectedCount_PC": {
+    "recognition": "OCR",
+    "roi": [
+      470,
+      654,
+      108,
+      40
+    ],
+    "expected": [
+      ".*[1-9][0-9]*/2000.*"
+    ],
+    "focus": "EM.PC dismantle selected-count",
+    "doc": "PC anchor: after choosing at least one equipment card for dismantle, the bottom-left counter changes from `0/2000` to a positive count such as `1/2000`."
+  },
+  "Equip_EquipDecPickFirst_PC": {
+    "recognition": "TemplateMatch",
+    "action": "Custom",
+    "next": [
+      "Equip_EquipDecSelect",
+      "Equip_EquipDecPickFirst_PC"
+    ],
+    "post_delay": 800,
+    "roi": [
+      1158,
+      646,
+      54,
+      50
+    ],
+    "template": [
+      "EquipUpFilterApplyCheckPC.png"
+    ],
+    "threshold": 0.78,
+    "focus": "EM.PC dismantle pick first filtered equipment",
+    "doc": "PC override: after the dismantle filter panel closes, select the first visible equipment slot relative to the stable bottom-right green `鈭歚 anchor before submitting.",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        -663,
+        -535
+      ],
+      "detect_roi": [
+        470,
+        86,
+        116,
+        104
+      ],
+      "settle_delay": 700,
+      "retry_times": 0,
+      "threshold": 12.0,
+      "short_side": 720,
+      "strategies": [
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 100,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Equip_EquipDecSelectedCount_PC"
+      ],
+      "require_verify": true
+    }
+  },
+  "Equip_EquipDecSelect": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "Equip_EquipDecSelect2",
+      "Equip_EquipUpSelect_Err",
+      "Equip_EquipDecSelect"
+    ],
+    "post_delay": 1500,
+    "roi": [
+      1158,
+      646,
+      54,
+      50
+    ],
+    "template": [
+      "EquipUpFilterApplyCheckPC.png"
+    ],
+    "threshold": 0.78,
+    "focus": "EM.PC dismantle apply/submit selection",
+    "doc": "PC rollback 2026-04-03: after choosing `N`, reuse the same bottom-right green `鈭歚` as the Android flow. Keep an Android-like settle window so the self-loop can inspect the post-click frame for a positive selected-count, the dismantle confirmation modal, or the shared `请选择装备后重新尝试` warning before re-clicking. Live probes on the current 1065x598 window show that background click delivery can still be visually inert even though the same target responds to an intrusive real click, so the remaining blocker is the scaled-window input backend rather than the template itself."
+  },
+  "Equip_EquipDecSelect2": {
+    "recognition": "OCR",
+    "action": "Click",
+    "next": [
+      "Equip_EquipDecResult",
+      "Equip_EquipDecSelect2",
+      "[JumpBack]Equip_Processing"
+    ],
+    "post_delay": 3000,
+    "roi": [
+      640,
+      442,
+      132,
+      54
+    ],
+    "expected": [
+      "鍒嗚В"
+    ],
+    "focus": "EM.PC dismantle confirm modal submit",
+    "doc": "PC live 2026-04-03: after selecting equipment and clicking the bottom-right green `閳瓪 submit anchor, a centered dismantle confirmation modal appears. The actionable confirm copy is the lower-right `鍒嗚В` button on that modal, not the old Android mini ROI."
+  },
+  "Equip_filter": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "Equip_FilterSRActive_PC",
+      "Equip_FilterInventoryIcon_PC",
+      "Equip_filterSR",
+      "Equip_filter"
+    ],
+    "post_delay": 1200,
+    "roi": [
+      1090,
+      44,
+      78,
+      54
+    ],
+    "template": [
+      "EquipFilterInventoryIconPC.png",
+      "EquipFilterIconPC.png"
+    ],
+    "threshold": 0.74,
+    "focus": "EM.PC equipment filter icon",
+    "doc": "PC live 2026-04-03: after dismissing the dismantle result page, the top-right filter entry is a white circular icon rather than the Android bare `filter.png` glyph. The current abnormal inventory-start replay on `1065x598` scored only `0.749521`, and the live button can appear both with and without the blue inventory badge, so accept both verified templates and lower the threshold just enough to cover that confirmed inventory-page state before handing off to the dedicated filter-panel opener."
+  },
+  "Equip_FilterInventoryIcon_PC": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "Equip_FilterSRActive_PC",
+      "Equip_filterSR",
+      "Equip_FilterInventoryIcon_PC"
+    ],
+    "post_delay": 1200,
+    "roi": [
+      1080,
+      40,
+      100,
+      60
+    ],
+    "template": [
+      "EquipFilterInventoryIconPC.png"
+    ],
+    "threshold": 0.87,
+    "focus": "EM.PC equipment inventory open filter panel",
+    "doc": "PC live 2026-04-03: the first top-right filter click opens the equipment inventory list. The real filter panel is behind the same top-right circular inventory button with the blue badge, so bridge through this node before looking for `SR / +9 / 17 / 确认`."
+  },
+  "Equip_FilterSRActive_PC": {
+    "recognition": "TemplateMatch",
+    "next": [
+      "Equip_filter+9"
+    ],
+    "roi": [
+      458,
+      382,
+      94,
+      52
+    ],
+    "template": [
+      "EquipFilterSRActivePC.png"
+    ],
+    "threshold": 0.8,
+    "focus": "EM.PC equipment filter SR selected",
+    "doc": "PC live 2026-04-03: a reopened filter panel can already remember `SR` from the previous run. Match the confirmed selected-state chip directly and continue to `+9` instead of falling through to the inventory-icon bridge or the unselected-SR click step."
+  },
+  "Equip_filterSR": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "Equip_SRColorCk",
+      "Equip_URColorCk",
+      "Equip_filterSR"
+    ],
+    "post_delay": 1200,
+    "roi": [
+      458,
+      382,
+      94,
+      52
+    ],
+    "template": [
+      "EquipFilterSRPC.png"
+    ],
+    "threshold": 0.5,
+    "focus": "EM.PC equipment filter SR option",
+    "doc": "PC live 2026-04-03: the filter panel keeps the rarity row, but the `SR` chip uses a wider darker button style than Android. Targeted probe scored about `0.593`, while the `1065x598` formal replay dropped to `0.514677`, so lower the threshold just enough to accept the confirmed open-panel state."
+  },
+  "Equip_filter+9": {
+    "recognition": "TemplateMatch",
+    "action": "Custom",
+    "next": [
+      "Equip_+9ColorCk",
+      "Equip_filter+9"
+    ],
+    "post_delay": 1200,
+    "roi": [
+      840,
+      220,
+      140,
+      70
+    ],
+    "template": [
+      "EquipFilterPlus9PC.png"
+    ],
+    "threshold": 0.82,
+    "focus": "EM.PC equipment filter +9 option",
+    "doc": "PC live 2026-04-03: the old OCR ROI was reading `LO` on the current font even though the actual `+9` chip is stable. Replace it with the verified live template and tighten the search window to the real chip row instead of the older taller OCR box. A later live replay on the same 1065x598 window showed that the plain background click could loop without ever toggling the chip, so promote this step to `SmartClick` and require the selected-state guard to appear before accepting the click.",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "detect_roi": [
+        820,
+        200,
+        170,
+        80
+      ],
+      "settle_delay": 1200,
+      "retry_times": 1,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "prefer_intrusive": true,
+      "lenient_verify": false,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 100,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Equip_+9ColorCk"
+      ],
+      "require_verify": true
+    }
+  },
+  "Equip_+9ColorCk": {
+    "recognition": "TemplateMatch",
+    "next": [
+      "Equip_filter<C17"
+    ],
+    "roi": [
+      850,
+      200,
+      120,
+      64
+    ],
+    "template": [
+      "EquipFilterPlus9ActivePC.png"
+    ],
+    "threshold": 0.78,
+    "focus": "EM.PC equipment filter +9 selected",
+    "doc": "PC live 2026-04-03: once `+9` is selected, the whole chip turns into the same tan highlight style as the verified `SR` chip. Use the live selected-state template instead of the stale Android gray color block so the next list stops re-clicking an already-selected option."
+  },
+  "Equip_filter<C17": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "Equip_filter<C17Ck",
+      "Equip_filter<C17"
+    ],
+    "post_delay": 1200,
+    "roi": [
+      730,
+      296,
+      140,
+      70
+    ],
+    "template": [
+      "EquipFilter17PC.png"
+    ],
+    "threshold": 0.82,
+    "focus": "EM.PC equipment filter <17 option",
+    "doc": "PC live 2026-04-03: the score row is rendered as compact `10▽ / 17▽ / 18▲` chips instead of the Android `filterC17.png` icon. Use the verified live `17` chip template and a tighter ROI around the center chip rather than continuing to rely on OCR."
+  },
+  "Equip_filterON": {
+    "recognition": "TemplateMatch",
+    "action": "Custom",
+    "next": [
+      "Equip_RefiningEmpty_PC",
+      "Equip_filterON",
+      "Equip_FindRefining"
+    ],
+    "post_delay": 3000,
+    "roi": [
+      775,
+      513,
+      200,
+      46
+    ],
+    "template": [
+      "EquipFilterConfirmPC.png"
+    ],
+    "threshold": 0.82,
+    "focus": "EM.PC equipment filter confirm",
+    "doc": "PC live 2026-04-03: the bottom-right apply button is a wide white rounded CTA. Promote it to SmartClick and require the button itself to disappear before advancing, so `Equip_FindRefining` cannot keep direct-clicking the list while the filter modal is still open on the 1065x598 baseline.",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "detect_roi": [
+        730,
+        470,
+        290,
+        120
+      ],
+      "settle_delay": 1200,
+      "retry_times": 1,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "prefer_intrusive": true,
+      "lenient_verify": false,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 100,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_miss_all": [
+        "Equip_filterON"
+      ],
+      "require_verify": true
+    }
+  },
+  "Equip_RefiningEmpty_PC": {
+    "recognition": "OCR",
+    "action": "DoNothing",
+    "next": [
+      "Equip_RefiningEmptyBack_PC"
+    ],
+    "post_delay": 400,
+    "roi": [
+      700,
+      410,
+      260,
+      92
+    ],
+    "expected": [
+      ".*未拥有.*道具.*"
+    ],
+    "focus": "EM.PC equipment refine empty result",
+    "doc": "PC business-state guard: after applying the SR/+9/<17 filter, the live inventory can legitimately collapse to the centered `未拥有任何道具。` empty-state page. Treat that as `no refine candidate right now` instead of continuing to blind-click the first list slot."
+  },
+  "Equip_RefiningEmptyBack_PC": {
+    "recognition": "TemplateMatch",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        17,
+        3
+      ],
+      "detect_roi": [
+        0,
+        0,
+        240,
+        120
+      ],
+      "settle_delay": 1800,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 80,
+      "verify_hit_any": [
+        "Equip_FinEquip2",
+        "Global_BackToQC1_Fin"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "Equip_RefiningEmptyBack_MapHud_PC",
+      "Global_BackToQC1_Fin",
+      "Equip_FinEquip2",
+      "Equip_RefiningEmptyBack_PC"
+    ],
+    "post_delay": 1800,
+    "roi": [
+      0,
+      0,
+      180,
+      90
+    ],
+    "template": [
+      "EventBattleStageBackButtonPC.png"
+    ],
+    "threshold": 0.84,
+    "focus": "EM.PC equipment refine empty back",
+    "doc": "PC live 2026-04-03: the refine-empty inventory page uses the same dark capsule back control as the PC battle-stage pages, not the Android-era green/white back templates. Reuse the verified PC template and require the craft-list CTA or map HUD to appear before accepting the click so the empty-result fallback can leave the page reliably on the 1065x598 baseline."
+  },
+  "Equip_RefiningEmptyBack_MapHud_PC": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1132,
+          4,
+          122,
+          77
+        ],
+        "green_mask": true,
+        "template": [
+          "MainHomeCollectHudTighterPC.png",
+          "MainHomeIceGE.png",
+          "MainHomeRIceGE.png"
+        ],
+        "threshold": 0.6
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1058,
+          452,
+          110,
+          96
+        ],
+        "template": [
+          "EquipSkill4HammerPC.png"
+        ],
+        "threshold": 0.6
+      }
+    ],
+    "action": "DoNothing",
+    "focus": "EM.PC equipment refine empty back -> map hud",
+    "doc": "PC live 2026-04-03: after backing out of the refine-empty inventory, the account can land directly on the field HUD with the top-left mini-map partially covered by the recruitment reminder. Add a local terminal gate that reuses the proven `Home` HUD matcher plus the equipped slot-4 hammer icon so `Equip` can finish this empty-result branch without weakening the shared `Global_BackToQC1_Fin` mini-map requirement."
+  },
+  "Equip_FinEquip2": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "Equip_FinBackMapPage",
+      "Equip_FinEquip2"
+    ],
+    "post_delay": 1500,
+    "post_wait_freezes": 1000,
+    "roi": [
+      980,
+      640,
+      240,
+      60
+    ],
+    "template": [
+      "EquipToEquipCtaPC.png"
+    ],
+    "threshold": 0.84,
+    "focus": "EM.PC craft list back to map",
+    "doc": "PC override: the normal post-refine exit and the empty-refine fallback both rely on the same craft-list footer CTA. Reuse the shared live CTA template here so this completion path no longer depends on PC OCR text quality."
   }
 }
+

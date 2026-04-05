@@ -249,6 +249,10 @@
     },
     "post_delay": 1000,
     "next": [
+      "Collect_PC_PostTutorialNoticeBoardMoveConfirm_PC",
+      "Collect_PC_PostTutorialNoticeBoardTravelButton_PC",
+      "Collect_PC_PostTutorialNoticeBoardPage_PC",
+      "Collect_PC_PostTutorialNoticeBoardInteract_PC",
       "Collect_PC_MainQuestBannerAutoMove_PC",
       "Collect_OperationsMain_ToAreaMap",
       "[JumpBack]Collect_Special_EP6",
@@ -325,6 +329,9 @@
     "post_delay": 1200,
     "max_hit": 12,
     "next": [
+      "Collect_PC_Story09TutorialBattleResult_PC",
+      "Collect_PC_Story09TutorialBattle_PC",
+      "Collect_PC_Story09TutorialBattleInProgress_PC",
       "Collect_PC_DialogueOverlaySkip",
       "[JumpBack]Global_WaitingForLoading",
       "Collect_OperationsMain_Sandplay"
@@ -377,6 +384,8 @@
       "post_click_wait_ms": 120,
       "verify_hit_any": [
         "Collect_PC_MainQuestAutoMoving_PC",
+        "Collect_PC_Story09TutorialBattle_PC",
+        "Collect_PC_Story09TutorialBattleInProgress_PC",
         "Collect_PC_DialogueOverlaySkip",
         "Global_WaitingForLoading"
       ],
@@ -386,6 +395,8 @@
     "post_delay": 1200,
     "next": [
       "Collect_PC_MainQuestAutoMoving_PC",
+      "Collect_PC_Story09TutorialBattle_PC",
+      "Collect_PC_Story09TutorialBattleInProgress_PC",
       "Collect_PC_DialogueOverlaySkip",
       "[JumpBack]Global_WaitingForLoading",
       "Collect_OperationsMain_Sandplay"
@@ -449,7 +460,8 @@
       90
     ],
     "template": [
-      "CollectDialogueSkipF2ButtonPC.png"
+      "CollectDialogueSkipF2ButtonPC.png",
+      "CollectDialogueSkipF2ButtonPostTutorialPC.png"
     ],
     "threshold": 0.62,
     "action": "Custom",
@@ -489,7 +501,7 @@
       "require_verify": true
     },
     "post_delay": 1200,
-    "max_hit": 6,
+    "max_hit": 12,
     "next": [
       "[JumpBack]Global_WaitingForLoading",
       "Collect_PC_DialogueSkipConfirm",
@@ -499,28 +511,42 @@
     "doc": "PC override: on the live collection prologue scene, posting keyboard `F2` only advances the spoken line and does not actually trigger the on-screen skip control. Match the narrower top-right `F2` button itself and click the recognition-box center with the layered SmartClick backend; only accept the click after it really transitions into `跳过对话` confirm, loading, or the sandbox HUD."
   },
   "Collect_PC_DialogueSkipConfirm": {
-    "recognition": "OCR",
-    "roi": [
-      438,
-      160,
-      402,
-      404
-    ],
-    "expected": [
-      ".*跳过对话.*"
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          520,
+          360,
+          240,
+          180
+        ],
+        "expected": [
+          ".*确认.*"
+        ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          438,
+          160,
+          402,
+          404
+        ],
+        "expected": [
+          ".*跳过对话.*"
+        ]
+      }
     ],
     "action": "Custom",
     "custom_action": "SmartClick",
     "custom_action_param": {
-      "target": [
-        697,
-        407
-      ],
+      "target_mode": "reco_box_center",
       "detect_roi": [
-        438,
-        160,
-        402,
-        404
+        520,
+        360,
+        240,
+        180
       ],
       "settle_delay": 1400,
       "retry_times": 1,
@@ -536,75 +562,791 @@
         "controller_send_cursor",
         "real"
       ],
-        "allow_intrusive": true,
-        "foreground_activate_ms": 180,
-        "foreground_hover_ms": 120,
-        "press_ms": 80,
-        "post_click_wait_ms": 120,
-        "verify_hit_any": [
-          "Global_WaitingForLoading",
-          "Collect_PC_Story09TutorialBattle_PC",
-          "Collect_PC_DialogueOverlaySkip",
-          "Collect_OperationsMain_Sandplay"
-        ],
-        "verify_miss_all": [
-          "Collect_PC_DialogueSkipConfirm"
-        ],
-        "require_verify": true
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Global_WaitingForLoading",
+        "Collect_PC_Story09TutorialBattle_PC",
+        "Collect_PC_DialogueOverlaySkip",
+        "Collect_OperationsMain_Sandplay"
+      ],
+      "verify_miss_all": [
+        "Collect_PC_DialogueSkipConfirm"
+      ],
+      "require_verify": true
       },
       "post_delay": 2000,
-      "max_hit": 4,
+      "max_hit": 8,
       "next": [
         "[JumpBack]Global_WaitingForLoading",
         "Collect_PC_Story09TutorialBattle_PC",
         "Collect_OperationsMain_Sandplay",
         "Collect_PC_DialogueOverlaySkip"
       ],
-      "doc": "PC override: after the top-right skip click, confirm the centered `跳过对话` popup explicitly through the real lower-right confirm button hotspot instead of the old off-dialog y target. Only accept success once the confirm popup itself has disappeared and control has transitioned into loading, the dialogue overlay, or the sandbox HUD."
+      "doc": "PC override: after the top-right skip click or the post-battle dialogue resume, the `确认` button can appear in multiple vertical layouts. Recognize the lower-right `确认` button first, keep a secondary `跳过对话` dialog gate on the full popup, and click the confirmed button box center instead of hard-coding a single y coordinate."
     },
+  "Collect_PC_PostTutorialVictoryQuestBanner_PC": {
+    "recognition": "OCR",
+    "roi": [
+      1020,
+      74,
+      240,
+      92
+    ],
+    "expected": [
+      ".*往森林里逃跑.*"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        0,
+        -12
+      ],
+      "detect_roi": [
+        500,
+        560,
+        360,
+        120
+      ],
+      "settle_delay": 3800,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 100,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Collect_PC_MainQuestAutoMoving_PC",
+        "Collect_PC_DialogueOverlaySkip",
+        "Global_WaitingForLoading",
+        "Collect_OperationsMain_Sandplay"
+      ],
+      "require_verify": true,
+      "lenient_verify": true
+    },
+    "post_delay": 1200,
+    "next": [
+      "Collect_PC_MainQuestAutoMoving_PC",
+      "Collect_PC_Story09TutorialBattle_PC",
+      "Collect_PC_Story09TutorialBattleInProgress_PC",
+      "Collect_PC_DialogueOverlaySkip",
+      "[JumpBack]Global_WaitingForLoading",
+      "Collect_OperationsMain_Sandplay"
+    ],
+    "focus": "CM.N.PC Story_09 post-tutorial victory quest",
+    "doc": "PC override: once the tutorial battle has been cleared and the quest banner changes to `往森林里逃跑`, resume through the live top-right objective tracker instead of falling into the Android teleport-skill fallback. On current PC frames this banner continues into the next dialogue segment rather than looping back into the tutorial battle."
+  },
+  "Collect_PC_PostTutorialDefeatRetry_PC": {
+    "recognition": "OCR",
+    "roi": [
+      1020,
+      74,
+      240,
+      92
+    ],
+    "expected": [
+      ".*击退肮脏物.*"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        0,
+        -12
+      ],
+      "detect_roi": [
+        500,
+        560,
+        360,
+        120
+      ],
+      "settle_delay": 3800,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 100,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Collect_PC_Story09TutorialBattle_PC",
+        "Collect_PC_MainQuestAutoMoving_PC",
+        "Collect_PC_DialogueOverlaySkip",
+        "Global_WaitingForLoading"
+      ],
+      "require_verify": true,
+      "lenient_verify": true
+    },
+    "post_delay": 1200,
+    "next": [
+      "Collect_PC_Story09TutorialBattle_PC",
+      "Collect_PC_MainQuestAutoMoving_PC",
+      "Collect_PC_DialogueOverlaySkip",
+      "[JumpBack]Global_WaitingForLoading",
+      "Collect_PC_PostTutorialMapResume_PC"
+    ],
+    "focus": "CM.N.PC Story_09 post-tutorial defeat retry",
+    "doc": "PC override: if the tutorial result returns to the map with the older `击退肮脏物` objective still pinned, the battle has not progressed. Reuse the quest tracker click to route back into the same tutorial segment so the chain can retry until it reaches the post-victory objective."
+  },
   "Collect_PC_Story09TutorialBattle_PC": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "And",
+        "all_of": [
+          {
+            "recognition": "OCR",
+            "roi": [
+              240,
+              0,
+              420,
+              70
+            ],
+            "expected": [
+              ".*TIP.*"
+            ]
+          },
+          {
+            "recognition": "OCR",
+            "roi": [
+              40,
+              636,
+              340,
+              60
+            ],
+            "expected": [
+              ".*(更换顺序|推荐部署).*"
+            ]
+          },
+          {
+            "recognition": "OCR",
+            "roi": [
+              1060,
+              632,
+              180,
+              58
+            ],
+            "expected": [
+              ".*BATTLE.*"
+            ]
+          }
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1040,
+          608,
+          240,
+          112
+        ],
+        "template": [
+          "CollectStory09BattleButtonPC.png"
+        ],
+        "threshold": 0.7
+      }
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        1180,
+        655
+      ],
+      "detect_roi": [
+        940,
+        560,
+        340,
+        140
+      ],
+      "settle_delay": 2200,
+      "retry_times": 0,
+      "threshold": 4.0,
+      "short_side": 720,
+      "strategies": [
+        "controller_post_cursor"
+      ],
+      "verify_hit_any": [
+        "Collect_PC_Story09TutorialBattleResult_PC",
+        "Collect_PC_Story09TutorialBattleInProgress_PC",
+        "Collect_PC_PostTutorialMapResume_PC",
+        "Global_WaitingForLoading",
+        "Collect_PC_Story09TutorialBattle_PC"
+      ],
+      "require_verify": true,
+      "lenient_verify": true
+    },
+    "post_delay": 1200,
+    "max_hit": 8,
+    "next": [
+      "Collect_PC_Story09TutorialBattleResult_PC",
+      "[JumpBack]Global_WaitingForLoading",
+      "Collect_PC_Story09TutorialBattleInProgress_PC",
+      "Collect_PC_PostTutorialMapResume_PC",
+      "Collect_PC_Story09TutorialBattle_PC"
+    ],
+    "focus": "CM.N.PC Story_09 tutorial battle",
+    "doc": "PC override: after skipping the `Story_09_铁假面` prologue, the live client can land in multiple tutorial-battle layouts: the initial deployment page and later turn pages that still expose the same bottom-right `BATTLE` control. Accept either the original OCR layout or the live `BATTLE` button template, then keep advancing through background `post_cursor` clicks until the flow settles into a result page, a temporary in-battle resolution phase, or map recovery."
+  },
+  "Collect_PC_Story09TutorialBattleInProgress_PC": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      850,
+      0,
+      430,
+      90
+    ],
+    "template": [
+      "CollectStory09BattleControlsPC.png"
+    ],
+    "threshold": 0.7,
+    "action": "DoNothing",
+    "post_delay": 1600,
+    "max_hit": 20,
+    "next": [
+      "Collect_PC_Story09TutorialBattleResult_PC",
+      "Collect_PC_Story09TutorialBattle_PC",
+      "Collect_PC_Story09TutorialBattleAutoBattle_PC",
+      "Collect_PC_Story09TutorialBattlePause_PC",
+      "Collect_PC_Story09TutorialBattleInProgress_PC"
+    ],
+    "focus": "CM.N.PC Story_09 tutorial battle resolving",
+    "doc": "PC helper: after pressing `BATTLE`, the tutorial can spend several short phases inside the battle board with the top-right combat controls visible but no bottom-right `BATTLE` button. Treat that as an in-progress resolution state, wait briefly, then first try the user-validated right-side auto-battle toggle; only fall back to the pause/escape path if auto battle does not clear the encounter."
+  },
+  "Collect_PC_Story09TutorialBattleAutoBattle_PC": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      850,
+      0,
+      430,
+      90
+    ],
+    "template": [
+      "CollectStory09BattleControlsPC.png"
+    ],
+    "threshold": 0.7,
+    "action": "Click",
+    "target": [
+      1116,
+      24,
+      24,
+      24
+    ],
+    "post_delay": 1200,
+    "post_wait_freezes": 600,
+    "next": [
+      "Collect_PC_Story09TutorialBattleResult_PC",
+      "Collect_PC_PostTutorialMapResume_PC",
+      "[JumpBack]Global_WaitingForLoading",
+      "Collect_PC_Story09TutorialBattleAutoResolving_PC",
+      "Collect_PC_Story09TutorialBattleAutoBattle_PC"
+    ],
+    "focus": "CM.N.PC Story_09 tutorial battle auto battle",
+    "doc": "PC primary fallback: when the live tutorial battle stalls on the top-right combat HUD, click the user-confirmed second button from the right to enable auto battle and let the party clear the recurring trash encounter instead of escaping back into the same route."
+  },
+  "Collect_PC_Story09TutorialBattleAutoResolving_PC": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      850,
+      0,
+      430,
+      90
+    ],
+    "template": [
+      "CollectStory09BattleControlsPC.png"
+    ],
+    "threshold": 0.7,
+    "action": "DoNothing",
+    "post_delay": 2200,
+    "max_hit": 18,
+    "timeout": 40000,
+    "next": [
+      "Collect_PC_Story09TutorialBattleResult_PC",
+      "Collect_PC_PostTutorialMapResume_PC",
+      "[JumpBack]Global_WaitingForLoading",
+      "Collect_PC_Story09TutorialBattle_PC",
+      "Collect_PC_Story09TutorialBattleAutoResolving_PC"
+    ],
+    "on_error": [
+      "Collect_PC_Story09TutorialBattlePause_PC"
+    ],
+    "focus": "CM.N.PC Story_09 tutorial battle auto resolving",
+    "doc": "PC helper: once auto battle is toggled on, keep yielding time while the top-right combat HUD remains visible, then accept the battle result, delayed loading, dialogue overlay, or direct map resume. If the fight still does not progress after the wait window, fall back to the pause/escape branch."
+  },
+  "Collect_PC_Story09TutorialBattlePause_PC": {
+    "recognition": "TemplateMatch",
+    "roi": [
+      850,
+      0,
+      430,
+      90
+    ],
+    "template": [
+      "CollectStory09BattleControlsPC.png"
+    ],
+    "threshold": 0.7,
+    "action": "Click",
+    "target": [
+      1178,
+      40,
+      19,
+      17
+    ],
+    "post_delay": 1000,
+    "post_wait_freezes": 600,
+    "next": [
+      "Collect_PC_Story09TutorialBattleEscapeMenu_PC",
+      "Collect_PC_Story09TutorialBattlePause_PC"
+    ],
+    "focus": "CM.N.PC Story_09 tutorial battle pause",
+    "doc": "PC fallback: if the tutorial battle still does not progress after the auto-battle wait window, use the user-validated rightmost pause button to open the escape menu."
+  },
+  "Collect_PC_Story09TutorialBattleEscapeMenu_PC": {
+    "recognition": "OCR",
+    "roi": [
+      471,
+      644,
+      85,
+      32
+    ],
+    "expected": [
+      ".*逃跑.*"
+    ],
+    "action": "Click",
+    "post_delay": 1200,
+    "next": [
+      "Collect_PC_Story09TutorialBattleEscapeConfirm_PC",
+      "Collect_PC_Story09TutorialBattleEscapeMenu_PC"
+    ],
+    "focus": "CM.N.PC Story_09 tutorial battle escape menu",
+    "doc": "PC fallback: after opening the battle pause panel, click the bottom `逃跑` entry to request a safe exit from the tutorial battle."
+  },
+  "Collect_PC_Story09TutorialBattleEscapeConfirm_PC": {
+    "recognition": "OCR",
+    "roi": [
+      682,
+      418,
+      81,
+      31
+    ],
+    "expected": [
+      ".*逃跑.*"
+    ],
+    "action": "Click",
+    "post_wait_freezes": 800,
+    "next": [
+      "Collect_PC_Story09TutorialBattleResult_PC",
+      "Collect_PC_PostTutorialMapResume_PC",
+      "Collect_PC_DialogueOverlaySkip",
+      "[JumpBack]Global_WaitingForLoading",
+      "Collect_PC_Story09TutorialBattleInProgress_PC"
+    ],
+    "focus": "CM.N.PC Story_09 tutorial battle escape confirm",
+    "doc": "PC fallback: confirm `逃跑` on the centered dialog, then hand control back to the existing result/dialogue/map recovery chain."
+  },
+  "Collect_PC_Story09TutorialBattleResult_PC": {
     "recognition": "And",
     "all_of": [
       {
+        "recognition": "Or",
+        "any_of": [
+          {
+            "recognition": "OCR",
+            "roi": [
+              432,
+              270,
+              420,
+              120
+            ],
+            "expected": [
+              ".*DEFEAT.*"
+            ]
+          },
+          {
+            "recognition": "OCR",
+            "roi": [
+              900,
+              0,
+              280,
+              120
+            ],
+            "expected": [
+              ".*VICTORY.*"
+            ]
+          }
+        ]
+      },
+      {
         "recognition": "OCR",
         "roi": [
-          240,
-          0,
-          420,
+          440,
+          630,
+          760,
           70
         ],
         "expected": [
-          ".*TIP.*"
-        ]
-      },
-      {
-        "recognition": "OCR",
-        "roi": [
-          40,
-          636,
-          340,
-          60
-        ],
-        "expected": [
-          ".*(更换顺序|推荐部署).*"
-        ]
-      },
-      {
-        "recognition": "OCR",
-        "roi": [
-          1060,
-          632,
-          180,
-          58
-        ],
-        "expected": [
-          ".*BATTLE.*"
+          ".*离开.*"
         ]
       }
     ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        1142,
+        678
+      ],
+      "detect_roi": [
+        440,
+        620,
+        760,
+        90
+      ],
+      "settle_delay": 2200,
+      "retry_times": 0,
+      "threshold": 4.0,
+      "short_side": 720,
+      "strategies": [
+        "controller_post_cursor"
+      ],
+      "verify_hit_any": [
+        "Collect_PC_DialogueOverlaySkip",
+        "Collect_PC_PostTutorialMapResume_PC",
+        "Global_WaitingForLoading"
+      ],
+      "verify_miss_all": [
+        "Collect_PC_Story09TutorialBattleResult_PC"
+      ],
+      "require_verify": true,
+      "lenient_verify": true
+    },
+    "post_delay": 1200,
+    "max_hit": 2,
+    "next": [
+      "Collect_PC_DialogueOverlaySkip",
+      "[JumpBack]Global_WaitingForLoading",
+      "Collect_PC_PostTutorialMapResume_PC",
+      "Collect_PC_Story09TutorialBattleResult_PC"
+    ],
+    "focus": "CM.N.PC Story_09 tutorial result leave",
+    "doc": "PC helper: the proven tutorial-battle fallback path is `DEFEAT/VICTORY -> 离开 -> 地图 HUD`. Use the fixed lower-right `离开` hotspot instead of the combined recognition-box center, because the result-page recognizer also includes the top `VICTORY/DEFEAT` title and would otherwise click the wrong area."
+  },
+  "Collect_PC_PostTutorialMapResume_PC": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1122,
+          646,
+          40,
+          38
+        ],
+        "template": [
+          "pin.png"
+        ]
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1047,
+          516,
+          107,
+          110
+        ],
+        "template": [
+          "Run.png"
+        ],
+        "green_mask": true
+      },
+      {
+        "recognition": "And",
+        "all_of": [
+          {
+            "recognition": "TemplateMatch",
+            "roi": [
+              1132,
+              4,
+              122,
+              77
+            ],
+            "green_mask": true,
+            "template": [
+              "MainHomeCollectHudTighterPC.png",
+              "MainHomeIceGE.png",
+              "MainHomeRIceGE.png"
+            ],
+            "threshold": 0.6
+          },
+          {
+            "recognition": "TemplateMatch",
+            "roi": [
+              0,
+              16,
+              260,
+              260
+            ],
+            "template": [
+              "CollectMapMiniHudMaskedDarkPC.png",
+              "CollectMapMiniHudMaskedBrightPC.png"
+            ],
+            "green_mask": true,
+            "threshold": 0.55
+          }
+        ]
+      },
+      {
+        "recognition": "And",
+        "all_of": [
+          {
+            "recognition": "TemplateMatch",
+            "roi": [
+              1132,
+              4,
+              122,
+              77
+            ],
+            "green_mask": true,
+            "template": [
+              "MainHomeCollectHudTighterPC.png",
+              "MainHomeIceGE.png",
+              "MainHomeRIceGE.png"
+            ],
+            "threshold": 0.6
+          },
+          "Collect_PC_MainQuestBanner_PC"
+        ]
+      }
+    ],
+    "action": "Custom",
+    "custom_action": "ResetTag",
+    "custom_action_param": {
+      "tags": [
+        "LocPage_SmartSwip"
+      ]
+    },
+    "post_delay": 1000,
+    "next": [
+      "Collect_PC_PostTutorialNoticeBoardMoveConfirm_PC",
+      "Collect_PC_PostTutorialNoticeBoardTravelButton_PC",
+      "Collect_PC_PostTutorialNoticeBoardPage_PC",
+      "Collect_PC_PostTutorialVictoryQuestBanner_PC",
+      "Collect_PC_PostTutorialDefeatRetry_PC",
+      "Collect_PC_DialogueOverlaySkip",
+      "Collect_PC_Story09TutorialBattleResult_PC",
+      "[JumpBack]Global_WaitingForLoading",
+      "Collect_PC_PostTutorialNoticeBoardInteract_PC",
+      "Collect_PC_MainQuestBannerAutoMove_PC",
+      "Collect_PC_Story09TutorialBattle_PC",
+      "Collect_PC_Story09TutorialBattleInProgress_PC",
+      "Collect_OperationsMain_Sandplay",
+      "Collect_OperationsMain_ToAreaMap",
+      "[JumpBack]Collect_Special_EP6",
+      "[JumpBack]Collect_Special_QR7-CW",
+      "[JumpBack]Collect_FindPickupCat",
+      "[JumpBack]Collect_FindTeleporCircle0.9",
+      "[JumpBack]Collect_FindTeleporCircle"
+    ],
+    "timeout": 12000,
+    "on_error": [
+      "[JumpBack]Collect_Tab3"
+    ],
+    "focus": "CM.N.PC sandbox resume after tutorial battle",
+    "doc": "PC override: after leaving the `Story_09_铁假面` tutorial battle, the client can return to the sandbox map with the main-quest banner still visible, or briefly pass through a no-banner map/dialogue/battle transition before the next stable HUD appears. Keep the two known post-tutorial objectives (`往森林里逃跑` / `击退肮脏物`) on their dedicated branches, but also re-accept dialogue overlay, repeated battle states, the generic sandbox module, and the live `F 探索告示板` interaction prompt before falling back to the old teleport-skill recovery. Extend the wait window here because the auto-battle victory path can linger on a character cut-in / delayed loading transition for several seconds after the map HUD first reappears."
+  },
+  "Collect_PC_PostTutorialNoticeBoardTravelButton_PC": {
+    "recognition": "OCR",
+    "roi": [
+      550,
+      300,
+      190,
+      80
+    ],
+    "expected": [
+      ".*前往卢戈镇.*"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "detect_roi": [
+        430,
+        170,
+        460,
+        380
+      ],
+      "settle_delay": 1200,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "seize"
+      ],
+      "allow_intrusive": true,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Collect_PC_PostTutorialNoticeBoardMoveConfirm_PC",
+        "[JumpBack]Global_WaitingForLoading",
+        "Collect_PC_MainQuestBannerAutoMove_PC",
+        "Collect_OperationsMain_Sandplay"
+      ],
+      "require_verify": true,
+      "lenient_verify": true
+    },
+    "post_delay": 1200,
+    "next": [
+      "Collect_PC_PostTutorialNoticeBoardMoveConfirm_PC",
+      "[JumpBack]Global_WaitingForLoading",
+      "Collect_PC_MainQuestBannerAutoMove_PC",
+      "Collect_OperationsMain_Sandplay",
+      "Collect_PC_PostTutorialNoticeBoardPage_PC"
+    ],
+    "focus": "CM.N.PC Story_09 noticeboard travel button",
+    "doc": "PC noticeboard follow-up: once the board page is open and the quest detail popup exposes `前往卢戈镇`, background clicks still do nothing. Live probing on 2026-04-01 confirmed the button can be consumed through intrusive `seize`, which immediately opens the secondary `移动` confirmation."
+  },
+  "Collect_PC_PostTutorialNoticeBoardMoveConfirm_PC": {
+    "recognition": "OCR",
+    "roi": [
+      630,
+      390,
+      190,
+      90
+    ],
+    "expected": [
+      ".*移动.*"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "detect_roi": [
+        430,
+        240,
+        420,
+        250
+      ],
+      "settle_delay": 2000,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "seize"
+      ],
+      "allow_intrusive": true,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "[JumpBack]Global_WaitingForLoading",
+        "Collect_PC_MainQuestBannerAutoMove_PC",
+        "Collect_OperationsMain_Sandplay",
+        "Collect_PC_PostTutorialMapResume_PC"
+      ],
+      "require_verify": true,
+      "lenient_verify": true
+    },
+    "post_delay": 2000,
+    "next": [
+      "[JumpBack]Global_WaitingForLoading",
+      "Collect_PC_MainQuestBannerAutoMove_PC",
+      "Collect_OperationsMain_Sandplay",
+      "Collect_PC_PostTutorialMapResume_PC",
+      "Collect_PC_PostTutorialNoticeBoardPage_PC"
+    ],
+    "focus": "CM.N.PC Story_09 noticeboard move confirm",
+    "doc": "PC noticeboard follow-up: the secondary `移动` confirmation uses the same intrusive click requirement as the `前往卢戈镇` button. Live probing on 2026-04-01 confirmed `seize` on the lower-right confirm button transitions back into loading and then the shared sandbox map chain."
+  },
+  "Collect_PC_PostTutorialNoticeBoardInteract_PC": {
+    "recognition": "OCR",
+    "roi": [
+      560,
+      220,
+      340,
+      90
+    ],
+    "expected": [
+      ".*(探索告示板|告示板).*"
+    ],
+    "action": "Custom",
+    "custom_action": "PressKey",
+    "custom_action_param": {
+      "key": "F",
+      "mode": "seize",
+      "short_side": 720
+    },
+    "post_delay": 1500,
+    "next": [
+      "Collect_PC_PostTutorialNoticeBoardMoveConfirm_PC",
+      "Collect_PC_PostTutorialNoticeBoardTravelButton_PC",
+      "Collect_PC_PostTutorialNoticeBoardPage_PC",
+      "Collect_PC_DialogueOverlaySkip",
+      "[JumpBack]Global_WaitingForLoading",
+      "Collect_PC_MainQuestAutoMoving_PC",
+      "Collect_PC_PostTutorialNoticeBoardStillPrompt_PC",
+      "Collect_PC_PostTutorialMapResume_PC",
+      "Collect_OperationsMain_Sandplay"
+    ],
+    "focus": "CM.N.PC Story_09 noticeboard interact",
+    "doc": "PC helper: once the post-tutorial auto-path has already stopped in front of the board and the center prompt reads `F 探索告示板`, send keyboard `F` through intrusive `seize`. Live repro confirmed that both plain `postthread F` and `click-prompt + postthread F` still leave the prompt in place, while `seize F` can open the board page. If the prompt still survives immediately afterwards, hand off to a dedicated blocker node instead of looping forever inside the map-recovery branch."
+  },
+  "Collect_PC_PostTutorialNoticeBoardStillPrompt_PC": {
+    "recognition": "OCR",
+    "roi": [
+      560,
+      220,
+      340,
+      90
+    ],
+    "expected": [
+      ".*(探索告示板|告示板).*"
+    ],
     "action": "StopTask",
-    "focus": "CM.N.PC Story_09 tutorial battle blocker",
-    "doc": "PC blocker: after skipping the `Story_09_铁假面` prologue, the live client can land directly in the tutorial battle deployment screen (`TIP ...`, `更换顺序 / 推荐部署`, `TURN.1 / BATTLE`) instead of the sandbox map. This battle branch is not yet adapted, so stop here explicitly and record the blocker instead of misreporting it as a map-HUD or empty-next failure."
+    "focus": "CFB.PC Story_09 noticeboard interact unresolved",
+    "doc": "PC blocker guard: after a direct intrusive `seize F` retry, the center `探索告示板` prompt is still present, so the board interaction itself is not yet stable enough to continue the shared sandbox chain. Stop here to keep the blocker on the real gap instead of looping back into generic map recovery."
+  },
+  "Collect_PC_PostTutorialNoticeBoardPage_PC": {
+    "recognition": "OCR",
+    "roi": [
+      110,
+      0,
+      280,
+      90
+    ],
+    "expected": [
+      ".*探索告示板.*"
+    ],
+    "action": "StopTask",
+    "focus": "CFB.PC Story_09 noticeboard page reached",
+    "doc": "PC blocker guard: the post-tutorial chain can now reach the `探索告示板` page, and the two currently validated popup buttons (`前往卢戈镇` / `移动`) are handled by dedicated nodes ahead of this blocker. Stop here only when the page title is present but neither known popup interaction is available, so the remaining gap stays on truly new noticeboard-page states instead of regressing to the old `F`-interaction blocker."
   },
   "Collect_QuickCart_Menu": {
     "recognition": "And",
@@ -770,6 +1512,77 @@
         },
         {
           "pattern": [
+            "^Collect_Pack_Story_9$"
+          ],
+          "target_path": [
+            "all_of",
+            0,
+            "roi"
+          ],
+          "value": [
+            52,
+            60,
+            1188,
+            156
+          ]
+        },
+        {
+          "pattern": [
+            "^Collect_Pack_Story_9$"
+          ],
+          "target_path": [
+            "all_of",
+            0,
+            "template"
+          ],
+          "value": [
+            "CollectStory09CardFacePC.png",
+            "Cartridges/Q_sp9.png"
+          ]
+        },
+        {
+          "pattern": [
+            "^Collect_Pack_Story_9$"
+          ],
+          "target_path": [
+            "all_of",
+            0,
+            "threshold"
+          ],
+          "value": 0.75
+        },
+        {
+          "pattern": [
+            "^Collect_Pack_Story_9$"
+          ],
+          "target_path": [
+            "custom_action_param",
+            "target_offset"
+          ],
+          "value": [
+            0,
+            48,
+            115,
+            60
+          ]
+        },
+        {
+          "pattern": [
+            "^Collect_Pack_Story_9$"
+          ],
+          "target_path": [
+            "next"
+          ],
+          "value": [
+            "[JumpBack]Global_WaitingForLoading",
+            "Collect_PC_DialogueOverlaySkip",
+            "Collect_PC_Story09TutorialBattle_PC",
+            "Collect_OperationsMain_Sandplay",
+            "Collect_Pack_Story_9"
+          ]
+        },
+        {
+          "pattern": [
             "^Collect_Pack_Story_\\d+$"
           ],
           "target_path": [
@@ -782,6 +1595,21 @@
             0,
             0
           ]
+        },
+        {
+          "pattern": [
+            "^Collect_Pack_Story_9$"
+          ],
+          "target_path": [
+            "custom_action_param",
+            "target_offset"
+          ],
+          "value": [
+            0,
+            48,
+            115,
+            60
+          ]
         }
       ]
     },
@@ -789,7 +1617,7 @@
     "next": [
       "Collect_PC_StoryRowScan"
     ],
-    "doc": "PC override: once `Collect_QuickCart_Menu` has confirmed the collection overview, patch every `Collect_Pack_Story_*` matcher and scan the currently visible story row first. Only fall through to the existing row-swipe branch if the visible cards still do not match."
+    "doc": "PC override: once `Collect_QuickCart_Menu` has confirmed the collection overview, patch every `Collect_Pack_Story_*` matcher and scan the currently visible story row first. `Story_09_铁假面` additionally widens its row ROI upward and uses a live PC card-face crop before falling back to `Cartridges/Q_sp9.png`, because the Android-era tiny title-strip sample no longer matches the current collection shelf. Only fall through to the existing row-swipe branch if the visible cards still do not match."
   },
   "Collect_QuickCart_SelectType_CharacterPack": {
     "recognition": "DirectHit",

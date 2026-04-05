@@ -81,6 +81,8 @@ class _VisualDiffMixin:
     _PREFER_INTRUSIVE_ENV = "MFABD2_PC_PREFER_INTRUSIVE_INPUT"
     _LENIENT_VERIFY_ENV = "MFABD2_PC_LENIENT_VERIFY"
     _CLIENT_GUARD_ENV = "MFABD2_PC_GUARD_CLIENT_SIZE"
+    _CLIENT_GUARD_WIDTH_ENV = "MFABD2_PC_GUARD_CLIENT_WIDTH"
+    _CLIENT_GUARD_HEIGHT_ENV = "MFABD2_PC_GUARD_CLIENT_HEIGHT"
 
     def _load_params(self, argv: CustomAction.RunArg, action_name: str) -> dict:
         if not argv.custom_action_param:
@@ -224,6 +226,20 @@ class _VisualDiffMixin:
         if isinstance(params, dict) and "guard_client_size" in params:
             return self._coerce_bool(params.get("guard_client_size"), default=False)
         return self._coerce_bool(os.getenv(self._CLIENT_GUARD_ENV), default=False)
+
+    def _resolve_guard_client_dimensions(self, short_side: int) -> tuple[int, int]:
+        width = os.getenv(self._CLIENT_GUARD_WIDTH_ENV)
+        height = os.getenv(self._CLIENT_GUARD_HEIGHT_ENV)
+        if width and height:
+            try:
+                resolved_width = int(width)
+                resolved_height = int(height)
+            except ValueError:
+                resolved_width = 0
+                resolved_height = 0
+            if resolved_width > 0 and resolved_height > 0:
+                return resolved_width, resolved_height
+        return pc_window.expected_client_size(short_side)
 
     def _is_intrusive_click_strategy(self, strategy: str) -> bool:
         # MAA controller *_cursor modes carry cursor coordinates without moving the
@@ -398,7 +414,7 @@ class _VisualDiffMixin:
         if hwnd is None:
             return False
 
-        expected_width, expected_height = pc_window.expected_client_size(short_side)
+        expected_width, expected_height = self._resolve_guard_client_dimensions(short_side)
         resized = pc_window.ensure_client_size(
             hwnd,
             expected_width,
@@ -825,6 +841,8 @@ class _VisualDiffMixin:
             return self._run_controller_click(target=target, short_side=short_side, mode="post_cursor")
         if strategy == "controller_send_cursor":
             return self._run_controller_click(target=target, short_side=short_side, mode="send_cursor")
+        if strategy == "seize":
+            return self._run_controller_click(target=target, short_side=short_side, mode="seize")
         if strategy == "real":
             options = dict(real_click_options or {})
             return self._run_real_click(
