@@ -185,17 +185,43 @@
   "Gacha_Slip": {
     "next": [
       "Gacha_FindFreeGacha",
+      "Gacha_FindEquRedDot",
       "Gacha_NoFindFreeAndInEnd",
       "Gacha_Slip"
     ],
     "expected": [
       ".*抽.*乐$"
     ],
-    "doc": "PC override: keep the Android vertical swipe semantics on the gacha page, but relax the top label OCR anchor to match the same `抽乐` truncation seen on the live PC client. Require the OCR hit to still end with `乐`, so `抽抽乐记录` no longer masquerades as the pool-list title. Per the 2026-04-07 user clarification, the left-list red exclamation is only a candidate hint and must not be treated as a free-pool selector."
+    "doc": "PC override: keep the Android vertical swipe semantics on the gacha page, but relax the top label OCR anchor to match the same `抽乐` truncation seen on the live PC client. Require the OCR hit to still end with `乐`, so `抽抽乐记录` no longer masquerades as the pool-list title. Per the 2026-04-07 user clarification, the left-list red exclamation is only a candidate hint: use it to enter a candidate pool, then still require `FreeGacha` / `免费1次` before treating the pool as free."
   },
   "Gacha_FindFreeGacha": {
     "threshold": 0.79,
     "doc": "PC override: keep the Android free-pool marker template, but lower the match threshold to 0.79 for the 720p PC client. The current live free-pool candidates reached 0.824 and later 0.7989x on `FreeGacha.png`; this is the smallest threshold cut that still covers the observed second-pool candidate without redesigning the node."
+  },
+  "Gacha_FindEquRedDot": {
+    "roi": [
+      230,
+      190,
+      80,
+      180
+    ],
+    "template": [
+      "GachaRedDotExclaimPC.png"
+    ],
+    "threshold": 0.7,
+    "target_offset": [
+      -55,
+      12,
+      0,
+      0
+    ],
+    "next": [
+      "Gacha_GachaPage",
+      "Gacha_GachaPage2",
+      "Gacha_FindEquRedDot",
+      "Gacha_Slip"
+    ],
+    "doc": "PC override: treat the left-list red exclamation as a candidate-pool navigator only. Match the real 720p badge, click into the card body, then require the normal pool-page recognizers (`Gacha_GachaPage / Gacha_GachaPage2`) and downstream `FreeGacha` / `免费1次` checks before considering the pool free."
   },
   "Gacha_PvAnimeIsOver": {
     "expected": [

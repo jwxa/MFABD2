@@ -94,6 +94,7 @@
   - 2026-04-06 深夜 follow-up：`debug_pyapi/gacha_homepage_20260406-220751` 已证明 `Gacha_FindFreeGacha` 会继续命中第二个候选池，不会在第一池结果页返回后直接结束；当前新的 blocker 是第二池在 `Gacha_PvAnimeIsOver -> Gacha_TouchFreeGacha` 之间仍未稳定读到 `免费1次`。
   - 2026-04-07 00:07 follow-up：`debug_pyapi/gacha_homepage_20260407-000751` 已证明多池免费抽本身已能持续推进；当轮已累计命中 `Gacha_FindEquRedDot` 5 次、`Gacha_FindFreeGacha` 6 次、`Gacha_TouchFreeGacha` 7 次、`Gacha_GachaResultBack` 5 次。当前 blocker 已从“第二池按钮变体”后移到“全部免费池处理完后的见底判定与退出抽卡收口”。
   - 2026-04-07 用户纠偏：左侧卡片右上角红感叹号不是免费池证据，只能算候选提示；当前正式口径重新回到 `FreeGacha` 与池内 `免费1次 / 抽1次` 真阳性语义。
+  - 2026-04-07 继续修正后，`Gacha_FindEquRedDot` 已改成“候选卡池入口”而不是免费池证明：点击左侧候选卡后，仍需继续命中 `Gacha_GachaPage / Gacha_GachaPage2` 与池内 `免费1次 / 抽1次`，才会进入免费抽主链。
 - `Equip_HomePage`
   - 已走地图/HUD 入口与技能页，不依赖 `QuickCart`。
   - 2026-04-01 补记：`Equip` 正链仍依赖 `Setup_Entry5` 的快捷技能配置；本轮已补最小 `Setup_PC.json` 入口层，把该前置从安卓 `pin` 语义切到 PC `Home + SPACE` / 技能页高亮语义。

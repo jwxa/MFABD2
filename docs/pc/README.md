@@ -42,6 +42,9 @@
   - 2026-04-07 用户纠偏后确认：
     - 左侧卡片右上角红感叹号不能视为“免费池”证据，只能算候选提示
     - 因此当前正式口径重新收敛为：只有 `FreeGacha` 标记与池内右下 `免费1次 / 抽1次` 才算免费抽正样本
+  - 2026-04-07 随后已把这条语义重新接回 PC 代码层：
+    - 左侧红感叹号现在只作为“先点进对应卡池”的候选入口
+    - 点击后仍必须继续命中 `Gacha_GachaPage / Gacha_GachaPage2`，并最终由池内 `免费1次 / 抽1次` 决定是否进入免费抽主链
 - 2026-04-04 口径纠偏：
   - `scripts/pc_run_task.py` 现会把本次起跑的实际 client size 作为 guard baseline 传给 agent；运行中的 `SmartClick / SmartSwipe / SmartScroll` 若发现窗体被其他脚本或外部操作改了尺寸，会优先拉回这次起跑的实际尺寸，而不是默认强拉 `1280x720`
   - `scripts/pc_capture.py` / `scripts/pc_click.py` 现会在启动前提示残留的 `pc_run_task.py / pc_click.py / pc_capture.py` 并发进程，并默认做 `window snapshot -> restore`
