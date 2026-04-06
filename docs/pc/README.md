@@ -27,7 +27,7 @@
   - 任务 3 / 4 / 7 / 9 当前都不能再笼统记为“主链已通，缺样本”；更准确的现状是：
     - `Equip_HomePage`：只确认了“制作/缺料后半链 -> 分解筛选 -> 空结果回地图 HUD”负路径/回收链，正向制作/精炼主流程仍缺 live 样本
     - `Gacha_HomePage`：只确认了“无免费池 -> 返回首页”负路径，免费抽主流程仍缺 live 样本
-    - `Redemption_HomePage`：只确认了 `QuickBattUnable -> 返回首页` 负路径，正向 QuickBattle 弹窗/结果链仍缺 live 样本
+    - `Redemption_HomePage`：已确认 `QuickBattUnable -> 返回首页` 负路径与 `ExistingOpening` stop path；正向 QuickBattle 弹窗/结果链样本按用户要求暂时 `SKIP`
     - `Daily_HomePage`：只确认了“`DecorCoin` 无白气泡 -> 正确回收 + 广场入口/回流”，正向收币与祈愿未完成态主流程仍缺 live 样本
 - 已确认的 **ADB 专属节点覆盖率为 6/6（100%）**
   - `StartGame.json` 侧：`StartGame_Start`、`StartGame_Check_App_Alive`、`StartGame_RunApp`、`StartGame_Update*`
@@ -159,7 +159,7 @@
     - 现阶段仍只缺 `Gacha_FindFreeGacha -> Gacha_TouchFreeGacha -> Gacha_TouchFreeGachaConfirmMenu -> Gacha_GachaResultBack` 的免费抽正样本
   - `Redemption_HomePage` 本轮已补两段 live 收敛：
     - `Redemption_HomePage.next` 已移除根入口对 `Redemption_Mapck / Redemption_Evil_Settlement` 的误接；`debug_pyapi/redemption_homepage_20260401-025354` / `debug_pyapi/redemption_homepage_20260401-025847` 已证明会先经 `Global_ToHomePage` 再进 `Home -> 游戏卡珍藏集 -> Evil Castle`
-    - `QuickBattUnable` 负路径与 `Redemption_Evil_Redemption_Reposition_PC` 回退链再次 live 闭环；当前 formal blocker 继续停在 `JustFree / QuickBattNoAP / MAX / On / Result` 等正向快速战斗弹窗层缺 PC 正样本
+    - `QuickBattUnable` 负路径与 `Redemption_Evil_Redemption_Reposition_PC` 回退链再次 live 闭环；`JustFree / QuickBattNoAP / MAX / On / Result` 这组正向快速战斗弹窗层样本已按用户要求暂时 `SKIP`
     - 2026-04-02 follow-up：`debug_pyapi/redemption_homepage_20260402-144501` 从启动页复测时，链路已重新走到 `Redemption_Mapck -> Redemption_Evil_Move`，但随后回退到 `Redemption_Evil_Redemption_Approach_PC / Reposition_PC` 循环并超时；同图现场 `debug_pyapi/redemption_evil_redemption_start_20260402-145844` 也复现了相同问题，说明当前 live baseline 的 blocker 已临时前移到赎罪之塔入口触发阶段，需重新补入口/平台锚点
     - 2026-04-02 晚间补记：已额外把 `RedemptionTowerPlatformDimPC.png / RedemptionTowerPlatformActivePC.png` 接进 `Redemption_PC.json`，新增 `Redemption_Evil_Redemption_Approach_PlatformDim_PC / Redemption_Evil_Redemption_Reposition_PlatformActive_PC` 作为模板锚点 fallback；当前从异常现场直接重跑仍未闭环，因此先保留为“已落代码、待从干净 Home 基线复测”
     - 2026-04-02 夜间继续验证后，已重新回到 formal 闭环：
@@ -168,7 +168,7 @@
       - 因此本轮已把 `Redemption_PC_ArcadeSubpage` 固化为 `real` 返回，并把 `Redemption_HomePage.next`、`Redemption_PC_ToCollectionHub.verify_hit_any/next` 重新接入 `Redemption_Mapck`
       - `debug_pyapi/redemption_homepage_20260402-193953/summary.json` 已再次证明链路可从 `Redemption_Mapck -> Redemption_Evil_Redemption_Start -> Redemption_Evil_Redemption_SelLv-1 -> Redemption_Evil_Redemption_QuickBattUnable -> Global_ToHomePage_Enter` 收口
       - `debug_pyapi/redemption_homepage_20260402-195255/summary.json` 已从当前 Home 真实 `Evil Castle / 返回战场` 缩略图现场再次复测，结果仍是同一条 `Redemption_Mapck -> Redemption_Evil_Redemption_Start -> Redemption_Evil_Redemption_SelLv-1 -> Redemption_Evil_Redemption_QuickBattUnable -> Global_ToHomePage_Enter` 负路径，说明 blocker 未发生位移
-      - 当前 formal blocker 已重新收敛回 `JustFree / QuickBattNoAP / MAX / On / Result` 等正向快速战斗弹窗层缺 PC 正样本，而不再是入口/平台靠近阶段
+      - 当前 formal blocker 已不再是入口/平台靠近阶段；`JustFree / QuickBattNoAP / MAX / On / Result` 这组正向快速战斗弹窗层样本按用户要求暂时 `SKIP`
     - 2026-04-04 latest follow-up：
       - `debug_pyapi/redemption_homepage_20260404-001008` 已确认此前 `safe` 卡在 `Redemption_PC_ToCollectionHub` 的现场并非标准首页，而是标题/小屋随机交互页；因此本轮把 `Redemption_PC_HomePopupCleanup` / `Redemption_PC_ToCollectionHub` 都收紧为“右下缩略图 + 首页锚点(`抽抽乐` OCR 或 `工会` 图标)”联合命中，并为 `Redemption_HomePage` 补了更长的入口 timeout
       - `debug_pyapi/redemption_homepage_20260404-002134` 进一步证明入口层修正后，`safe` 已能重新回到 `Redemption_PC_CollectionMenu`；随后又为 `Redemption_PC_ToPackByTitle` 显式补入 `cursor_post / cursor_send`，让 `safe` 也能走到此前只在 debug 里验证过的 collection 内点卡路径
@@ -178,7 +178,7 @@
       - `debug_pyapi/redemption_homepage_20260404-024919` 随后在当前 `1601x901` 标准首页再次完成整条 `safe` 正式链：`... -> Redemption_Evil_Redemption_Approach_PlatformDim_PC -> Redemption_Evil_Redemption_In -> Redemption_Evil_Redemption_QuickBattUnable -> Redemption_Evil_Redemption_PageBackHub -> Global_ToHomePage_Reset`
       - `debug_pyapi/redemption_homepage_20260404-031237` 再次从当前首页推进到 `Redemption_Evil_Redemption_ListLast -> Redemption_Evil_Redemption_SelLv-1`，但这次是被外层 `--timeout 130` 在楼层列表阶段截断；不应把它误记成新的动作层 blocker
       - `debug_pyapi/redemption_evil_redemption_quickbatt_20260404-031644` 直接 targeted `Redemption_Evil_Redemption_QuickBatt` 未命中；`debug_pyapi/redemption_evil_redemption_sellv-1_20260404-031719` 则从同一楼层列表现场再次走到 `Redemption_Evil_Redemption_QuickBattUnable -> Global_ToHomePage_Enter`，说明当前账号仍只有负路径样本，正向快速战斗弹窗层仍待机会性采样
-      - 当前判断不变：formal blocker 继续维持为 `JustFree / QuickBattNoAP / MAX / On / Result` 等正向快速战斗弹窗层缺 PC 正样本，不再是首页入口、珍藏集内点击层或赎罪之塔平台重定位层
+      - 当前判断更新为：首页入口、珍藏集内点击层与赎罪之塔平台重定位层都不再是 blocker；`JustFree / QuickBattNoAP / MAX / On / Result` 这组正向快速战斗弹窗层样本按用户要求暂时 `SKIP`
   - `PVP_TaskStart` 本轮补了 `PVP_AutoBattle_SucCK_PC`，自动战斗弹窗现在优先用“免费鸡尾酒”行模板确认，不再只依赖安卓 `鲜血鸡尾酒` OCR。
   - 2026-04-02 / `PVP_TaskStart` 补记：
     - `debug_pyapi/pvp_pc_tocollectionhub_20260402-000331/maa.log` 已证明 `PVP_PC_ToCollectionHub` 能稳定命中主页 `Mirror Wars / 返回战场` 缩略图，live 分数 `0.904423`
@@ -591,8 +591,8 @@ python scripts/pc_capture.py --pid 54776 --force-720p --tag p1_force720_exact --
   - 纯后台 `PostMessage` 在登录早期界面的稳定性
   - 若某些极早期界面确实只能靠 `*_cursor` 命中，是否值得只做“显式调试兜底”而不是恢复为默认行为
 - 下一步优先候选应为：
-  - 优先继续 `Redemption_HomePage` 的正向快速战斗弹窗层回归
-  - 继续补 `Daily_HomePage` 的祈愿未完成态，并收敛 `DecorCoin` 残留第二枚候选的语义/热区
+  - `Redemption_HomePage` 的正向 QuickBattle 样本验证已按用户要求暂时 `SKIP`
+  - 优先继续 `Daily_HomePage` 的祈愿未完成态，并收敛 `DecorCoin` 残留第二枚候选的语义/热区
   - `PVP_TaskStart` 已通过 `debug_pyapi/pvp_taskstart_20260404-015813` 正式收口；后续仅在首页 `404` 居中弹层再次复现场景时，补 `PVP_PC_Home404Popup` 的正向验证
 
 ## 约束
