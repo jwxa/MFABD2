@@ -72,7 +72,7 @@
 状态纠偏（2026-04-04）：
 
 - `Equip_HomePage` 虽然不在 collection 迁移范围，但当前只能记为“负路径/回收链已验证”，不能记为“正向制作/精炼主流程已通”；仍需真实可制作/可精炼现场。
-- `Gacha_HomePage` 当前已不再只能记“无免费池 -> 返回首页”负路径；`debug_pyapi/gacha_homepage_20260406-215038` 已推进到 `Gacha_GachaResultBack`，`debug_pyapi/gacha_homepage_20260406-220751` 又证明会继续处理后续免费池，但第二池按钮变体与结果后退出抽卡/整任务收口仍未 formal 闭环。
+- `Gacha_HomePage` 当前已不再只能记“无免费池 -> 返回首页”负路径；`debug_pyapi/gacha_homepage_20260407-000751` 已证明多免费池可连续推进到 `Gacha_GachaResultBack`，当前 residual blocker 已后移到见底判定与最终退出抽卡收口。
 - `Redemption_HomePage` 当前已确认 `QuickBattUnable -> 返回首页` 负路径与 `ExistingOpening` stop path；正向 QuickBattle 的 `JustFree / QuickBattNoAP / MAX / On / Result` 这组样本按用户要求暂时 `SKIP`，不再作为当前 blocker。
 - `Daily_HomePage` 当前只确认 `DecorCoin` 无白气泡回收与广场入口/回流；正向收币与 `Daily_Pray / Daily_DailyIco_*` 未完成态仍未 formal 闭环。
 
@@ -94,6 +94,7 @@
   - 2026-04-06 深夜 follow-up：`debug_pyapi/gacha_homepage_20260406-220751` 已证明 `Gacha_FindFreeGacha` 会继续命中第二个候选池，不会在第一池结果页返回后直接结束；当前新的 blocker 是第二池在 `Gacha_PvAnimeIsOver -> Gacha_TouchFreeGacha` 之间仍未稳定读到 `免费1次`。
   - 2026-04-06 最新 follow-up：`debug_pyapi/gacha_homepage_20260406-224111` 已证明左侧卡片右上角红感叹号语义在 PC 下有效；`Gacha_FindEquRedDot` 作为正向入口已重新接回，但 `inverse` 的 `Gacha_FindEquRedDot_PBC` 仍继续保持禁用，避免过早判空。
   - 2026-04-06 深夜继续 follow-up：`debug_pyapi/gacha_homepage_20260406-234357` 已证明 `Gacha_FindEquRedDot` 现已切到真实 PC 抽卡页裁出的 `GachaRedDotExclaimPC.png`，且红点正向链已不再经过 `Gacha_FindEquRedDot_PBC`；当前可以继续把链路推进回 `Gacha_FindFreeGacha`。
+  - 2026-04-07 00:07 follow-up：`debug_pyapi/gacha_homepage_20260407-000751` 已证明多池免费抽本身已能持续推进；当轮已累计命中 `Gacha_FindEquRedDot` 5 次、`Gacha_FindFreeGacha` 6 次、`Gacha_TouchFreeGacha` 7 次、`Gacha_GachaResultBack` 5 次。当前 blocker 已从“第二池按钮变体”后移到“全部免费池处理完后的见底判定与退出抽卡收口”。
 - `Equip_HomePage`
   - 已走地图/HUD 入口与技能页，不依赖 `QuickCart`。
   - 2026-04-01 补记：`Equip` 正链仍依赖 `Setup_Entry5` 的快捷技能配置；本轮已补最小 `Setup_PC.json` 入口层，把该前置从安卓 `pin` 语义切到 PC `Home + SPACE` / 技能页高亮语义。
@@ -294,7 +295,7 @@
   - 已通过 `debug_pyapi/gacha_homepage_20260406-205226` 在统一 `1280x720 client` 下再次完成首页入口与负路径收口
   - `debug_pyapi/gacha_homepage_20260406-215038` 又已把免费抽正链推进到 `Gacha_GachaResultBack`
   - `debug_pyapi/gacha_homepage_20260406-220751` 又证明多池轮询已开始生效；`debug_pyapi/gacha_homepage_20260406-224111` 也已证明左侧红感叹号正向分支开始接管
-  - 当前新增的 `Gacha_PC_HomePromoEsc / Gacha_PC_HomePromoDismiss`、`Gacha_FindFreeGacha / Gacha_FindEquRedDot / Gacha_PvAnimeIsOver` PC override 已证明正链可继续推进；其中 `Gacha_FindEquRedDot` 已切到 PC 专用红点模板并去掉 `PBC` 误收口，但第二池 `免费1次` 变体与结果后退出抽卡/整任务收口仍待补
+  - 当前新增的 `Gacha_PC_HomePromoEsc / Gacha_PC_HomePromoDismiss`、`Gacha_FindFreeGacha / Gacha_FindEquRedDot / Gacha_PvAnimeIsOver / Gacha_TouchFreeGacha` PC override 已证明正链可连续推进多个免费池；当前主要剩余是 `Gacha_NoFindFreeAndInEnd / Gacha_FinGacha` 的最终收口
 
 ## 进度记录
 

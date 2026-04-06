@@ -36,6 +36,16 @@
     - `Gacha_FindEquRedDot` 现已改为使用真实 PC 抽卡页裁下的模板 `GachaRedDotExclaimPC.png`
     - `Gacha_FindEquRedDot_PBC` 已从 PC 正向红点链中移除，不再把红点正样本误收口到 `Gacha_FinGacha`
     - 当前日志已出现 `Gacha_FindEquRedDot -> Gacha_FindFreeGacha` 的正向推进，说明 PC 红点入口不再只是“命中但走偏”
+  - 2026-04-07 00:07 的长时回归 `debug_pyapi/gacha_homepage_20260407-000751` 又进一步证明：
+    - 多免费池处理已经连续推进，不再只停在首池或第二池
+    - 当轮日志已累计命中：
+      - `Gacha_FindEquRedDot` 5 次
+      - `Gacha_FindFreeGacha` 6 次
+      - `Gacha_TouchFreeGacha` 7 次
+      - `Gacha_TouchFreeGachaConfirmMenu` 6 次
+      - `Gacha_TouchFreeGachaBuy` 6 次
+      - `Gacha_GachaResultBack` 5 次
+    - 说明 `Gacha_TouchFreeGacha` 的右下按钮收紧 ROI 已经把 `抽1次 / 免费1次` 这类池内按钮变体吃住
 - 2026-04-04 口径纠偏：
   - `scripts/pc_run_task.py` 现会把本次起跑的实际 client size 作为 guard baseline 传给 agent；运行中的 `SmartClick / SmartSwipe / SmartScroll` 若发现窗体被其他脚本或外部操作改了尺寸，会优先拉回这次起跑的实际尺寸，而不是默认强拉 `1280x720`
   - `scripts/pc_capture.py` / `scripts/pc_click.py` 现会在启动前提示残留的 `pc_run_task.py / pc_click.py / pc_capture.py` 并发进程，并默认做 `window snapshot -> restore`
@@ -181,9 +191,9 @@
     - `debug_pyapi/gacha_homepage_20260406-220751` 又证明多池轮询已开始工作：`Gacha_FindFreeGacha` 当轮命中 2 次，第一池完整推进到 `Gacha_GachaResultBack`，第二池也已进入 `Gacha_PvAnimeIsOver`
     - `debug_pyapi/gacha_homepage_20260406-224111` 又证明 PC 正向红点入口已恢复：`Gacha_FindEquRedDot` 实际命中并把链路继续推进到后续免费池
     - `debug_pyapi/gacha_homepage_20260406-234357` 又证明红点正向链已不再被 `Gacha_FindEquRedDot_PBC` 提前截断；当前 `Gacha_FindEquRedDot` 会继续把链路推进到 `Gacha_FindFreeGacha`
-    - 当前新的 formal blocker 已收敛为两点：
-      - 第二池当前未稳定读到 `免费1次`，仍会在 `Gacha_PvAnimeIsOver -> Gacha_TouchFreeGacha` 之间回退
-      - 全部免费池处理完后的 `Gacha_FinGacha / Global_ToHomePage` 最终收口仍未 formal 闭环
+    - 当前新的 formal blocker 已继续后移：
+      - 多池免费抽本身已经连续推进
+      - 剩余问题集中在“全部免费池处理完后”的见底判定与 `Gacha_FinGacha / Global_ToHomePage` 最终收口
   - `Redemption_HomePage` 本轮已补两段 live 收敛：
     - `Redemption_HomePage.next` 已移除根入口对 `Redemption_Mapck / Redemption_Evil_Settlement` 的误接；`debug_pyapi/redemption_homepage_20260401-025354` / `debug_pyapi/redemption_homepage_20260401-025847` 已证明会先经 `Global_ToHomePage` 再进 `Home -> 游戏卡珍藏集 -> Evil Castle`
     - `QuickBattUnable` 负路径与 `Redemption_Evil_Redemption_Reposition_PC` 回退链再次 live 闭环；`JustFree / QuickBattNoAP / MAX / On / Result` 这组正向快速战斗弹窗层样本已按用户要求暂时 `SKIP`
