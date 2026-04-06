@@ -189,13 +189,13 @@
       "Gacha_Slip"
     ],
     "expected": [
-      ".*抽.*乐"
+      ".*抽.*乐$"
     ],
-    "doc": "PC override: keep the Android vertical swipe semantics on the gacha page, but relax the top label OCR anchor to match the same `抽乐` truncation seen on the live PC client. Also skip the Android `Gacha_FindEquRedDot(_PBC)` shortcut on PC, because the current 720p client exits too early through that inverse red-dot proof before the left pool list is fully traversed."
+    "doc": "PC override: keep the Android vertical swipe semantics on the gacha page, but relax the top label OCR anchor to match the same `抽乐` truncation seen on the live PC client. Require the OCR hit to still end with `乐`, so `抽抽乐记录` no longer masquerades as the pool-list title. Also skip the Android `Gacha_FindEquRedDot(_PBC)` shortcut on PC, because the current 720p client exits too early through that inverse red-dot proof before the left pool list is fully traversed."
   },
   "Gacha_FindFreeGacha": {
-    "threshold": 0.8,
-    "doc": "PC override: keep the Android free-pool marker template, but lower the match threshold to 0.80 for the 720p PC client. The current live pool page reached 0.809 on `FreeGacha.png`, so this is the smallest threshold cut that still covers the observed free marker without redesigning the node."
+    "threshold": 0.79,
+    "doc": "PC override: keep the Android free-pool marker template, but lower the match threshold to 0.79 for the 720p PC client. The current live free-pool candidates reached 0.824 and later 0.7989x on `FreeGacha.png`; this is the smallest threshold cut that still covers the observed second-pool candidate without redesigning the node."
   },
   "Gacha_PvAnimeIsOver": {
     "expected": [
@@ -203,11 +203,12 @@
       "5.*服装",
       "必得.*服装"
     ],
+    "timeout": 5000,
     "next": [
       "Gacha_PC_PaidPoolOnly",
       "Gacha_TouchFreeGacha"
     ],
-    "doc": "PC override: after the free-pool click and `Gacha_SkipPV`, the live 720p pool page stabilizes with OCR `5★服装` in the Android probe ROI before `兑换` becomes available. Accept that text as a valid post-PV stable state, then first distinguish the current purchase-only activity pool from a true free-draw pool before continuing."
+    "doc": "PC override: after the free-pool click and `Gacha_SkipPV`, the live 720p pool page stabilizes with OCR `5★服装` in the Android probe ROI before `兑换` becomes available. Accept that text as a valid post-PV stable state, then first distinguish the current purchase-only activity pool from a true free-draw pool before continuing. Cap the wait at 5 seconds on PC so a non-free or OCR-ambiguous pool returns to `Gacha_Slip` quickly instead of idling for the Android-sized 20-second timeout."
   },
   "Gacha_PC_PaidPoolOnly": {
     "recognition": "OCR",

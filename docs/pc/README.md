@@ -26,6 +26,9 @@
   - 2026-04-06 夜间继续推进后，`debug_pyapi/gacha_homepage_20260406-215038` 已实际跑到：
     - `Gacha_FindFreeGacha -> Gacha_SkipPV -> Gacha_PvAnimeIsOver -> Gacha_TouchFreeGacha(免费1次) -> Gacha_TouchFreeGachaConfirmMenu(确认抽抽乐) -> Gacha_TouchFreeGachaBuy(购买) -> Gacha_GachaResultBack`
     - 这说明 PC 免费抽正链已不再停留在“缺样本”口径；当前 residual blocker 已后移到 `Gacha_GachaResultBack` 之后的“退出抽卡/整任务收口”。
+  - 2026-04-06 更晚一轮 `debug_pyapi/gacha_homepage_20260406-220751` 与 `debug_pyapi/gacha_homepage_20260406-221440` 又进一步证明：
+    - `Gacha_FindFreeGacha` 已会继续命中第二个候选池，不会在第一池结果页返回后直接停任务。
+    - 但第二池当前仍可能在池内只读到 `抽1次 / 付费抽抽乐 / 90 / 抽10次`，没有稳定读到 `免费1次`，因此 residual blocker 已收敛到“第二类池内按钮文案/版式变体”而不是多池轮询语义本身。
 - 2026-04-04 口径纠偏：
   - `scripts/pc_run_task.py` 现会把本次起跑的实际 client size 作为 guard baseline 传给 agent；运行中的 `SmartClick / SmartSwipe / SmartScroll` 若发现窗体被其他脚本或外部操作改了尺寸，会优先拉回这次起跑的实际尺寸，而不是默认强拉 `1280x720`
   - `scripts/pc_capture.py` / `scripts/pc_click.py` 现会在启动前提示残留的 `pc_run_task.py / pc_click.py / pc_capture.py` 并发进程，并默认做 `window snapshot -> restore`
@@ -168,7 +171,10 @@
       - `Gacha_TouchFreeGachaConfirmMenu`
       - `Gacha_TouchFreeGachaBuy`
       - `Gacha_GachaResultBack`
-    - 当前新的 formal blocker 已后移到 `Gacha_GachaResultBack` 之后：结果页返回会重新落到卡池页并继续 `Gacha_Slip`，尚未在当前账号现场 stable 收口到 `Gacha_FinGacha / Global_ToHomePage`
+    - `debug_pyapi/gacha_homepage_20260406-220751` 又证明多池轮询已开始工作：`Gacha_FindFreeGacha` 当轮命中 2 次，第一池完整推进到 `Gacha_GachaResultBack`，第二池也已进入 `Gacha_PvAnimeIsOver`
+    - 当前新的 formal blocker 已收敛为两点：
+      - 第二池当前未稳定读到 `免费1次`，仍会在 `Gacha_PvAnimeIsOver -> Gacha_TouchFreeGacha` 之间回退
+      - 全部免费池处理完后的 `Gacha_FinGacha / Global_ToHomePage` 最终收口仍未 formal 闭环
   - `Redemption_HomePage` 本轮已补两段 live 收敛：
     - `Redemption_HomePage.next` 已移除根入口对 `Redemption_Mapck / Redemption_Evil_Settlement` 的误接；`debug_pyapi/redemption_homepage_20260401-025354` / `debug_pyapi/redemption_homepage_20260401-025847` 已证明会先经 `Global_ToHomePage` 再进 `Home -> 游戏卡珍藏集 -> Evil Castle`
     - `QuickBattUnable` 负路径与 `Redemption_Evil_Redemption_Reposition_PC` 回退链再次 live 闭环；`JustFree / QuickBattNoAP / MAX / On / Result` 这组正向快速战斗弹窗层样本已按用户要求暂时 `SKIP`
