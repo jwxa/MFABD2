@@ -185,42 +185,17 @@
   "Gacha_Slip": {
     "next": [
       "Gacha_FindFreeGacha",
-      "Gacha_FindEquRedDot",
       "Gacha_NoFindFreeAndInEnd",
       "Gacha_Slip"
     ],
     "expected": [
       ".*抽.*乐$"
     ],
-    "doc": "PC override: keep the Android vertical swipe semantics on the gacha page, but relax the top label OCR anchor to match the same `抽乐` truncation seen on the live PC client. Require the OCR hit to still end with `乐`, so `抽抽乐记录` no longer masquerades as the pool-list title. Also skip the Android `Gacha_FindEquRedDot(_PBC)` shortcut on PC, because the current 720p client exits too early through that inverse red-dot proof before the left pool list is fully traversed."
+    "doc": "PC override: keep the Android vertical swipe semantics on the gacha page, but relax the top label OCR anchor to match the same `抽乐` truncation seen on the live PC client. Require the OCR hit to still end with `乐`, so `抽抽乐记录` no longer masquerades as the pool-list title. Per the 2026-04-07 user clarification, the left-list red exclamation is only a candidate hint and must not be treated as a free-pool selector."
   },
   "Gacha_FindFreeGacha": {
     "threshold": 0.79,
     "doc": "PC override: keep the Android free-pool marker template, but lower the match threshold to 0.79 for the 720p PC client. The current live free-pool candidates reached 0.824 and later 0.7989x on `FreeGacha.png`; this is the smallest threshold cut that still covers the observed second-pool candidate without redesigning the node."
-  },
-  "Gacha_FindEquRedDot": {
-    "next": [
-      "Gacha_FindFreeGacha",
-      "Gacha_Slip",
-      "Gacha_FindEquRedDot"
-    ],
-    "roi": [
-      230,
-      190,
-      80,
-      180
-    ],
-    "template": [
-      "GachaRedDotExclaimPC.png"
-    ],
-    "threshold": 0.7,
-    "target_offset": [
-      -55,
-      12,
-      0,
-      0
-    ],
-    "doc": "PC override: use a real 720p left-list red-exclamation template captured from the PC client, search the actual card strip instead of the narrow Android ROI, and click into the card body rather than the badge itself. Keep this as a forward-only path so the positive red-dot chain no longer collapses into the inverse `无免费池` exit on PC."
   },
   "Gacha_PvAnimeIsOver": {
     "expected": [

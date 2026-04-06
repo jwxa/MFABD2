@@ -29,13 +29,6 @@
   - 2026-04-06 更晚一轮 `debug_pyapi/gacha_homepage_20260406-220751` 与 `debug_pyapi/gacha_homepage_20260406-221440` 又进一步证明：
     - `Gacha_FindFreeGacha` 已会继续命中第二个候选池，不会在第一池结果页返回后直接停任务。
     - 但第二池当前仍可能在池内只读到 `抽1次 / 付费抽抽乐 / 90 / 抽10次`，没有稳定读到 `免费1次`，因此 residual blocker 已收敛到“第二类池内按钮文案/版式变体”而不是多池轮询语义本身。
-  - 2026-04-06 最新一轮 `debug_pyapi/gacha_homepage_20260406-224111` 已进一步确认：
-    - 左侧卡片右上角的红感叹号语义在 PC 下是有效的，`Gacha_FindEquRedDot` 已重新接回并实际命中两次。
-    - 这条红点正向分支会继续把链路推进到 `Gacha_FindFreeGacha`，不再只靠 `FreeGacha.png` 单一路径盲滑。
-  - 2026-04-06 深夜 follow-up：`debug_pyapi/gacha_homepage_20260406-234357` 已进一步证明：
-    - `Gacha_FindEquRedDot` 现已改为使用真实 PC 抽卡页裁下的模板 `GachaRedDotExclaimPC.png`
-    - `Gacha_FindEquRedDot_PBC` 已从 PC 正向红点链中移除，不再把红点正样本误收口到 `Gacha_FinGacha`
-    - 当前日志已出现 `Gacha_FindEquRedDot -> Gacha_FindFreeGacha` 的正向推进，说明 PC 红点入口不再只是“命中但走偏”
   - 2026-04-07 00:07 的长时回归 `debug_pyapi/gacha_homepage_20260407-000751` 又进一步证明：
     - 多免费池处理已经连续推进，不再只停在首池或第二池
     - 当轮日志已累计命中：
@@ -46,6 +39,9 @@
       - `Gacha_TouchFreeGachaBuy` 6 次
       - `Gacha_GachaResultBack` 5 次
     - 说明 `Gacha_TouchFreeGacha` 的右下按钮收紧 ROI 已经把 `抽1次 / 免费1次` 这类池内按钮变体吃住
+  - 2026-04-07 用户纠偏后确认：
+    - 左侧卡片右上角红感叹号不能视为“免费池”证据，只能算候选提示
+    - 因此当前正式口径重新收敛为：只有 `FreeGacha` 标记与池内右下 `免费1次 / 抽1次` 才算免费抽正样本
 - 2026-04-04 口径纠偏：
   - `scripts/pc_run_task.py` 现会把本次起跑的实际 client size 作为 guard baseline 传给 agent；运行中的 `SmartClick / SmartSwipe / SmartScroll` 若发现窗体被其他脚本或外部操作改了尺寸，会优先拉回这次起跑的实际尺寸，而不是默认强拉 `1280x720`
   - `scripts/pc_capture.py` / `scripts/pc_click.py` 现会在启动前提示残留的 `pc_run_task.py / pc_click.py / pc_capture.py` 并发进程，并默认做 `window snapshot -> restore`
@@ -189,8 +185,6 @@
       - `Gacha_TouchFreeGachaBuy`
       - `Gacha_GachaResultBack`
     - `debug_pyapi/gacha_homepage_20260406-220751` 又证明多池轮询已开始工作：`Gacha_FindFreeGacha` 当轮命中 2 次，第一池完整推进到 `Gacha_GachaResultBack`，第二池也已进入 `Gacha_PvAnimeIsOver`
-    - `debug_pyapi/gacha_homepage_20260406-224111` 又证明 PC 正向红点入口已恢复：`Gacha_FindEquRedDot` 实际命中并把链路继续推进到后续免费池
-    - `debug_pyapi/gacha_homepage_20260406-234357` 又证明红点正向链已不再被 `Gacha_FindEquRedDot_PBC` 提前截断；当前 `Gacha_FindEquRedDot` 会继续把链路推进到 `Gacha_FindFreeGacha`
     - 当前新的 formal blocker 已继续后移：
       - 多池免费抽本身已经连续推进
       - 剩余问题集中在“全部免费池处理完后”的见底判定与 `Gacha_FinGacha / Global_ToHomePage` 最终收口
