@@ -76,6 +76,14 @@
 - `Redemption_HomePage` 当前只确认 `QuickBattUnable -> 返回首页` 负路径；正向 QuickBattle 的 `JustFree / QuickBattNoAP / MAX / On / Result` 仍是 formal blocker。
 - `Daily_HomePage` 当前只确认 `DecorCoin` 无白气泡回收与广场入口/回流；正向收币与 `Daily_Pray / Daily_DailyIco_*` 未完成态仍未 formal 闭环。
 
+2026-04-06 补记：
+
+- 在统一 `1280x720 client` 口径下，`Redemption_PC_ToCollectionHub` 再次暴露的根因不是分辨率，而是模板列表里残留了一张超出 ROI 的 `RedemptionHomeCardThumbLiveFullPC.png`
+- 移除该模板并把 `Redemption_PC_ToCollectionHub.threshold` 从 `0.56` 下调到 `0.40` 后：
+  - `debug_pyapi/redemption_pc_tocollectionhub_20260406-151341` 返回 `succeeded=true`
+  - `debug_pyapi/redemption_homepage_20260406-151600` 也再次返回 `succeeded=true`
+- 当前命中的业务态是 `继续第1层` 的 `ExistingOpening` stop path；正向 QuickBattle 样本需求不变
+
 ## 已确认无需改造
 
 - `Gacha_HomePage`
