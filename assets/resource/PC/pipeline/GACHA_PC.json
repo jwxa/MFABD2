@@ -1,4 +1,181 @@
 {
+  "Gacha_HomePage": {
+    "next": [
+      "Gacha_PC_HomePromoEsc",
+      "Gacha_PC_HomePromoDismiss",
+      "Gacha_PC_HomePopupCloseX",
+      "Gacha_EnterGacha",
+      "[JumpBack]Global_ToHomePage"
+    ],
+    "doc": "PC override: keep the Android gacha home entry flow, but clear the centered homepage promo/advert popup first when a reusable close X is visible so the left-bottom `抽乐` entry is not covered."
+  },
+  "Gacha_PC_HomePromoBanner": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          860,
+          130,
+          180,
+          70
+        ],
+        "expected": [
+          ".*7天内不再显示.*"
+        ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          780,
+          500,
+          230,
+          90
+        ],
+        "expected": [
+          ".*前往查看.*"
+        ]
+      }
+    ],
+    "doc": "PC gacha home promo probe: detect the live centered homepage promo through the shared top-right `7天内不再显示` affordance or the bottom-right `前往查看` CTA."
+  },
+  "Gacha_PC_HomePromoEsc": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          860,
+          130,
+          180,
+          70
+        ],
+        "expected": [
+          ".*7天内不再显示.*"
+        ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          780,
+          500,
+          230,
+          90
+        ],
+        "expected": [
+          ".*前往查看.*"
+        ]
+      }
+    ],
+    "action": "Custom",
+    "custom_action": "PressKey",
+    "custom_action_param": {
+      "key": "ESC",
+      "mode": "post",
+      "short_side": 720
+    },
+    "next": [
+      "Gacha_PC_HomePromoDismiss",
+      "Gacha_PC_HomePopupCloseX",
+      "Gacha_EnterGacha"
+    ],
+    "post_delay": 1200,
+    "doc": "PC gacha home promo dismissal first try: press background `ESC` before pointer probes so the centered homepage promo can close without touching the checkbox cluster."
+  },
+  "Gacha_PC_HomePromoDismiss": {
+    "recognition": "Or",
+    "any_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          860,
+          130,
+          180,
+          70
+        ],
+        "expected": [
+          ".*7天内不再显示.*"
+        ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          780,
+          500,
+          230,
+          90
+        ],
+        "expected": [
+          ".*前往查看.*"
+        ]
+      }
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        60,
+        460
+      ],
+      "detect_roi": [
+        220,
+        120,
+        820,
+        500
+      ],
+      "settle_delay": 2200,
+      "retry_times": 0,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_miss_all": [
+        "Gacha_PC_HomePromoBanner"
+      ],
+      "require_verify": true
+    },
+    "next": [
+      "Gacha_PC_HomePromoDismiss",
+      "Gacha_PC_HomePopupCloseX",
+      "Gacha_EnterGacha"
+    ],
+    "post_delay": 1200,
+    "doc": "PC gacha home promo dismissal fallback: mirror the shared homepage blank-click close behavior, but continue back into the gacha entry chain once the promo-specific OCR signal disappears."
+  },
+  "Gacha_PC_HomePopupCloseX": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "Gacha_PC_HomePopupCloseX",
+      "Gacha_EnterGacha"
+    ],
+    "post_delay": 800,
+    "roi": [
+      830,
+      150,
+      220,
+      90
+    ],
+    "template": [
+      "PopupCloseXWhitePC.png",
+      "PopupCloseXDarkPC.png"
+    ],
+    "threshold": 0.8,
+    "doc": "PC override: close the common centered homepage popup before trying to enter gacha. Reuse the validated shared close-X templates, but continue back into the gacha entry flow instead of the generic home-reset chain."
+  },
   "Gacha_EnterGacha": {
     "expected": [
       ".*抽.*乐"

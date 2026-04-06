@@ -286,6 +286,9 @@
 - `Redemption_HomePage`
   - 已通过 `debug_pyapi/redemption_homepage_20260406-151600` 在统一 `1280x720 client` 下再次完成收口
   - `JustFree / QuickBattNoAP / MAX / On / Result` 这组正向 QuickBattle 样本按用户要求暂时 `SKIP`
+- `Gacha_HomePage`
+  - 已通过 `debug_pyapi/gacha_homepage_20260406-205226` 在统一 `1280x720 client` 下再次完成收口
+  - 当前新增的 `Gacha_PC_HomePromoEsc / Gacha_PC_HomePromoDismiss` 已吸收首页广告弹层；仍只确认“无免费池 -> 返回首页”负路径
 
 ## 进度记录
 
