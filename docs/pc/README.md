@@ -29,6 +29,9 @@
   - 2026-04-06 更晚一轮 `debug_pyapi/gacha_homepage_20260406-220751` 与 `debug_pyapi/gacha_homepage_20260406-221440` 又进一步证明：
     - `Gacha_FindFreeGacha` 已会继续命中第二个候选池，不会在第一池结果页返回后直接停任务。
     - 但第二池当前仍可能在池内只读到 `抽1次 / 付费抽抽乐 / 90 / 抽10次`，没有稳定读到 `免费1次`，因此 residual blocker 已收敛到“第二类池内按钮文案/版式变体”而不是多池轮询语义本身。
+  - 2026-04-06 最新一轮 `debug_pyapi/gacha_homepage_20260406-224111` 已进一步确认：
+    - 左侧卡片右上角的红感叹号语义在 PC 下是有效的，`Gacha_FindEquRedDot` 已重新接回并实际命中两次。
+    - 这条红点正向分支会继续把链路推进到 `Gacha_FindFreeGacha`，不再只靠 `FreeGacha.png` 单一路径盲滑。
 - 2026-04-04 口径纠偏：
   - `scripts/pc_run_task.py` 现会把本次起跑的实际 client size 作为 guard baseline 传给 agent；运行中的 `SmartClick / SmartSwipe / SmartScroll` 若发现窗体被其他脚本或外部操作改了尺寸，会优先拉回这次起跑的实际尺寸，而不是默认强拉 `1280x720`
   - `scripts/pc_capture.py` / `scripts/pc_click.py` 现会在启动前提示残留的 `pc_run_task.py / pc_click.py / pc_capture.py` 并发进程，并默认做 `window snapshot -> restore`
@@ -172,6 +175,7 @@
       - `Gacha_TouchFreeGachaBuy`
       - `Gacha_GachaResultBack`
     - `debug_pyapi/gacha_homepage_20260406-220751` 又证明多池轮询已开始工作：`Gacha_FindFreeGacha` 当轮命中 2 次，第一池完整推进到 `Gacha_GachaResultBack`，第二池也已进入 `Gacha_PvAnimeIsOver`
+    - `debug_pyapi/gacha_homepage_20260406-224111` 又证明 PC 正向红点入口已恢复：`Gacha_FindEquRedDot` 实际命中并把链路继续推进到后续免费池
     - 当前新的 formal blocker 已收敛为两点：
       - 第二池当前未稳定读到 `免费1次`，仍会在 `Gacha_PvAnimeIsOver -> Gacha_TouchFreeGacha` 之间回退
       - 全部免费池处理完后的 `Gacha_FinGacha / Global_ToHomePage` 最终收口仍未 formal 闭环

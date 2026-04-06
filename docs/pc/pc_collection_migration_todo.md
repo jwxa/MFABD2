@@ -92,6 +92,7 @@
   - 2026-04-03 formal 复核：`debug_pyapi/gacha_homepage_20260403-201246` 已在 `1601x901` 基线再次跑通 `无免费池 -> 返回首页`，当前仍只缺免费抽正样本。
   - 2026-04-06 夜间 follow-up：`debug_pyapi/gacha_homepage_20260406-215038` 已实际命中 `Gacha_FindFreeGacha -> Gacha_SkipPV -> Gacha_PvAnimeIsOver -> Gacha_TouchFreeGacha -> Gacha_TouchFreeGachaConfirmMenu -> Gacha_TouchFreeGachaBuy -> Gacha_GachaResultBack`；当前 residual blocker 已后移到 `Gacha_GachaResultBack` 之后的退出抽卡/整任务收口。
   - 2026-04-06 深夜 follow-up：`debug_pyapi/gacha_homepage_20260406-220751` 已证明 `Gacha_FindFreeGacha` 会继续命中第二个候选池，不会在第一池结果页返回后直接结束；当前新的 blocker 是第二池在 `Gacha_PvAnimeIsOver -> Gacha_TouchFreeGacha` 之间仍未稳定读到 `免费1次`。
+  - 2026-04-06 最新 follow-up：`debug_pyapi/gacha_homepage_20260406-224111` 已证明左侧卡片右上角红感叹号语义在 PC 下有效；`Gacha_FindEquRedDot` 作为正向入口已重新接回，但 `inverse` 的 `Gacha_FindEquRedDot_PBC` 仍继续保持禁用，避免过早判空。
 - `Equip_HomePage`
   - 已走地图/HUD 入口与技能页，不依赖 `QuickCart`。
   - 2026-04-01 补记：`Equip` 正链仍依赖 `Setup_Entry5` 的快捷技能配置；本轮已补最小 `Setup_PC.json` 入口层，把该前置从安卓 `pin` 语义切到 PC `Home + SPACE` / 技能页高亮语义。
@@ -291,7 +292,8 @@
 - `Gacha_HomePage`
   - 已通过 `debug_pyapi/gacha_homepage_20260406-205226` 在统一 `1280x720 client` 下再次完成首页入口与负路径收口
   - `debug_pyapi/gacha_homepage_20260406-215038` 又已把免费抽正链推进到 `Gacha_GachaResultBack`
-  - `debug_pyapi/gacha_homepage_20260406-220751` 又证明多池轮询已开始生效；当前新增的 `Gacha_PC_HomePromoEsc / Gacha_PC_HomePromoDismiss`、`Gacha_FindFreeGacha / Gacha_PvAnimeIsOver` PC override 已证明正链可继续推进，但第二池 `免费1次` 变体与结果后退出抽卡/整任务收口仍待补
+  - `debug_pyapi/gacha_homepage_20260406-220751` 又证明多池轮询已开始生效；`debug_pyapi/gacha_homepage_20260406-224111` 也已证明左侧红感叹号正向分支开始接管
+  - 当前新增的 `Gacha_PC_HomePromoEsc / Gacha_PC_HomePromoDismiss`、`Gacha_FindFreeGacha / Gacha_FindEquRedDot / Gacha_PvAnimeIsOver` PC override 已证明正链可继续推进，但第二池 `免费1次` 变体与结果后退出抽卡/整任务收口仍待补
 
 ## 进度记录
 

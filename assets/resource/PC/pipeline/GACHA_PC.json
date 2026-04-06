@@ -185,6 +185,7 @@
   "Gacha_Slip": {
     "next": [
       "Gacha_FindFreeGacha",
+      "Gacha_FindEquRedDot",
       "Gacha_NoFindFreeAndInEnd",
       "Gacha_Slip"
     ],
@@ -196,6 +197,10 @@
   "Gacha_FindFreeGacha": {
     "threshold": 0.79,
     "doc": "PC override: keep the Android free-pool marker template, but lower the match threshold to 0.79 for the 720p PC client. The current live free-pool candidates reached 0.824 and later 0.7989x on `FreeGacha.png`; this is the smallest threshold cut that still covers the observed second-pool candidate without redesigning the node."
+  },
+  "Gacha_FindEquRedDot": {
+    "threshold": 0.6,
+    "doc": "PC override: restore the Android positive left-list red-exclamation probe on PC, but only as a forward path. The live client can still expose free candidates through the card-top-right red marker even when `FreeGacha.png` is marginal. Lower the threshold to 0.60 for the 720p PC client, but keep the inverse `Gacha_FindEquRedDot_PBC` disabled on PC to avoid premature `无免费池` exits."
   },
   "Gacha_PvAnimeIsOver": {
     "expected": [
