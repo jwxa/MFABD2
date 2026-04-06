@@ -22,13 +22,16 @@
   - 继续补 `StartGame_RewardPopupCloseX_PC`、同步运行态 `install/agent/main.py` 的 DPI awareness 后，`debug_pyapi/startgame_start_20260406-145854` 已在统一 `1280x720 client` 基线下重新返回 `succeeded=true`；当前剩余的是尾段 stop/noise 级别观察项，不再是分辨率或启动奖励弹层 blocker。
   - `debug_pyapi/redemption_homepage_20260406-150436` 暴露出 `Redemption_PC_ToCollectionHub` 残留超尺寸模板与过高阈值；移除 `RedemptionHomeCardThumbLiveFullPC.png` 并把阈值降到 `0.40` 后，`debug_pyapi/redemption_pc_tocollectionhub_20260406-151341` 与 `debug_pyapi/redemption_homepage_20260406-151600` 都再次返回 `succeeded=true`。
   - `debug_pyapi/daily_homepage_20260406-162801` 已证明：`Daily_HomePage` 在统一 `1280x720 client` 下再次返回 `succeeded=true`；当前命中的仍是“`DecorCoin` 无白气泡 -> 正确回收 + 广场入口/回流”这条负路径/回收链。
-  - `debug_pyapi/gacha_homepage_20260406-205226` 已证明：`Gacha_HomePage` 在统一 `1280x720 client` 下再次返回 `succeeded=true`；本轮新增的 `Gacha_PC_HomePromoEsc / Gacha_PC_HomePromoDismiss` 已吸收首页广告弹层，当前命中的仍是“无免费池 -> 返回首页”负路径。
+  - `debug_pyapi/gacha_homepage_20260406-205226` 已先证明：`Gacha_HomePage` 在统一 `1280x720 client` 下再次返回 `succeeded=true`，且 `Gacha_PC_HomePromoEsc / Gacha_PC_HomePromoDismiss` 已吸收首页广告弹层。
+  - 2026-04-06 夜间继续推进后，`debug_pyapi/gacha_homepage_20260406-215038` 已实际跑到：
+    - `Gacha_FindFreeGacha -> Gacha_SkipPV -> Gacha_PvAnimeIsOver -> Gacha_TouchFreeGacha(免费1次) -> Gacha_TouchFreeGachaConfirmMenu(确认抽抽乐) -> Gacha_TouchFreeGachaBuy(购买) -> Gacha_GachaResultBack`
+    - 这说明 PC 免费抽正链已不再停留在“缺样本”口径；当前 residual blocker 已后移到 `Gacha_GachaResultBack` 之后的“退出抽卡/整任务收口”。
 - 2026-04-04 口径纠偏：
   - `scripts/pc_run_task.py` 现会把本次起跑的实际 client size 作为 guard baseline 传给 agent；运行中的 `SmartClick / SmartSwipe / SmartScroll` 若发现窗体被其他脚本或外部操作改了尺寸，会优先拉回这次起跑的实际尺寸，而不是默认强拉 `1280x720`
   - `scripts/pc_capture.py` / `scripts/pc_click.py` 现会在启动前提示残留的 `pc_run_task.py / pc_click.py / pc_capture.py` 并发进程，并默认做 `window snapshot -> restore`
   - 任务 3 / 4 / 7 / 9 当前都不能再笼统记为“主链已通，缺样本”；更准确的现状是：
     - `Equip_HomePage`：只确认了“制作/缺料后半链 -> 分解筛选 -> 空结果回地图 HUD”负路径/回收链，正向制作/精炼主流程仍缺 live 样本
-    - `Gacha_HomePage`：只确认了“无免费池 -> 返回首页”负路径，免费抽主流程仍缺 live 样本
+    - `Gacha_HomePage`：已确认“免费抽 -> 结果页返回”正链能命中，但 `Gacha_GachaResultBack` 之后仍会继续回到卡池列表搜索，尚未在当前账号现场 formal 收口到退出抽卡/返回首页
     - `Redemption_HomePage`：已确认 `QuickBattUnable -> 返回首页` 负路径与 `ExistingOpening` stop path；正向 QuickBattle 弹窗/结果链样本按用户要求暂时 `SKIP`
     - `Daily_HomePage`：只确认了“`DecorCoin` 无白气泡 -> 正确回收 + 广场入口/回流”，正向收币与祈愿未完成态主流程仍缺 live 样本
 - 已确认的 **ADB 专属节点覆盖率为 6/6（100%）**
@@ -155,10 +158,17 @@
     - 2026-04-03 latest follow-up：已确认此前“绿色对号是否可点”并不是当前首要 blocker。当前 live 的 `Equip_filter` 点击后会先落到装备库存列表页，而库存页右上圆形按钮才是真正打开筛选弹层的入口；`SR / +9 / 17 / 确认 / 空结果回退` 这组语义都已被 targeted live probe 证明成立。本轮已把 `Equip_FilterInventoryIcon_PC` 接回正式 pipeline，并把 `+9 / 17` 改回模板点击、把 `SR` 阈值下调到 `0.5`；由于 `EquipFilter17ActivePC.png` 在 inactive 帧上的分数仍偏高，`Equip_filter<C17Ck` 暂不切到该模板。当前 residual blocker 已更新为：在用户标准 `1065x598` 窗体基线上做一次 formal replay，确认新的库存页桥接筛选链能连续命中。
     - 2026-04-03 second follow-up：`debug_pyapi/equip_filter_20260403-150604` 已把 targeted live 进一步推进到 `Equip_RefiningEmptyBack_PC`。该节点现已改为复用 `EventBattleStageBackButtonPC.png + SmartClick`，live 命中分数 `0.852011`，并在 `agent_stdout.log` 中拿到 `SmartClick succeeded via real (Diff: 51.98 > 6.0)`；说明空结果页返回动作本身已经真实生效。返回后现场会直接落到地图 HUD，但左上 `招募情况` 提示会遮住 mini-map，因此共享 `Global_BackToQC1_Fin` 不一定能及时收口。本轮已在 `Equip_PC.json` 新增本地终态 `Equip_RefiningEmptyBack_MapHud_PC`，用 `Home HUD + EquipSkill4HammerPC` 吸收这类返图现场；`debug_pyapi/equip_refiningemptyback_maphud_pc_20260403-151657` 已在同一 `1065x598` 基线直接命中。当前 `Equip_HomePage` 的 formal blocker 已回到 `Equip_ToEquipGui`（见 `debug_pyapi/equip_homepage_20260403-150301`），不再是空结果页回退。
     - 2026-04-03 third follow-up：`debug_pyapi/equip_homepage_20260403-153646` 已证明 `Equip_ToEquipGui` 不再卡死；本轮把 `Equip_EquipMakeNoMaterialBack_PC` / `Equip_ToEquipGui` / `Equip_EquipMakeBack` 的 `next` 统一前置 `Equip_EquipDecGui_PC` 后，链路会从缺料详情页继续进入分解选料页而不是无限自循环。随后又在 `debug_pyapi/equip_filteron_20260403-154759` 把 `Equip_filterON` 升级为 `SmartClick + verify_miss_all=[Equip_filterON]` 并调整 next 顺序，确认筛选确认按钮会真实关闭弹窗并继续走到 `Equip_RefiningEmptyBack_MapHud_PC`。最终 `debug_pyapi/equip_homepage_20260403-154826` 已在同一 `1065x598` 基线完成 formal replay，正式闭环到“`空结果页返回 -> 地图 HUD`”；当前 `Equip_HomePage` 不再有 formal blocker，后续仅需在出现正向精炼样本时补做回归。
-  - `Gacha_HomePage` 本轮复核未发现新的离线 PC 缺口
+  - `Gacha_HomePage` 本轮已从“只缺免费抽正样本”推进到“正链已打到结果页返回”
     - `Gacha_EnterGacha` / `Gacha_Slip` 的 `抽乐` OCR 放宽仍是当前有效 override
-    - `debug_pyapi/gacha_homepage_20260403-201246` 已在 `1601x901` 基线再次跑通 `无免费池 -> 返回首页`
-    - 现阶段仍只缺 `Gacha_FindFreeGacha -> Gacha_TouchFreeGacha -> Gacha_TouchFreeGachaConfirmMenu -> Gacha_GachaResultBack` 的免费抽正样本
+    - `debug_pyapi/gacha_homepage_20260406-215038` 已实际命中：
+      - `Gacha_FindFreeGacha`
+      - `Gacha_SkipPV`
+      - `Gacha_PvAnimeIsOver`
+      - `Gacha_TouchFreeGacha`
+      - `Gacha_TouchFreeGachaConfirmMenu`
+      - `Gacha_TouchFreeGachaBuy`
+      - `Gacha_GachaResultBack`
+    - 当前新的 formal blocker 已后移到 `Gacha_GachaResultBack` 之后：结果页返回会重新落到卡池页并继续 `Gacha_Slip`，尚未在当前账号现场 stable 收口到 `Gacha_FinGacha / Global_ToHomePage`
   - `Redemption_HomePage` 本轮已补两段 live 收敛：
     - `Redemption_HomePage.next` 已移除根入口对 `Redemption_Mapck / Redemption_Evil_Settlement` 的误接；`debug_pyapi/redemption_homepage_20260401-025354` / `debug_pyapi/redemption_homepage_20260401-025847` 已证明会先经 `Global_ToHomePage` 再进 `Home -> 游戏卡珍藏集 -> Evil Castle`
     - `QuickBattUnable` 负路径与 `Redemption_Evil_Redemption_Reposition_PC` 回退链再次 live 闭环；`JustFree / QuickBattNoAP / MAX / On / Result` 这组正向快速战斗弹窗层样本已按用户要求暂时 `SKIP`

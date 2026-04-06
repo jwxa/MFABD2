@@ -183,9 +183,46 @@
     "doc": "PC override: the live 720p homepage OCR frequently clips the left-bottom label to `抽乐` instead of the full `抽抽乐`. Relax the Android exact match so the existing homepage gacha entry hotspot can still be reused without changing the downstream flow."
   },
   "Gacha_Slip": {
+    "next": [
+      "Gacha_FindFreeGacha",
+      "Gacha_NoFindFreeAndInEnd",
+      "Gacha_Slip"
+    ],
     "expected": [
       ".*抽.*乐"
     ],
-    "doc": "PC override: keep the Android vertical swipe semantics on the gacha page, but relax the top label OCR anchor to match the same `抽乐` truncation seen on the live PC client."
+    "doc": "PC override: keep the Android vertical swipe semantics on the gacha page, but relax the top label OCR anchor to match the same `抽乐` truncation seen on the live PC client. Also skip the Android `Gacha_FindEquRedDot(_PBC)` shortcut on PC, because the current 720p client exits too early through that inverse red-dot proof before the left pool list is fully traversed."
+  },
+  "Gacha_FindFreeGacha": {
+    "threshold": 0.8,
+    "doc": "PC override: keep the Android free-pool marker template, but lower the match threshold to 0.80 for the 720p PC client. The current live pool page reached 0.809 on `FreeGacha.png`, so this is the smallest threshold cut that still covers the observed free marker without redesigning the node."
+  },
+  "Gacha_PvAnimeIsOver": {
+    "expected": [
+      "兑换",
+      "5.*服装",
+      "必得.*服装"
+    ],
+    "next": [
+      "Gacha_PC_PaidPoolOnly",
+      "Gacha_TouchFreeGacha"
+    ],
+    "doc": "PC override: after the free-pool click and `Gacha_SkipPV`, the live 720p pool page stabilizes with OCR `5★服装` in the Android probe ROI before `兑换` becomes available. Accept that text as a valid post-PV stable state, then first distinguish the current purchase-only activity pool from a true free-draw pool before continuing."
+  },
+  "Gacha_PC_PaidPoolOnly": {
+    "recognition": "OCR",
+    "roi": [
+      1020,
+      612,
+      190,
+      70
+    ],
+    "expected": [
+      "确定时购买"
+    ],
+    "next": [
+      "Gacha_Slip"
+    ],
+    "doc": "PC gacha negative guard: the current special `无限抽抽乐` pool shows `抽10次 / 确定时购买` instead of `免费1次`. Treat this as a purchase-only pool and return to `Gacha_Slip` immediately so the left pool list can continue searching without waiting for `Gacha_TouchFreeGacha` to time out."
   }
 }
