@@ -112,11 +112,10 @@
           "HomeCardThumbLapisPC.png",
           "HomeCardThumbDarkGlupyPC.png",
           "RedemptionHomeCardThumbLivePC.png",
-          "RedemptionHomeCardThumbLiveFullPC.png",
           "RedemptionHomeCardThumbPC.png",
           "RedemptionHomeCardThumbAltPC.png"
         ],
-        "threshold": 0.56
+        "threshold": 0.40
       },
       {
         "recognition": "Or",
