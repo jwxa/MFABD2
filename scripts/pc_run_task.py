@@ -5,6 +5,7 @@ import ctypes
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -409,6 +410,27 @@ def normalize_exec_path(value: str, install_dir: Path) -> str:
     return str((install_dir / resolved).resolve())
 
 
+def resolve_child_exec_path(value: str, install_dir: Path) -> str:
+    exec_path = normalize_exec_path(value, install_dir)
+    if Path(exec_path).exists():
+        return exec_path
+
+    raw_value = resolve_project_token(value, install_dir)
+    which_path = shutil.which(raw_value)
+    if which_path:
+        return which_path
+
+    configured_name = Path(raw_value).name.lower()
+    if configured_name.startswith("python"):
+        print(
+            "agent child_exec not found; "
+            f"fallback to current interpreter: configured={exec_path} current={sys.executable}"
+        )
+        return sys.executable
+
+    raise FileNotFoundError(f"Configured agent child_exec does not exist: {exec_path}")
+
+
 def spawn_agent_process(
     install_dir: Path,
     run_dir: Path,
@@ -421,7 +443,7 @@ def spawn_agent_process(
     if not child_exec or not isinstance(child_args, list):
         raise RuntimeError("interface.json is missing agent.child_exec or agent.child_args")
 
-    exec_path = normalize_exec_path(str(child_exec), install_dir)
+    exec_path = resolve_child_exec_path(str(child_exec), install_dir)
     args = [resolve_project_token(str(item), install_dir) for item in child_args]
     cmd = [exec_path, *args, identifier]
 
