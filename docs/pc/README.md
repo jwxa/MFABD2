@@ -19,6 +19,7 @@
   - `debug_pyapi/startgame_start_20260406-133721` 暴露出新的 `StartGame` 异常起点：当前账号可直接落在战前编队类页面，`StartGame_Check_App_Alive` 当时还没有接入 `Global_ToHomePage_BattleLineup_PC`，因此超时进入 error loop。
   - 本轮已把 `[JumpBack]Global_ToHomePage_BattleLineup_PC` 接入 `StartGame_Check_App_Alive.next`，并把 `Global_ToHomePage_HomeButton` 的验证放宽到接受 `Global_ToHomePage_HomeButton / Global_ToHomePage_Reset` 这类“点 Home 后仍需继续回流”的中间页。
   - 随后 replay `debug_pyapi/startgame_start_20260406-142107` / `debug_pyapi/startgame_start_20260406-142310` 又证明：当前 residual blocker 已从 battle-lineup 后移到新的启动奖励弹层变体，现场 OCR 可读到 `签到成功 / 精美礼物` 与 `抽抽乐券`，说明后续需要继续补这类中心奖励弹层的 PC 识别/确认语义。
+  - 继续补 `StartGame_RewardPopupCloseX_PC`、同步运行态 `install/agent/main.py` 的 DPI awareness 后，`debug_pyapi/startgame_start_20260406-145854` 已在统一 `1280x720 client` 基线下重新返回 `succeeded=true`；当前剩余的是尾段 stop/noise 级别观察项，不再是分辨率或启动奖励弹层 blocker。
 - 2026-04-04 口径纠偏：
   - `scripts/pc_run_task.py` 现会把本次起跑的实际 client size 作为 guard baseline 传给 agent；运行中的 `SmartClick / SmartSwipe / SmartScroll` 若发现窗体被其他脚本或外部操作改了尺寸，会优先拉回这次起跑的实际尺寸，而不是默认强拉 `1280x720`
   - `scripts/pc_capture.py` / `scripts/pc_click.py` 现会在启动前提示残留的 `pc_run_task.py / pc_click.py / pc_capture.py` 并发进程，并默认做 `window snapshot -> restore`

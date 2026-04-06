@@ -20,6 +20,7 @@
       "StartGame_AnnouncementConfirm_PC",
       "StartGame_LoginPortal_PC",
       "StartGame_GoogleAccountChoose_PC",
+      "StartGame_RewardPopupCloseX_PC",
       "StartGame_LoginNoticeConfirm_PC",
       "StartGame_DataDownloadConfirm_PC",
       "StartGame_MainMsgBox_Remove",
@@ -44,6 +45,7 @@
       "StartGame_AnnouncementConfirm_PC",
       "StartGame_LoginPortal_PC",
       "StartGame_GoogleAccountChoose_PC",
+      "StartGame_RewardPopupCloseX_PC",
       "StartGame_LoginNoticeConfirm_PC",
       "[JumpBack]StartGame_Setup_SoundTurnOff_Start",
       "StartGame_TouchStart",
@@ -66,6 +68,7 @@
       "StartGame_AnnouncementConfirm_PC",
       "StartGame_LoginPortal_PC",
       "StartGame_GoogleAccountChoose_PC",
+      "StartGame_RewardPopupCloseX_PC",
       "StartGame_LoginNoticeConfirm_PC",
       "StartGame_TouchStart",
       "StartGame_MainMsgBox_Remove",
@@ -140,6 +143,7 @@
       "StartGame_AnnouncementConfirm_PC",
       "StartGame_LoginPortal_PC",
       "StartGame_GoogleAccountChoose_PC",
+      "StartGame_RewardPopupCloseX_PC",
       "StartGame_LoginNoticeConfirm_PC",
       "StartGame_TouchStart",
       "StartGame_MainMsgBox_Remove",
@@ -351,6 +355,7 @@
     "max_hit": 3,
     "next": [
       "StartGame_GoogleAccountChoose_PC",
+      "StartGame_RewardPopupCloseX_PC",
       "StartGame_LoginNoticeConfirm_PC",
       "StartGame_DataDownloadConfirm_PC",
       "StartGame_LoadingPage",
@@ -409,6 +414,7 @@
     "post_delay": 300,
     "max_hit": 3,
     "next": [
+      "StartGame_RewardPopupCloseX_PC",
       "StartGame_LoginNoticeConfirm_PC",
       "StartGame_DataDownloadConfirm_PC",
       "StartGame_LoadingPage",
@@ -416,6 +422,73 @@
       "StartGame_GoogleAccountChoose_PC"
     ],
     "doc": "PC-only Google account chooser handler. Current live flow uses a saved Google session and exposes a stable first-account row plus `使用其他账号`; click the first saved account and then continue into the saved-login confirm or normal loading chain."
+  },
+  "StartGame_RewardPopupCloseX_PC": {
+    "recognition": "OCR",
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target": [
+        946,
+        217
+      ],
+      "detect_roi": [
+        880,
+        180,
+        120,
+        80
+      ],
+      "settle_delay": 1200,
+      "retry_times": 1,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "controller_send_cursor",
+        "cursor_send",
+        "controller_post_cursor",
+        "cursor_post",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "prefer_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_miss_all": [
+        "StartGame_RewardPopupCloseX_PC"
+      ],
+      "require_verify": true,
+      "lenient_verify": true
+    },
+    "roi": [
+      420,
+      210,
+      360,
+      150
+    ],
+    "expected": [
+      ".*抽抽乐券.*",
+      ".*免费抽1次.*",
+      ".*拥有.*个.*"
+    ],
+    "post_delay": 300,
+    "max_hit": 3,
+    "next": [
+      "StartGame_MainMsgBox_Remove",
+      "StartGame_HomeReady_PC",
+      "[JumpBack]StartGame_BackMapPage2",
+      "StartGame_DataDownloadConfirm_PC",
+      "StartGame_LoginPortal_PC",
+      "StartGame_GoogleAccountChoose_PC",
+      "StartGame_LoginNoticeConfirm_PC",
+      "StartGame_TouchStart_Quick_PC",
+      "StartGame_LoadingPage",
+      "StartGame_TouchStart",
+      "StartGame_Logo",
+      "StartGame_RewardPopupCloseX_PC"
+    ],
+    "doc": "PC-only startup reward-popup handler. Current live startup can surface a centered `抽抽乐券 / 免费抽1次 / 拥有XX个` reward popup with a top-right close X instead of the older login-notice confirm. Close that popup first, then prefer the existing home-popup cleanup / home-ready chain before falling back to the normal login/loading/title chain."
   },
   "StartGame_LoginNoticeConfirm_PC": {
     "recognition": "OCR",
@@ -735,6 +808,7 @@
       "StartGame_DataDownloadConfirm_PC",
       "StartGame_LoginPortal_PC",
       "StartGame_GoogleAccountChoose_PC",
+      "StartGame_RewardPopupCloseX_PC",
       "StartGame_LoginNoticeConfirm_PC",
       "StartGame_TouchStart_Quick_PC",
       "StartGame_LoadingPage",

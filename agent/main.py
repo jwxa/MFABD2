@@ -1,9 +1,52 @@
 # -*- coding: utf-8 -*-
 
+import ctypes
 import os
 import sys
 import platform
+from ctypes import wintypes
 from pathlib import Path
+
+
+def _enable_windows_dpi_awareness() -> str:
+    if sys.platform != "win32":
+        return "NonWindows"
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+
+    try:
+        set_process_dpi_awareness_context = user32.SetProcessDpiAwarenessContext
+        set_process_dpi_awareness_context.argtypes = [wintypes.HANDLE]
+        set_process_dpi_awareness_context.restype = wintypes.BOOL
+        if set_process_dpi_awareness_context(wintypes.HANDLE(-4)):
+            return "PerMonitorV2"
+    except AttributeError:
+        pass
+
+    try:
+        shcore = ctypes.WinDLL("shcore", use_last_error=True)
+        set_process_dpi_awareness = shcore.SetProcessDpiAwareness
+        set_process_dpi_awareness.argtypes = [ctypes.c_int]
+        set_process_dpi_awareness.restype = ctypes.HRESULT
+        hr = set_process_dpi_awareness(2)
+        if hr in (0, 1):
+            return "PerMonitor"
+    except AttributeError:
+        pass
+
+    try:
+        set_process_dpi_aware = user32.SetProcessDPIAware
+        set_process_dpi_aware.argtypes = []
+        set_process_dpi_aware.restype = wintypes.BOOL
+        if set_process_dpi_aware():
+            return "SystemAware"
+    except AttributeError:
+        pass
+
+    return "Unchanged"
+
+
+AGENT_DPI_MODE = _enable_windows_dpi_awareness()
 
 # =========================================================================
 # [配置] 调试开关
@@ -121,8 +164,7 @@ def main():
     if sys.version_info >= (3, 7):
         sys.stdout.reconfigure(encoding='utf-8') # type: ignore
 
-    dpi_mode = pc_window.enable_dpi_awareness()
-    mfaalog.info(f"[Agent] DPI awareness: {dpi_mode}")
+    mfaalog.info(f"[Agent] DPI awareness: {AGENT_DPI_MODE}")
 
     print(f"Agent 正在启动... 根目录: {project_root}")
     PersistentStore.load() 
