@@ -179,14 +179,14 @@ def parse_args() -> argparse.Namespace:
         "--force-720p",
         dest="force_720p",
         action="store_true",
-        default=False,
-        help="Resize the game client area to 1280x720 before task execution.",
+        default=True,
+        help="Resize the game client area to 1280x720 before task execution (default: enabled).",
     )
     parser.add_argument(
         "--no-force-720p",
         dest="force_720p",
         action="store_false",
-        help="Keep the current game client size before task execution (default).",
+        help="Keep the current game client size before task execution.",
     )
     parser.add_argument(
         "--force-client-size",

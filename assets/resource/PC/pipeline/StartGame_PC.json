@@ -12,6 +12,7 @@
       "[JumpBack]StartGame_LinkError",
       "[JumpBack]StartGame_Error_API",
       "StartGame_CardCollection_PC",
+      "[JumpBack]Global_ToHomePage_BattleLineup_PC",
       "[JumpBack]StartGame_AtPack_FantasiaSquare_PC",
       "[JumpBack]StartGame_AtPack_GoldenColosseum_PC",
       "[JumpBack]Global_OnceHomeButton",
@@ -464,7 +465,9 @@
       ".*登录通知.*",
       ".*自动登录.*",
       ".*保存.*认证.*",
-      ".*确认.*"
+      ".*确认.*",
+      ".*签到成功.*",
+      ".*精美礼物.*"
     ],
     "post_delay": 300,
     "max_hit": 3,
@@ -477,7 +480,7 @@
       "StartGame_Logo",
       "StartGame_LoginNoticeConfirm_PC"
     ],
-    "doc": "PC-only saved-login confirmation handler. After choosing the saved Google account, the client presents a `登录通知 / 自动登录` confirm popup. Dismiss it and then return to the shared data-download/loading/title chain."
+    "doc": "PC-only startup centered-confirm handler. After choosing the saved Google account, the client can present either the original `登录通知 / 自动登录` confirm popup or the current live `签到成功 / 精美礼物` reward popup. Reuse the same center-bottom confirm click and then return to the shared data-download/loading/title chain."
   },
   "StartGame_DataDownloadConfirm_PC": {
     "recognition": "TemplateMatch",

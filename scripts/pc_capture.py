@@ -784,7 +784,19 @@ def main() -> None:
         default="framepool",
         help="Win32 screencap backend used when --backend is auto/maa.",
     )
-    ap.add_argument("--force-720p", action="store_true", help="Resize the game window client area to 1280x720 before capture.")
+    ap.add_argument(
+        "--force-720p",
+        dest="force_720p",
+        action="store_true",
+        default=True,
+        help="Resize the game window client area to 1280x720 before capture (default: enabled).",
+    )
+    ap.add_argument(
+        "--no-force-720p",
+        dest="force_720p",
+        action="store_false",
+        help="Keep the current game client size before capture.",
+    )
     ap.add_argument("--force-client-size", nargs=2, type=int, metavar=("WIDTH", "HEIGHT"))
     ap.add_argument("--tag", default="")
     ap.add_argument("--crop", nargs=4, type=int, metavar=("X", "Y", "W", "H"))

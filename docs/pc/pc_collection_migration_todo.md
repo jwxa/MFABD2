@@ -1,6 +1,6 @@
 # PC 卡带入口统一迁移 TODO
 
-最后更新：2026-04-04
+最后更新：2026-04-06
 维护分支：`feature/pc_bd2`
 
 ## 目标
@@ -21,6 +21,7 @@
 - 优先复用已验证的 `Weekly_LastNight` / `Redemption` 主页卡带缩略图与 `游戏卡珍藏集` gate。
 - 优先 OCR / 模板 / `SmartClick(reco_box_center)`，避免新增死坐标。
 - 先覆盖生产环境已勾选任务，再处理共享恢复链和非生产链路。
+- 2026-04-06 起当前口径统一为：所有 PC 脚本默认先校准到 `1280x720 client`，除非显式传 `--no-force-720p` / `--force-client-size`。
 
 ## 生产配置勾选映射
 
@@ -105,7 +106,7 @@
 | P0 | `DONE` | `PVP_TaskStart` | 已通过 `debug_pyapi/pvp_taskstart_20260404-015813` 正式走通 `Home -> 游戏卡珍藏集 -> Mirror Wars -> 无免费鸡尾酒提示 -> 取消 -> Global_ToHomePage_Reset -> 返回首页`；`PVP_PC_Home404Popup` 已接入，但当前只记为待再现场景补正向验证的预防 guard | 改为 `Home -> 游戏卡珍藏集 -> 玩法/PVP 卡带 -> 进入竞技场` | 当前账号现场已能在“无需继续执行”时安全跳过并回主页；后续仅在再现首页 `404` 居中弹层或出现新的可执行 PVP 正样本时补充验证 |
 | P1 | `DONE` | 共享恢复：`Global_BackToQC1` | 根节点已改为 `DirectHit` dispatcher；2026-04-02 又把 `Global_BackToQC1_Fin` 从“裸 `Home` / `Home + quest banner`”收紧到 `pin / Run / Home + mini-map`，主页任务追踪与餐馆内页不再误记成剧情地图 | 改为“主页/卡内异常 -> 珍藏集 -> 目标剧情卡恢复”统一语义 | live 证据：`debug_pyapi/global_backtoqc1_20260330-000814`、`debug_pyapi/global_backtoqc1_20260402-142822`、`debug_pyapi/global_backtoqc1_20260402-143205` |
 | P1 | `DOING` | `Daily_HomePage` 餐馆/广场切卡 | 餐馆回流已稳定接入共享 `Global_BackToQC1`；2026-04-01 已修正 `Daily_Square` far-right 卡带的纵向 ROI 误裁，并补 `FantasiaSquare` PC 场景确认模板；2026-04-02 已打断 `Daily_Busin_DecorCoin_PickUp` 的 `cursor_send` 假成功空转，并把共享恢复层误收口收敛为 `pin / Run / Home + mini-map`；夜间又把 `Global_ToHomePage_HomePopupBlank_PC.threshold` 收紧到 `0.68`，去掉地图 HUD 假阳性后 `debug_pyapi/daily_homepage_20260402-201517` 已重新正式收口到 `Global_Hub_End`；2026-04-04 的 `debug_pyapi/daily_homepage_20260404-004757` 又在当前 `1601x901` 基线再次以 `safe` 正式收口到 `Global_Hub_End`，`debug_pyapi/daily_homepage_20260404-031953` 也再次走过 union / 餐馆 / DecorCoin 回收，只是被外层 `--timeout 150` 截在末段 `Daily_Square_Hub`；同日 targeted `debug_pyapi/daily_square_hub_20260404-040257` 又证明 `Daily_Square_PC_ToCollectionHub` 对齐共享缩略图 matcher 后，已可从当前首页再次进入 `游戏卡珍藏集` 并跑到 `Daily_Square_PC_CardShelfSwipe`，主页右下卡带入口不再单独构成 blocker；当前 blocker 继续维持为 `DecorCoin` 真实白气泡正样本、残留候选与祈愿未完成态样本 | 改为主页进入珍藏集后匹配目标卡带，再去餐馆/广场链路 | live 至少稳定命中 `Fantasia Square` 场景，并证明 `DecorCoin` 只在真实白气泡出现时才会被消费；后续补齐 `Daily_Pray / Daily_DailyIco_*` 与残留候选语义后，再恢复更高完成度声明 |
-| P1 | `DONE` | `StartGame_Start` 异常起点恢复 | 已补 `StartGame_CardCollection_PC` / `StartGame_AtPack_*_PC`，并新增“故事地图 HUD + Home -> Global_BackToQC1_Fin”异常起点接受链；2026-04-01 修正标题页 cold-start 误分流后，2026-04-03 又补证 `StartGame_Check_App_Alive` 可从登录失败提示恢复到 `StartGame_HomeReady_PC` | 复用共享 collection 恢复与共享地图完成态，不新增重复地图节点 | `debug_pyapi/startgame_cardcollection_pc_20260330-030029`、`debug_pyapi/startgame_start_20260330-030604`、`debug_pyapi/startgame_start_20260401-214016`、`debug_pyapi/pclogintouchtest_start_20260401-222457` 与 `debug_pyapi/startgame_check_app_alive_20260403-203423` 已分别证明“珍藏集起点”“故事地图 HUD 起点”“游戏内主页起点”“标题页 cold-start 起点”和“登录失败提示恢复”都能成功收口 |
+| P1 | `DOING` | `StartGame_Start` 异常起点恢复 | 已补 `StartGame_CardCollection_PC` / `StartGame_AtPack_*_PC`，并新增“故事地图 HUD + Home -> Global_BackToQC1_Fin”异常起点接受链；2026-04-01 修正标题页 cold-start 误分流后，2026-04-03 又补证 `StartGame_Check_App_Alive` 可从登录失败提示恢复到 `StartGame_HomeReady_PC`；2026-04-06 又把 battle-lineup 异常起点接入 `Global_ToHomePage_BattleLineup_PC`，并放宽 `Global_ToHomePage_HomeButton` 对中间页回流的验证 | 复用共享 collection 恢复与共享地图完成态，不新增重复地图节点 | 既有证据 `debug_pyapi/startgame_cardcollection_pc_20260330-030029`、`debug_pyapi/startgame_start_20260330-030604`、`debug_pyapi/startgame_start_20260401-214016`、`debug_pyapi/pclogintouchtest_start_20260401-222457` 与 `debug_pyapi/startgame_check_app_alive_20260403-203423` 已分别证明“珍藏集起点”“故事地图 HUD 起点”“游戏内主页起点”“标题页 cold-start 起点”和“登录失败提示恢复”都能成功收口；2026-04-06 replay 又把 residual blocker 后移到新的中心奖励弹层变体（`签到成功 / 精美礼物 / 抽抽乐券`），待后续补 dedicated confirm 语义 |
 | P1 | `HOLD` | `Collect_StartGame_HomePage` / `Collect_StartGame_HomePage_OnlyOnce` | collection 入口层、剧情确认、教程战斗、战斗结算后的地图恢复已能推进到首块告示板页内，并打通 `前往卢戈镇 -> 移动 -> 卢戈镇地图`；但用户进一步确认告示牌任务是否可接受受“前置条件 / 已接未完成 / 已完成”影响，当前卢戈镇告示板现场无法仅凭“没开页”判断自动化语义，formal blocker 暂挂在 `Collect_PC_PostTutorialNoticeBoardStillPrompt_PC` | 先把当前告示牌接受态改为挂起专题，记录状态判定待办；主线优先级回切给其他任务 | 后续需先拿到稳定“应当可接”的告示牌正样本或可判定的任务状态，再恢复 collection 主线推进 |
 | P2 | `HOLD` | `Weekly_Start` 残留恢复 | `Weekly_LastNight_End` 已绕开，但周常其余链仍可能依赖共享旧恢复；且 `LastNight` 长链当前按用户要求暂挂 | 在共享恢复切换后回归 weekly 全链，确认无旧 QuickCart 残留依赖 | weekly 非 LastNight 分支不回归旧恢复链 |
 | P2 | `TODO` | `Collect` 子模块文档/命名清理 | 现有命名仍以 `QuickCart` 为主 | PC override 层补充“collection 语义”，必要时保留安卓旧名但明确注释 | 文档能区分“安卓 QuickCart”与“PC Collection” |

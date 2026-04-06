@@ -1276,7 +1276,9 @@
       "verify_hit_any": [
         "Global_ToHomePage_HomeReward1000DaysBanner_PC",
         "Global_ToHomePage_GlupyPreview_PC",
-        "Global_ToHomePage_Enter"
+        "Global_ToHomePage_Enter",
+        "Global_ToHomePage_HomeButton",
+        "Global_ToHomePage_Reset"
       ],
       "require_verify": true
     },

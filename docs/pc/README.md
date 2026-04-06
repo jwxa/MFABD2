@@ -13,6 +13,12 @@
 
 - `P0 基线与文档`：已完成
 - `P1 启动/登录冒烟`：已从“离线前置项齐备”推进到 **正式任务闭环 + 冷启动标题页冒烟已验证**
+- 2026-04-06 本机接力补记：
+  - `scripts/pc_run_task.py` 已补 `agent.child_exec` 回退：当 `install/interface.json` 里的固定 Python 路径失效时，自动退回当前运行解释器；当前机器已用本地提交 `c66272c` 固化该修复。
+  - `debug_pyapi/pclogintouchtest_start_20260406-133237` 与 `docs/pc/screenshots/current_state_20260406-133516_scaled_720.png` 再次确认：当前 live 窗体基线就是 `1280x720 client`，不是新的 720p 缩放漂移问题。
+  - `debug_pyapi/startgame_start_20260406-133721` 暴露出新的 `StartGame` 异常起点：当前账号可直接落在战前编队类页面，`StartGame_Check_App_Alive` 当时还没有接入 `Global_ToHomePage_BattleLineup_PC`，因此超时进入 error loop。
+  - 本轮已把 `[JumpBack]Global_ToHomePage_BattleLineup_PC` 接入 `StartGame_Check_App_Alive.next`，并把 `Global_ToHomePage_HomeButton` 的验证放宽到接受 `Global_ToHomePage_HomeButton / Global_ToHomePage_Reset` 这类“点 Home 后仍需继续回流”的中间页。
+  - 随后 replay `debug_pyapi/startgame_start_20260406-142107` / `debug_pyapi/startgame_start_20260406-142310` 又证明：当前 residual blocker 已从 battle-lineup 后移到新的启动奖励弹层变体，现场 OCR 可读到 `签到成功 / 精美礼物` 与 `抽抽乐券`，说明后续需要继续补这类中心奖励弹层的 PC 识别/确认语义。
 - 2026-04-04 口径纠偏：
   - `scripts/pc_run_task.py` 现会把本次起跑的实际 client size 作为 guard baseline 传给 agent；运行中的 `SmartClick / SmartSwipe / SmartScroll` 若发现窗体被其他脚本或外部操作改了尺寸，会优先拉回这次起跑的实际尺寸，而不是默认强拉 `1280x720`
   - `scripts/pc_capture.py` / `scripts/pc_click.py` 现会在启动前提示残留的 `pc_run_task.py / pc_click.py / pc_capture.py` 并发进程，并默认做 `window snapshot -> restore`
@@ -336,25 +342,27 @@
 - 按预设 ROI 批量导出常用区域
 - 输出 `manifest.json`，记录窗口、尺寸、截图与模板对照信息
 - 生成 PC crop 与手机端模板的对照图：`--compare-templates`
-- 强制把游戏 client 区域校准到 `1280x720`：`--force-720p`
+- 默认把游戏 client 区域校准到 `1280x720`
+- 如需保留当前尺寸，可显式传 `--no-force-720p`
 - 截图前主动激活目标窗口，降低被其他窗口遮挡时的误判风险
 - 进程启动后主动启用 `PerMonitorV2` DPI awareness，避免 Windows 缩放导致的坐标虚拟化
 
 当前点击探针脚本已支持：
 
 - 基于 `--pid` 直接锁定目标进程
-- 点击前强制校准 `1280x720`：`--force-720p`
+- 点击前默认强制校准 `1280x720`
+- 如需保留当前尺寸，可显式传 `--no-force-720p`
 - 复用与截图脚本一致的 ROI 预设：`--preset`
 - 五种点击实现：`--mode post|send|post_cursor|send_cursor|real`
 - 点击前主动激活目标窗口，减少 Win32 后台点击与遮挡干扰
 - 进程启动后主动启用 `PerMonitorV2` DPI awareness，避免点击坐标与屏幕物理像素不一致
 
-当前正式执行口径（2026-03-30 更新）：
+当前正式执行口径（2026-04-06 更新）：
 
-- 用户当前正在使用的游戏窗体视为**标准基线窗体**
-- `scripts/pc_run_task.py` 不再默认强制 `1280x720 client`
-- agent 侧 `SmartClick` / `SmartScroll` / `PatchAndClick` 也不再默认隐式做 `1280x720 client guard`
-- 只有在用户明确要求，或已确认当前窗体尺寸偏离基线并阻塞识别/点击时，才显式使用 `--force-720p` / `--force-client-size`
+- 当前用户已明确要求：**所有 PC 脚本统一跑在 `1280x720 client`**
+- `scripts/pc_run_task.py` / `scripts/pc_capture.py` / `scripts/pc_click.py` 现默认都会在起跑前校准到 `1280x720`
+- 如需保留非 720p 尺寸，只能显式传 `--no-force-720p` 或 `--force-client-size`
+- agent 侧 `SmartClick` / `SmartSwipe` / `SmartScroll` 继续按起跑后的实际 client size 做 guard；在默认口径下，这个实际尺寸就是 `1280x720`
 - 禁止并行运行多个会操作游戏窗体的任务；否则多个进程各自 `resize/restore` 会污染验证结论
 
 ## 设计原则
@@ -575,7 +583,7 @@ python scripts/pc_capture.py --pid 54776 --force-720p --tag p1_force720_exact --
 - 历史样本表明 `PostMessageWithCursorPos` / `SendMessageWithCursorPos` 在部分页面确实更容易命中，但它们会带来肉眼可见的鼠标瞬移
 - 当前分支已把 `assets/interface.json` 中 `PC客户端.win32.mouse` 回退为 **后台安全默认值** `PostMessage`
 - `scripts/pc_run_task.py` / `scripts/pc_click.py` 现已默认拒绝 `*_cursor` / `seize` / `real` 这类会抢光标或焦点的模式，除非显式传入允许参数
-- `scripts/pc_run_task.py` 现默认会在执行前记录原始窗体 placement，并在任务结束后自动恢复；当前默认**不再**强制改到 `1280x720`，如确需校准可显式传 `--force-720p`，如需保留临时改动后的窗体大小可显式传 `--no-restore-window`
+- `scripts/pc_run_task.py` 现默认会在执行前记录原始窗体 placement，并先校准到 `1280x720`，任务结束后自动恢复；如需保留临时改动后的窗体大小可显式传 `--no-restore-window`
 - `scripts/pc_capture.py` 现也默认只允许 MAA 后台截图；若要退回桌面前台截图，必须显式允许
 - 后续仍需继续验证：
   - 纯后台 `PostMessage` 在登录早期界面的稳定性

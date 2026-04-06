@@ -291,7 +291,19 @@ def main() -> None:
     ap.add_argument("--title", dest="window_title", default="BrownDust II")
     ap.add_argument("--title-contains", default="")
     ap.add_argument("--pid", type=int, default=None)
-    ap.add_argument("--force-720p", action="store_true", help="Resize the game window client area to 1280x720 before clicking.")
+    ap.add_argument(
+        "--force-720p",
+        dest="force_720p",
+        action="store_true",
+        default=True,
+        help="Resize the game window client area to 1280x720 before clicking (default: enabled).",
+    )
+    ap.add_argument(
+        "--no-force-720p",
+        dest="force_720p",
+        action="store_false",
+        help="Keep the current game client size before clicking.",
+    )
     ap.add_argument("--force-client-size", nargs=2, type=int, metavar=("WIDTH", "HEIGHT"))
     ap.add_argument("--preset", choices=list(PRESETS.keys()))
     ap.add_argument("--x", type=int)
