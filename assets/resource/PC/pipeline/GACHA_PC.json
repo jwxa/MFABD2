@@ -199,8 +199,28 @@
     "doc": "PC override: keep the Android free-pool marker template, but lower the match threshold to 0.79 for the 720p PC client. The current live free-pool candidates reached 0.824 and later 0.7989x on `FreeGacha.png`; this is the smallest threshold cut that still covers the observed second-pool candidate without redesigning the node."
   },
   "Gacha_FindEquRedDot": {
-    "threshold": 0.6,
-    "doc": "PC override: restore the Android positive left-list red-exclamation probe on PC, but only as a forward path. The live client can still expose free candidates through the card-top-right red marker even when `FreeGacha.png` is marginal. Lower the threshold to 0.60 for the 720p PC client, but keep the inverse `Gacha_FindEquRedDot_PBC` disabled on PC to avoid premature `无免费池` exits."
+    "next": [
+      "Gacha_FindFreeGacha",
+      "Gacha_Slip",
+      "Gacha_FindEquRedDot"
+    ],
+    "roi": [
+      230,
+      190,
+      80,
+      180
+    ],
+    "template": [
+      "GachaRedDotExclaimPC.png"
+    ],
+    "threshold": 0.7,
+    "target_offset": [
+      -55,
+      12,
+      0,
+      0
+    ],
+    "doc": "PC override: use a real 720p left-list red-exclamation template captured from the PC client, search the actual card strip instead of the narrow Android ROI, and click into the card body rather than the badge itself. Keep this as a forward-only path so the positive red-dot chain no longer collapses into the inverse `无免费池` exit on PC."
   },
   "Gacha_PvAnimeIsOver": {
     "expected": [
@@ -214,6 +234,19 @@
       "Gacha_TouchFreeGacha"
     ],
     "doc": "PC override: after the free-pool click and `Gacha_SkipPV`, the live 720p pool page stabilizes with OCR `5★服装` in the Android probe ROI before `兑换` becomes available. Accept that text as a valid post-PV stable state, then first distinguish the current purchase-only activity pool from a true free-draw pool before continuing. Cap the wait at 5 seconds on PC so a non-free or OCR-ambiguous pool returns to `Gacha_Slip` quickly instead of idling for the Android-sized 20-second timeout."
+  },
+  "Gacha_TouchFreeGacha": {
+    "roi": [
+      930,
+      615,
+      120,
+      70
+    ],
+    "expected": [
+      "免费1次",
+      "抽1次"
+    ],
+    "doc": "PC override: narrow the free-draw probe to the right-bottom free button itself. On later pools the lower `免费1次` line can OCR as bare `1`, but the top `抽1次` line remains stable inside this tighter ROI. This avoids losing the second free pool just because the wide Android ROI mixes in unrelated paid-pool text."
   },
   "Gacha_PC_PaidPoolOnly": {
     "recognition": "OCR",
