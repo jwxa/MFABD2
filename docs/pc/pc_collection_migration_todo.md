@@ -74,7 +74,7 @@
 - `Equip_HomePage` 虽然不在 collection 迁移范围，但当前只能记为“负路径/回收链已验证”，不能记为“正向制作/精炼主流程已通”；仍需真实可制作/可精炼现场。
 - `Gacha_HomePage` 当前已不再只能记“无免费池 -> 返回首页”负路径；`debug_pyapi/gacha_homepage_20260407-000751` 已证明多免费池可连续推进到 `Gacha_GachaResultBack`，当前 residual blocker 已后移到见底判定与最终退出抽卡收口。
 - `Redemption_HomePage` 当前已确认 `QuickBattUnable -> 返回首页` 负路径与 `ExistingOpening` stop path；正向 QuickBattle 的 `JustFree / QuickBattNoAP / MAX / On / Result` 这组样本按用户要求暂时 `SKIP`，不再作为当前 blocker。
-- `Daily_HomePage` 当前只确认 `DecorCoin` 无白气泡回收与广场入口/回流；正向收币与 `Daily_Pray / Daily_DailyIco_*` 未完成态仍未 formal 闭环。
+- `Daily_HomePage` 当前已确认会进入 `DecorCoin` 模块，且 2026-04-07 的 live 餐馆现场已出现白气泡候选；但现有 PC 模板仍有漏识别，所以正式口径仍只确认回收链与广场入口/回流，正向收币与 `Daily_Pray / Daily_DailyIco_*` 未完成态仍未 formal 闭环。
 
 2026-04-06 补记：
 

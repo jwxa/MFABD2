@@ -333,7 +333,14 @@
     "any_of": [
       {
         "recognition": "TemplateMatch",
-        "template": "UI_BusinCoinPC_BubbleMasked.png",
+        "template": [
+          "UI_BusinCoinPC_BubbleMasked.png",
+          "UI_BusinCoinPC_BubbleMaskedAlt.png",
+          "UI_BusinCoinPC_BubbleOrderBlue36Masked.png",
+          "UI_BusinCoinPC_BubbleOrderFeather36Masked.png",
+          "UI_BusinCoinPC_BubbleOrderBlue40Masked.png",
+          "UI_BusinCoinPC_BubbleOrderFeather40Masked.png"
+        ],
         "roi": [
           353,
           40,
@@ -345,31 +352,14 @@
       },
       {
         "recognition": "TemplateMatch",
-        "template": "UI_BusinCoinPC_BubbleMaskedAlt.png",
-        "roi": [
-          353,
-          40,
-          911,
-          507
+        "template": [
+          "UI_BusinCoinPC_BubbleMasked.png",
+          "UI_BusinCoinPC_BubbleMaskedAlt.png",
+          "UI_BusinCoinPC_BubbleOrderBlue36Masked.png",
+          "UI_BusinCoinPC_BubbleOrderFeather36Masked.png",
+          "UI_BusinCoinPC_BubbleOrderBlue40Masked.png",
+          "UI_BusinCoinPC_BubbleOrderFeather40Masked.png"
         ],
-        "green_mask": true,
-        "threshold": 0.55
-      },
-      {
-        "recognition": "TemplateMatch",
-        "template": "UI_BusinCoinPC_BubbleMasked.png",
-        "roi": [
-          88,
-          360,
-          266,
-          230
-        ],
-        "green_mask": true,
-        "threshold": 0.55
-      },
-      {
-        "recognition": "TemplateMatch",
-        "template": "UI_BusinCoinPC_BubbleMaskedAlt.png",
         "roi": [
           88,
           360,
@@ -413,10 +403,11 @@
     ],
     "timeout": 25000,
     "on_error": [
+      "Daily_Busin_DecorCoin_PanUpperLeft_PC",
       "Daily_Busin_DecorCoin_Move_1",
       "Daily_Busin_DecorCoin_Move_2"
     ],
-    "doc": "PC override: align DecorCoin pickup semantics with Android `UI_BusinCoin.png`: match the small white speech-bubble marker instead of the table contents, and keep only the confirmed white-bubble PC templates. Dispatch pickup through SmartClick at the recognition-box center, but require a real scene change instead of blindly assuming background cursor delivery succeeded; if `cursor_send` is ignored, escalate once to `real` before falling back to the shared move/overlay recovery."
+    "doc": "PC override: align DecorCoin pickup semantics with Android `UI_BusinCoin.png`, but widen the white-bubble matcher to cover the observed PC order variants as well. Dispatch pickup through SmartClick at the recognition-box center, and if the current view still shows no detectable bubble, first drag the diner scene toward the lower-right so the camera shifts into the upper-left table area before falling back to the shared guest/staff nudges."
   },
   "Daily_Busin_DecorCoin_GuestOverlayClose_PC": {
     "recognition": "OCR",
@@ -447,6 +438,49 @@
       "Daily_Busin_DecorCoin_Move_2"
     ],
     "doc": "PC override: a failed diner click can open the centered 查看客人 / 查看常客 overlay instead of collecting a table. Close the overlay and immediately resume the normal Android decor-coin loop."
+  },
+  "Daily_Busin_DecorCoin_PanUpperLeft_PC": {
+    "recognition": "DirectHit",
+    "action": "Custom",
+    "custom_action": "SmartSwipe",
+    "custom_action_param": {
+      "proxy_node": "Daily_Busin_DecorCoin_PanUpperLeft_PC_Proxy",
+      "action": "Swipe",
+      "begin": [
+        560,
+        360
+      ],
+      "end": [
+        900,
+        590
+      ],
+      "detect_roi": [
+        120,
+        80,
+        980,
+        500
+      ],
+      "duration": 550,
+      "end_hold": 700,
+      "direct_controller_swipe": true,
+      "controller_mode": "post_cursor",
+      "settle_delay": 1000,
+      "retry_times": 0,
+      "threshold": 1.2,
+      "short_side": 720
+    },
+    "post_delay": 1200,
+    "next": [
+      "Daily_Busin_DecorCoin_GuestOverlayClose_PC",
+      "Daily_Busin_DecorCoin_IsFull_Binary",
+      "Daily_Busin_DecorCoin_PickUp"
+    ],
+    "on_error": [
+      "Daily_Busin_DecorCoin_Move_1",
+      "Daily_Busin_DecorCoin_Move_2"
+    ],
+    "max_hit": 1,
+    "doc": "PC diner view recovery: when the current table layout does not expose a detectable DecorCoin bubble, drag the scene toward the lower-right once so the camera shifts to the upper-left service area where additional white bubbles can appear."
   },
   "Daily_Busin_DecorCoin_Move_1": {
     "target": [

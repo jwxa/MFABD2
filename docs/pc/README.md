@@ -640,3 +640,14 @@ python scripts/pc_capture.py --pid 54776 --force-720p --tag p1_force720_exact --
 - 任务看板：`docs/pc/任务清单与进度.md`
 - 差异分析：`docs/pc/pipeline_diff_analysis.md`
 - 监督日志：`docs/pc/supervision_log.md`
+
+## 2026-04-07 / `Daily_HomePage` follow-up
+
+- `debug_pyapi/daily_homepage_20260407-034019/on_error/2026.04.07-03.42.38.411_Daily_Busin_DecorCoin_Hub.png` 已证明：当前餐馆 live 现场并不是“完全没有样本”，而是已经能看到多枚白色气泡包裹订单图标的 `DecorCoin` 候选；当前 blocker 已收敛成 PC `BubbleMasked*` 对这类 live 白气泡仍有漏识别。
+- 本轮已在 `assets/resource/PC/pipeline/Daily_PC.json` 与 `install/resource/PC/pipeline/Daily_PC.json` 落两处最小修正：
+  - `Daily_Busin_DecorCoin_PickUp` 重新接入 `UI_BusinCoinPC_BubbleOrderBlue/Feather 36/40` 变体模板。
+  - 新增 `Daily_Busin_DecorCoin_PanUpperLeft_PC`，在 `PickUp` 失败后先执行一次“拖场景到右下、把视角移到左上”的显式恢复，再回到 `IsFull / PickUp` 回路。
+- formal 验证口径暂不抬高：
+  - `debug_pyapi/daily_homepage_20260407-085729` 没有再次重进可重复的 `DecorCoin` 正链，而是被当轮其他日常态分流。
+  - `debug_pyapi/daily_busin_hub_20260407-090209` 也没有稳定回到可复现的餐馆正样本，而是停在 `Global_ToHomePage` 回流观察。
+  - 因此当前只能记为“已补根因修正，待下一次真实餐馆白气泡现场重新 formal 回归”，不能记成 `DecorCoin` 已闭环。
