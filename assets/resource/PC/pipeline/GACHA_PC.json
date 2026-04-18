@@ -271,5 +271,12 @@
       "Gacha_Slip"
     ],
     "doc": "PC gacha negative guard: the current special `无限抽抽乐` pool shows `抽10次 / 确定时购买` instead of `免费1次`. Treat this as a purchase-only pool and return to `Gacha_Slip` immediately so the left pool list can continue searching without waiting for `Gacha_TouchFreeGacha` to time out."
+  },
+  "Gacha_NoFindFreeAndInEnd": {
+    "template": [
+      "GachaListEndPC.png"
+    ],
+    "threshold": 0.55,
+    "doc": "PC override: the live 720p end-of-list state no longer resembles the old Android `Gachalistend.png` art. Match the validated lower standard-pool card tail instead so `Gacha_Slip` can hand off to `Gacha_FinGacha` before the top title degrades into `抽抽乐记录`-only OCR and triggers a bad-next stop."
   }
 }
