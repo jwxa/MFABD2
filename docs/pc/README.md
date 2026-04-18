@@ -22,6 +22,10 @@
   - 继续补 `StartGame_RewardPopupCloseX_PC`、同步运行态 `install/agent/main.py` 的 DPI awareness 后，`debug_pyapi/startgame_start_20260406-145854` 已在统一 `1280x720 client` 基线下重新返回 `succeeded=true`；当前剩余的是尾段 stop/noise 级别观察项，不再是分辨率或启动奖励弹层 blocker。
   - `debug_pyapi/redemption_homepage_20260406-150436` 暴露出 `Redemption_PC_ToCollectionHub` 残留超尺寸模板与过高阈值；移除 `RedemptionHomeCardThumbLiveFullPC.png` 并把阈值降到 `0.40` 后，`debug_pyapi/redemption_pc_tocollectionhub_20260406-151341` 与 `debug_pyapi/redemption_homepage_20260406-151600` 都再次返回 `succeeded=true`。
   - `debug_pyapi/daily_homepage_20260406-162801` 已证明：`Daily_HomePage` 在统一 `1280x720 client` 下再次返回 `succeeded=true`；当前命中的仍是“`DecorCoin` 无白气泡 -> 正确回收 + 广场入口/回流”这条负路径/回收链。
+  - 2026-04-19 follow-up：
+    - `debug_pyapi/daily_homepage_20260419-021639` 的尾段 stop 已确认不是 `Daily_Square_PC_ToCollectionHub` 本身坏链，而是外层 `--timeout 180` 到点后在该节点动作阶段触发了 `post_stop`。
+    - 因此 `scripts/pc_run_task.py` 现已为 `Daily_HomePage` 增加任务级默认超时兜底：若调用方未显式传 `--timeout`，自动把该任务默认预算放宽到 `360s`。
+    - 随后的 `debug_pyapi/daily_homepage_20260419-023136` 已验证该修正有效：本轮不再停在 `Daily_Square_PC_ToCollectionHub` 尾段，而是正常收口到 `Global_Hub_End`。
   - `debug_pyapi/gacha_homepage_20260406-205226` 已先证明：`Gacha_HomePage` 在统一 `1280x720 client` 下再次返回 `succeeded=true`，且 `Gacha_PC_HomePromoEsc / Gacha_PC_HomePromoDismiss` 已吸收首页广告弹层。
   - 2026-04-06 夜间继续推进后，`debug_pyapi/gacha_homepage_20260406-215038` 已实际跑到：
     - `Gacha_FindFreeGacha -> Gacha_SkipPV -> Gacha_PvAnimeIsOver -> Gacha_TouchFreeGacha(免费1次) -> Gacha_TouchFreeGachaConfirmMenu(确认抽抽乐) -> Gacha_TouchFreeGachaBuy(购买) -> Gacha_GachaResultBack`

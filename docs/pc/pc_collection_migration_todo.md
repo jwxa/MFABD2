@@ -75,7 +75,7 @@
 - `Gacha_HomePage` 当前已不再只能记“无免费池 -> 返回首页”负路径；`debug_pyapi/gacha_homepage_20260407-000751` 已证明多免费池可连续推进到 `Gacha_GachaResultBack`，当前 residual blocker 已后移到见底判定与最终退出抽卡收口。
 - 2026-04-19 follow-up：`debug_pyapi/gacha_homepage_20260419-013654` 在强制 `1280x720 client`、`--timeout 480` 下，再次至少 8 次完整推进到 `Gacha_GachaResultBack`，结束时最新节点又已重命中新一池 `Gacha_FindFreeGacha`。这进一步确认当前一阶问题不是免费抽主链，而是多免费池现场的外层总超时预算，以及全部免费池耗尽后的 `Gacha_NoFindFreeAndInEnd / Gacha_FinGacha` 最终收口。
 - `Redemption_HomePage` 当前已确认 `QuickBattUnable -> 返回首页` 负路径与 `ExistingOpening` stop path；正向 QuickBattle 的 `JustFree / QuickBattNoAP / MAX / On / Result` 这组样本按用户要求暂时 `SKIP`，不再作为当前 blocker。
-- `Daily_HomePage` 当前已在 2026-04-18 的 live 餐馆现场正式命中 `DecorCoin` 白气泡，并完成 `PanUpperLeft -> PickUp -> 餐馆回主页` 闭环；当前 formal blocker 已后移到 `Daily_Pray / Daily_DailyIco_*` 未完成态样本，及 `Daily_Square_PC_ToCollectionHub` 的非阻塞 click-verify 噪声。
+- `Daily_HomePage` 当前已在 2026-04-18 的 live 餐馆现场正式命中 `DecorCoin` 白气泡，并完成 `PanUpperLeft -> PickUp -> 餐馆回主页` 闭环；2026-04-19 又确认 `Daily_Square_PC_ToCollectionHub` 的尾段 stop 是外层 timeout 口径而不是节点坏链，默认预算放宽后 `debug_pyapi/daily_homepage_20260419-023136` 已重新收口到 `Global_Hub_End`。当前 formal blocker 继续后移到 `Daily_Pray / Daily_DailyIco_*` 未完成态样本。
 
 2026-04-06 补记：
 

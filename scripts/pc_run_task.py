@@ -91,6 +91,10 @@ ENTRY_TIMEOUT_DEFAULTS = {
     # Keep the CLI default short for ordinary tasks, but give Gacha enough budget
     # unless the caller explicitly overrides --timeout.
     "Gacha_HomePage": 900,
+    # Daily can legitimately spend a few minutes in the diner pickup loop before
+    # reaching the square/collection tail. Avoid cutting the run right when the
+    # final square handoff is starting.
+    "Daily_HomePage": 360,
 }
 
 
