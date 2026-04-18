@@ -50,6 +50,7 @@
     - `debug_pyapi/gacha_homepage_20260419-013654` 在 `--timeout 480` 下再次证明：免费抽主链本身没有回退。按秒去重后，当轮至少命中 `Gacha_TouchFreeGacha` 9 次、`Gacha_GachaResultBack` 8 次；480 秒结束时最新节点又已重命中新的 `Gacha_FindFreeGacha`（score `0.845907`，点击已完成）。
     - 这说明当前第一优先 blocker 已不再是 `免费1次 / 确认抽抽乐 / 购买 / 结果页返回` 这条链，而是“多免费池现场的外层总超时预算”与“全部免费池耗尽后的见底判定/退出抽卡收口”。
     - 为避免调用方忘记给长任务放预算，`scripts/pc_run_task.py` 现已为 `Gacha_HomePage` 增加任务级默认超时兜底：仅当调用方未显式传 `--timeout` 时，自动把该任务的默认预算放宽到 `900s`。
+    - 2026-04-19 用户现场纠偏后又确认：当前部分付费单抽池也会显示裸 `抽1次 / 抽10次`。因此 `Gacha_TouchFreeGacha` 已收紧为只接受显式 `免费1次`，不再把裸 `抽1次` 视为免费抽正样本；`debug_pyapi/gacha_homepage_20260419-020735` 已证明该修正后脚本会回到 `Gacha_Slip`，而不会再误点当前付费池。
 - 2026-04-04 口径纠偏：
   - `scripts/pc_run_task.py` 现会把本次起跑的实际 client size 作为 guard baseline 传给 agent；运行中的 `SmartClick / SmartSwipe / SmartScroll` 若发现窗体被其他脚本或外部操作改了尺寸，会优先拉回这次起跑的实际尺寸，而不是默认强拉 `1280x720`
   - `scripts/pc_capture.py` / `scripts/pc_click.py` 现会在启动前提示残留的 `pc_run_task.py / pc_click.py / pc_capture.py` 并发进程，并默认做 `window snapshot -> restore`

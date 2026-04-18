@@ -252,10 +252,9 @@
       "Gacha_FinGacha"
     ],
     "expected": [
-      "免费1次",
-      "抽1次"
+      "免费1次"
     ],
-    "doc": "PC override: narrow the free-draw probe to the right-bottom free button itself. On later pools the lower `免费1次` line can OCR as bare `1`, but the top `抽1次` line remains stable inside this tighter ROI. This avoids losing the second free pool just because the wide Android ROI mixes in unrelated paid-pool text."
+    "doc": "PC override: narrow the free-draw probe to the right-bottom free button itself, but only accept explicit `免费1次`. The current live paid single-pull pools can also show bare `抽1次`; treating that text as free causes accidental paid draws on PC."
   },
   "Gacha_PC_PaidPoolOnly": {
     "recognition": "OCR",
