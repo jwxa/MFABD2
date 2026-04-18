@@ -189,6 +189,11 @@
       "Gacha_NoFindFreeAndInEnd",
       "Gacha_Slip"
     ],
+    "on_error": [
+      "Gacha_NoFindFreeAndInEnd",
+      "Gacha_FinGacha"
+    ],
+    "timeout": 30000,
     "expected": [
       ".*抽.*乐$"
     ],
@@ -242,6 +247,9 @@
       615,
       120,
       70
+    ],
+    "on_error": [
+      "Gacha_FinGacha"
     ],
     "expected": [
       "免费1次",

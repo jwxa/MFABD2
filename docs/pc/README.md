@@ -45,6 +45,11 @@
   - 2026-04-07 随后已把这条语义重新接回 PC 代码层：
     - 左侧红感叹号现在只作为“先点进对应卡池”的候选入口
     - 点击后仍必须继续命中 `Gacha_GachaPage / Gacha_GachaPage2`，并最终由池内 `免费1次 / 抽1次` 决定是否进入免费抽主链
+  - 2026-04-19 720p live follow-up：
+    - 当前 live 在正式起跑前已漂到 `853x480 client`；按用户要求重新用 `--force-720p` 统一到 `1280x720 client` 后再做 formal replay。
+    - `debug_pyapi/gacha_homepage_20260419-013654` 在 `--timeout 480` 下再次证明：免费抽主链本身没有回退。按秒去重后，当轮至少命中 `Gacha_TouchFreeGacha` 9 次、`Gacha_GachaResultBack` 8 次；480 秒结束时最新节点又已重命中新的 `Gacha_FindFreeGacha`（score `0.845907`，点击已完成）。
+    - 这说明当前第一优先 blocker 已不再是 `免费1次 / 确认抽抽乐 / 购买 / 结果页返回` 这条链，而是“多免费池现场的外层总超时预算”与“全部免费池耗尽后的见底判定/退出抽卡收口”。
+    - 为避免调用方忘记给长任务放预算，`scripts/pc_run_task.py` 现已为 `Gacha_HomePage` 增加任务级默认超时兜底：仅当调用方未显式传 `--timeout` 时，自动把该任务的默认预算放宽到 `900s`。
 - 2026-04-04 口径纠偏：
   - `scripts/pc_run_task.py` 现会把本次起跑的实际 client size 作为 guard baseline 传给 agent；运行中的 `SmartClick / SmartSwipe / SmartScroll` 若发现窗体被其他脚本或外部操作改了尺寸，会优先拉回这次起跑的实际尺寸，而不是默认强拉 `1280x720`
   - `scripts/pc_capture.py` / `scripts/pc_click.py` 现会在启动前提示残留的 `pc_run_task.py / pc_click.py / pc_capture.py` 并发进程，并默认做 `window snapshot -> restore`

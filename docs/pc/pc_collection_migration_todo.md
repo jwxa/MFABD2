@@ -1,6 +1,6 @@
 # PC 卡带入口统一迁移 TODO
 
-最后更新：2026-04-06
+最后更新：2026-04-19
 维护分支：`feature/pc_bd2`
 
 ## 目标
@@ -73,6 +73,7 @@
 
 - `Equip_HomePage` 虽然不在 collection 迁移范围，但当前只能记为“负路径/回收链已验证”，不能记为“正向制作/精炼主流程已通”；仍需真实可制作/可精炼现场。
 - `Gacha_HomePage` 当前已不再只能记“无免费池 -> 返回首页”负路径；`debug_pyapi/gacha_homepage_20260407-000751` 已证明多免费池可连续推进到 `Gacha_GachaResultBack`，当前 residual blocker 已后移到见底判定与最终退出抽卡收口。
+- 2026-04-19 follow-up：`debug_pyapi/gacha_homepage_20260419-013654` 在强制 `1280x720 client`、`--timeout 480` 下，再次至少 8 次完整推进到 `Gacha_GachaResultBack`，结束时最新节点又已重命中新一池 `Gacha_FindFreeGacha`。这进一步确认当前一阶问题不是免费抽主链，而是多免费池现场的外层总超时预算，以及全部免费池耗尽后的 `Gacha_NoFindFreeAndInEnd / Gacha_FinGacha` 最终收口。
 - `Redemption_HomePage` 当前已确认 `QuickBattUnable -> 返回首页` 负路径与 `ExistingOpening` stop path；正向 QuickBattle 的 `JustFree / QuickBattNoAP / MAX / On / Result` 这组样本按用户要求暂时 `SKIP`，不再作为当前 blocker。
 - `Daily_HomePage` 当前已在 2026-04-18 的 live 餐馆现场正式命中 `DecorCoin` 白气泡，并完成 `PanUpperLeft -> PickUp -> 餐馆回主页` 闭环；当前 formal blocker 已后移到 `Daily_Pray / Daily_DailyIco_*` 未完成态样本，及 `Daily_Square_PC_ToCollectionHub` 的非阻塞 click-verify 噪声。
 
@@ -93,6 +94,7 @@
   - 2026-04-06 夜间 follow-up：`debug_pyapi/gacha_homepage_20260406-215038` 已实际命中 `Gacha_FindFreeGacha -> Gacha_SkipPV -> Gacha_PvAnimeIsOver -> Gacha_TouchFreeGacha -> Gacha_TouchFreeGachaConfirmMenu -> Gacha_TouchFreeGachaBuy -> Gacha_GachaResultBack`；当前 residual blocker 已后移到 `Gacha_GachaResultBack` 之后的退出抽卡/整任务收口。
   - 2026-04-06 深夜 follow-up：`debug_pyapi/gacha_homepage_20260406-220751` 已证明 `Gacha_FindFreeGacha` 会继续命中第二个候选池，不会在第一池结果页返回后直接结束；当前新的 blocker 是第二池在 `Gacha_PvAnimeIsOver -> Gacha_TouchFreeGacha` 之间仍未稳定读到 `免费1次`。
   - 2026-04-07 00:07 follow-up：`debug_pyapi/gacha_homepage_20260407-000751` 已证明多池免费抽本身已能持续推进；当轮已累计命中 `Gacha_FindEquRedDot` 5 次、`Gacha_FindFreeGacha` 6 次、`Gacha_TouchFreeGacha` 7 次、`Gacha_GachaResultBack` 5 次。当前 blocker 已从“第二池按钮变体”后移到“全部免费池处理完后的见底判定与退出抽卡收口”。
+  - 2026-04-19 live long-run follow-up：`scripts/pc_run_task.py` 已为 `Gacha_HomePage` 增加任务级默认超时兜底；若调用方未显式传 `--timeout`，该任务现在默认放宽到 `900s`，避免当前多免费池活动现场被外层默认预算提前截断。
   - 2026-04-07 用户纠偏：左侧卡片右上角红感叹号不是免费池证据，只能算候选提示；当前正式口径重新回到 `FreeGacha` 与池内 `免费1次 / 抽1次` 真阳性语义。
   - 2026-04-07 继续修正后，`Gacha_FindEquRedDot` 已改成“候选卡池入口”而不是免费池证明：点击左侧候选卡后，仍需继续命中 `Gacha_GachaPage / Gacha_GachaPage2` 与池内 `免费1次 / 抽1次`，才会进入免费抽主链。
 - `Equip_HomePage`

@@ -86,6 +86,26 @@ INPUT_PROFILE_DEFAULTS = {
     },
 }
 
+ENTRY_TIMEOUT_DEFAULTS = {
+    # Live 720p gacha special pools can chain many daily free draws in one run.
+    # Keep the CLI default short for ordinary tasks, but give Gacha enough budget
+    # unless the caller explicitly overrides --timeout.
+    "Gacha_HomePage": 900,
+}
+
+
+def _timeout_arg_explicit(argv: list[str]) -> bool:
+    return any(arg == "--timeout" or arg.startswith("--timeout=") for arg in argv)
+
+
+def resolve_entry_timeout(entry: str, cli_timeout: int, timeout_explicit: bool) -> int:
+    if timeout_explicit:
+        return cli_timeout
+    entry_timeout = ENTRY_TIMEOUT_DEFAULTS.get(entry)
+    if entry_timeout is None:
+        return cli_timeout
+    return max(cli_timeout, entry_timeout)
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -208,7 +228,9 @@ def parse_args() -> argparse.Namespace:
         action="store_false",
         help="Keep the resized task window placement after execution.",
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    setattr(args, "_timeout_explicit", _timeout_arg_explicit(sys.argv[1:]))
+    return args
 
 
 def slugify(text: str) -> str:
@@ -505,6 +527,18 @@ def stop_agent_process(process: subprocess.Popen[str] | None, timeout_seconds: f
 
 def main() -> int:
     args = parse_args()
+    effective_timeout = resolve_entry_timeout(
+        args.entry,
+        args.timeout,
+        bool(getattr(args, "_timeout_explicit", False)),
+    )
+    if effective_timeout != args.timeout:
+        print(
+            "task timeout override: "
+            f"entry={args.entry} cli_default={args.timeout}s effective={effective_timeout}s"
+        )
+        args.timeout = effective_timeout
+
     dpi_mode = _enable_dpi_awareness()
     install_dir = args.install_dir.resolve()
     if not install_dir.exists():
