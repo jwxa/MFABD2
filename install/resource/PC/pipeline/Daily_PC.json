@@ -405,9 +405,11 @@
     "on_error": [
       "Daily_Busin_DecorCoin_PanUpperLeft_PC",
       "Daily_Busin_DecorCoin_Move_1",
-      "Daily_Busin_DecorCoin_Move_2"
+      "Daily_Busin_DecorCoin_Move_2",
+      "Daily_Busin_Quick_BackPVEPage_Str",
+      "Global_BackToPve2#"
     ],
-    "doc": "PC override: align DecorCoin pickup semantics with Android `UI_BusinCoin.png`, but widen the white-bubble matcher to cover the observed PC order variants as well. Dispatch pickup through SmartClick at the recognition-box center, and if the current view still shows no detectable bubble, first drag the diner scene toward the lower-right so the camera shifts into the upper-left table area before falling back to the shared guest/staff nudges."
+    "doc": "PC override: align DecorCoin pickup semantics with Android `UI_BusinCoin.png`, but widen the white-bubble matcher to cover the observed PC order variants as well. Dispatch pickup through SmartClick at the recognition-box center, and if the current view still shows no detectable bubble, first drag the diner scene toward the lower-right so the camera shifts into the upper-left table area before falling back to the shared guest/staff nudges. If all local recovery motions are exhausted, exit through the validated diner back-to-map chain instead of stopping on a bad-next dead end."
   },
   "Daily_Busin_DecorCoin_GuestOverlayClose_PC": {
     "recognition": "OCR",
@@ -477,10 +479,12 @@
     ],
     "on_error": [
       "Daily_Busin_DecorCoin_Move_1",
-      "Daily_Busin_DecorCoin_Move_2"
+      "Daily_Busin_DecorCoin_Move_2",
+      "Daily_Busin_Quick_BackPVEPage_Str",
+      "Global_BackToPve2#"
     ],
     "max_hit": 1,
-    "doc": "PC diner view recovery: when the current table layout does not expose a detectable DecorCoin bubble, drag the scene toward the lower-right once so the camera shifts to the upper-left service area where additional white bubbles can appear."
+    "doc": "PC diner view recovery: when the current table layout does not expose a detectable DecorCoin bubble, drag the scene toward the lower-right once so the camera shifts to the upper-left service area where additional white bubbles can appear. If that single camera recovery also fails to expose a stable target, continue to the existing guest/staff nudges and then exit cleanly through the shared diner recovery chain."
   },
   "Daily_Busin_DecorCoin_Move_1": {
     "target": [
@@ -529,6 +533,7 @@
     "recognition": "DirectHit",
     "action": "DoNothing",
     "next": [
+      "Global_ToHomePage",
       "Global_BackToQC1"
     ],
     "focus": "PC diner exit to story map",

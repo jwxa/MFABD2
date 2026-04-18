@@ -651,3 +651,19 @@ python scripts/pc_capture.py --pid 54776 --force-720p --tag p1_force720_exact --
   - `debug_pyapi/daily_homepage_20260407-085729` 没有再次重进可重复的 `DecorCoin` 正链，而是被当轮其他日常态分流。
   - `debug_pyapi/daily_busin_hub_20260407-090209` 也没有稳定回到可复现的餐馆正样本，而是停在 `Global_ToHomePage` 回流观察。
   - 因此当前只能记为“已补根因修正，待下一次真实餐馆白气泡现场重新 formal 回归”，不能记成 `DecorCoin` 已闭环。
+
+## 2026-04-18 / `Daily_HomePage` follow-up
+
+- `debug_pyapi/daily_homepage_20260418-225143` 已把 `DecorCoin` 从“只有候选”推进到“正式命中 live 白气泡”：
+  - `Daily_Busin_DecorCoin_PickUp` 实际命中 `box=[353,397,36,36]`
+  - `Daily_Busin_DecorCoin_PanUpperLeft_PC` 也已实际执行，`agent_stdout.log` 记录 `SmartSwipe 成功 (Diff: 47.94 > 1.2)`
+  - 同轮里出现了多次 `SmartClick succeeded via cursor_send`
+- 同轮又暴露出新的尾部问题：`Daily_Busin_DecorCoin_PickUp` 在本地 `PanUpperLeft / Move_1 / Move_2` 次数耗尽后，会停在 `bad next`。本轮已继续把 `PickUp.on_error` 补上 `Daily_Busin_Quick_BackPVEPage_Str -> Global_ToHomePage / Global_BackToQC1` 的最终收口。
+- `debug_pyapi/daily_busin_hub_20260418-230024` 先证明这条新收口不再停在 `bad next`，而是继续后移到共享 `Global_BackToPve2#_TouchPVEBook`。
+- 随后把 `Daily_Busin_Quick_BackPVEPage_Str` 调整为优先 `Global_ToHomePage`，只把 `Global_BackToQC1` 作为兜底：
+  - `debug_pyapi/daily_busin_hub_20260418-231517` 已重新返回 `succeeded=true`
+  - `debug_pyapi/daily_homepage_20260418-231718` 也再次返回 `succeeded=true`
+- 当前口径更新为：
+  - `DecorCoin` 白气泡 live 正样本已拿到，且餐馆退出回主页已重新闭环
+  - `Daily_HomePage` 剩余 formal blocker 已后移到 `Daily_Pray / Daily_DailyIco_*` 未完成态样本
+  - `Daily_Square_PC_ToCollectionHub` 仍有 click-verify 噪声，但在当前 run 里没有阻止任务最终 `succeeded=true`
