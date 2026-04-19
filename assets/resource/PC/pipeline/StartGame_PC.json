@@ -22,6 +22,7 @@
       "StartGame_GoogleAccountChoose_PC",
       "StartGame_RewardPopupCloseX_PC",
       "StartGame_LoginNoticeConfirm_PC",
+      "StartGame_HomeCoinInfoBlank_PC",
       "StartGame_DataDownloadConfirm_PC",
       "StartGame_MainMsgBox_Remove",
       "StartGame_SandPlayPage",
@@ -47,6 +48,7 @@
       "StartGame_GoogleAccountChoose_PC",
       "StartGame_RewardPopupCloseX_PC",
       "StartGame_LoginNoticeConfirm_PC",
+      "StartGame_HomeCoinInfoBlank_PC",
       "[JumpBack]StartGame_Setup_SoundTurnOff_Start",
       "StartGame_TouchStart",
       "StartGame_Loading",
@@ -70,6 +72,7 @@
       "StartGame_GoogleAccountChoose_PC",
       "StartGame_RewardPopupCloseX_PC",
       "StartGame_LoginNoticeConfirm_PC",
+      "StartGame_HomeCoinInfoBlank_PC",
       "StartGame_TouchStart",
       "StartGame_MainMsgBox_Remove",
       "[JumpBack]StartGame_PVPSet",
@@ -145,6 +148,7 @@
       "StartGame_GoogleAccountChoose_PC",
       "StartGame_RewardPopupCloseX_PC",
       "StartGame_LoginNoticeConfirm_PC",
+      "StartGame_HomeCoinInfoBlank_PC",
       "StartGame_TouchStart",
       "StartGame_MainMsgBox_Remove",
       "[JumpBack]StartGame_PVPSet",
@@ -274,7 +278,7 @@
     "next": [
       "Global_BackToQC1"
     ],
-    "doc": "PC override: absorb unexpected arena-lineup starts through the shared collection-aware recovery. The live PC lineup can expose either the dedicated bottom-right `BATTLE` artwork or the older `阵型` text cue, so accept either before leaving the pack.",
+    "doc": "PC override: absorb unexpected arena starts through the shared collection-aware recovery. Besides the lineup-specific `BATTLE / 阵型` cues, the current live account can also land inside the arena season-map HUD (`第X赛季 / 未进入名次 / 胜利分`). Accept either scene before leaving the pack.",
     "any_of": [
       {
         "recognition": "TemplateMatch",
@@ -299,6 +303,20 @@
         ],
         "expected": [
           ".*阵型.*"
+        ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          120,
+          28,
+          360,
+          92
+        ],
+        "expected": [
+          ".*赛季.*",
+          ".*未进入名次.*",
+          ".*胜利分.*"
         ]
       }
     ]
@@ -357,6 +375,7 @@
       "StartGame_GoogleAccountChoose_PC",
       "StartGame_RewardPopupCloseX_PC",
       "StartGame_LoginNoticeConfirm_PC",
+      "StartGame_HomeCoinInfoBlank_PC",
       "StartGame_DataDownloadConfirm_PC",
       "StartGame_LoadingPage",
       "StartGame_LoginPortal_PC"
@@ -416,6 +435,7 @@
     "next": [
       "StartGame_RewardPopupCloseX_PC",
       "StartGame_LoginNoticeConfirm_PC",
+      "StartGame_HomeCoinInfoBlank_PC",
       "StartGame_DataDownloadConfirm_PC",
       "StartGame_LoadingPage",
       "StartGame_LoginPortal_PC",
@@ -475,6 +495,7 @@
     "post_delay": 300,
     "max_hit": 3,
     "next": [
+      "StartGame_HomeCoinInfoBlank_PC",
       "StartGame_MainMsgBox_Remove",
       "StartGame_HomeReady_PC",
       "[JumpBack]StartGame_BackMapPage2",
@@ -545,6 +566,7 @@
     "post_delay": 300,
     "max_hit": 3,
     "next": [
+      "StartGame_HomeCoinInfoBlank_PC",
       "StartGame_DataDownloadConfirm_PC",
       "StartGame_Update_Data",
       "StartGame_LoadingPage",
@@ -554,6 +576,52 @@
       "StartGame_LoginNoticeConfirm_PC"
     ],
     "doc": "PC-only startup centered-confirm handler. After choosing the saved Google account, the client can present either the original `登录通知 / 自动登录` confirm popup or the current live `签到成功 / 精美礼物` reward popup. Reuse the same center-bottom confirm click and then return to the shared data-download/loading/title chain."
+  },
+  "StartGame_HomeCoinInfoBlank_PC": {
+    "recognition": "Or",
+    "action": "Click",
+    "next": [
+      "StartGame_HomeCoinInfoBlank_PC",
+      "StartGame_MainMsgBox_Remove_CloseX_PC",
+      "StartGame_HomeReady_PC",
+      "[JumpBack]StartGame_BackMapPage2",
+      "Setup_Entry2",
+      "StartGame_BackMapPageOG"
+    ],
+    "post_delay": 1000,
+    "target": [
+      60,
+      460
+    ],
+    "doc": "PC-only homepage info-popup handler for the current `金币 / 闪光硬币` description dialog. Detect the centered popup by its title/body text, but keep the existing safe blank-area dismissal at the far-left dark region instead of pressing popup buttons.",
+    "any_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          320,
+          216,
+          120,
+          48
+        ],
+        "expected": [
+          ".*金币.*"
+        ]
+      },
+      {
+        "recognition": "OCR",
+        "roi": [
+          330,
+          280,
+          360,
+          84
+        ],
+        "expected": [
+          ".*闪光硬币.*",
+          ".*任何地方都可以.*",
+          ".*货币使用.*"
+        ]
+      }
+    ]
   },
   "StartGame_DataDownloadConfirm_PC": {
     "recognition": "TemplateMatch",
@@ -810,6 +878,7 @@
       "StartGame_GoogleAccountChoose_PC",
       "StartGame_RewardPopupCloseX_PC",
       "StartGame_LoginNoticeConfirm_PC",
+      "StartGame_HomeCoinInfoBlank_PC",
       "StartGame_TouchStart_Quick_PC",
       "StartGame_LoadingPage",
       "StartGame_TouchStart",

@@ -73,6 +73,10 @@
 - 已补齐 `PCLoginTouchTest.json` 的统一落点判定：
   - 直接识别主页（左下“抽抽乐” + 高亮色）
   - 若检测到右上 Home 按钮，则先点回主页再复检
+- 2026-04-19 / `StartGame` latest follow-up：
+  - `debug_pyapi/startgame_homecoininfoblank_pc_20260419-161803` 已正式证明新增 `StartGame_HomeCoinInfoBlank_PC` 可在统一 `1280x720 client` 下直接命中首页/卡带内的 `金币` 说明弹层，并继续沿用既有安全空白区 `[60,460]` 完成消层；targeted run 后续停在 `StartGame_BackMapPageOG` 只是因为该单节点入口没有接完整异常起点分流，不再把这次 live 误记成“弹层未解”。
+  - `debug_pyapi/startgame_atpack_goldencolosseum_pc_20260419-162537` 已证明 `StartGame_AtPack_GoldenColosseum_PC` 新增的“赛季地图 HUD (`第X赛季 / 未进入名次 / 胜利分`)”分支有效，当前黄金竞技场地图异常起点可再次走回 `Global_BackToQC1_Fin`。
+  - `debug_pyapi/startgame_start_20260419-162601` 的 `maa.log` 已明确返回 `Tasker.Task.Succeeded`；`summary.json` 中残留的 `wait_timeout=true` 属于 wrapper stop/noise 口径，不再视作 `StartGame_Start` 的 formal blocker。
 - 已确认 1 组关键 P1 链路正样本：
   - `login_touch + PostMessageWithCursorPos`：可从 `TOUCH TO START` 进入地图
   - `home_button + PostMessageWithCursorPos`：可从地图回到主页/弹窗栈
