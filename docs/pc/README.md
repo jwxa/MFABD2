@@ -66,7 +66,7 @@
     - 2026-04-19 latest follow-up：`debug_pyapi/equip_homepage_20260419-220458` 已证明在当前 720p 基线下可再次推进到制作详情页；随后 `debug_pyapi/equip_equipmake_20260419-221445` 结合 `debug_pyapi/equip_equipmakeclose_20260419-222639/on_error/2026.04.19-22.27.04.762_Equip_EquipMakeClose.png` 已确认“制作”动作本身会真实成功并把 `拥有` 数从 `4` 推到 `5`。按用户纠偏后的业务语义，成功弹窗消失后若回到同一详情页且材料已不足，应进入 `Equip_EquipMakeNoMaterial_PC` 失败流；最新 `debug_pyapi/equip_equipmake_20260419-224526` 已验证这条链会从成功制作 1 次继续落到缺料详情页，再经 `Equip_RefiningEmptyBack_MapHud_PC` 回地图 HUD。
     - `Gacha_HomePage`：当前已同时具备“免费抽 -> 结果页返回”正链证据与“无免费池/见底 -> 退出抽卡 -> 返回首页”负链证据，主流程已正式收口；后续仅保留机会性多免费池长跑回归
     - `Redemption_HomePage`：已确认 `QuickBattUnable -> 返回首页` 负路径与 `ExistingOpening` stop path；正向 QuickBattle 弹窗/结果链样本按用户要求暂时 `SKIP`
-    - `Daily_HomePage`：只确认了“`DecorCoin` 无白气泡 -> 正确回收 + 广场入口/回流”，正向收币与祈愿未完成态主流程仍缺 live 样本
+    - `Daily_HomePage`：已拿到 `DecorCoin` 白气泡正样本、`Daily_Pray` 正样本与 `Daily_DailyIco_2=创建队伍` 未完成态正样本；当前剩余 formal blocker 已收敛到 `Daily_DailyIco_1`
 - 已确认的 **ADB 专属节点覆盖率为 6/6（100%）**
   - `StartGame.json` 侧：`StartGame_Start`、`StartGame_Check_App_Alive`、`StartGame_RunApp`、`StartGame_Update*`
   - `Close.json` 侧：`Close_HomePage`
@@ -80,6 +80,7 @@
   - `debug_pyapi/startgame_homecoininfoblank_pc_20260419-161803` 已正式证明新增 `StartGame_HomeCoinInfoBlank_PC` 可在统一 `1280x720 client` 下直接命中首页/卡带内的 `金币` 说明弹层，并继续沿用既有安全空白区 `[60,460]` 完成消层；targeted run 后续停在 `StartGame_BackMapPageOG` 只是因为该单节点入口没有接完整异常起点分流，不再把这次 live 误记成“弹层未解”。
   - `debug_pyapi/startgame_atpack_goldencolosseum_pc_20260419-162537` 已证明 `StartGame_AtPack_GoldenColosseum_PC` 新增的“赛季地图 HUD (`第X赛季 / 未进入名次 / 胜利分`)”分支有效，当前黄金竞技场地图异常起点可再次走回 `Global_BackToQC1_Fin`。
   - `debug_pyapi/startgame_start_20260419-162601` 的 `maa.log` 已明确返回 `Tasker.Task.Succeeded`；`summary.json` 中残留的 `wait_timeout=true` 属于 wrapper stop/noise 口径，不再视作 `StartGame_Start` 的 formal blocker。
+  - 2026-04-20 per user directive，`StartGame_PC.json` 又补入了 `StartGame_Error_API -> Global_Hub_End` 的 PC 业务跳过分支；但随后 live 现场转成 Google `2-Step Verification` 页面，尚未拿到新的 API 错误弹层回归证据。
 - 已确认 1 组关键 P1 链路正样本：
   - `login_touch + PostMessageWithCursorPos`：可从 `TOUCH TO START` 进入地图
   - `home_button + PostMessageWithCursorPos`：可从地图回到主页/弹窗栈

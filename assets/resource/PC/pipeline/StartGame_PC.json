@@ -321,6 +321,24 @@
       }
     ]
   },
+  "StartGame_Error_API": {
+    "recognition": "OCR",
+    "roi": [
+      428,
+      170,
+      424,
+      340
+    ],
+    "expected": [
+      ".*登录失败.*",
+      ".*API服务器连线发生错误.*"
+    ],
+    "action": "DoNothing",
+    "next": [
+      "Global_Hub_End"
+    ],
+    "doc": "PC override: per user directive, repeated `登录失败 / API服务器连线发生错误` is treated as a business skip instead of a recovery target. Once this popup is visible, stop retrying login and end the current task at `Global_Hub_End`."
+  },
   "StartGame_LoginPortal_PC": {
     "recognition": "TemplateMatch",
     "action": "Custom",

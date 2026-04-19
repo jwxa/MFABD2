@@ -540,20 +540,18 @@
     "doc": "PC override: retire the Android-only diner `QuickCart` button. Reuse the validated shared `Global_BackToQC1` PC root, which now dispatches through `游戏卡珍藏集` / 已在卡带页 / Home fallback in order, so the diner branch can return to the story-map card without reopening the obsolete quick-card drawer."
   },
   "Daily_FantasiaSquare": {
-    "recognition": "TemplateMatch",
+    "recognition": "OCR",
     "roi": [
-      320,
-      390,
-      420,
-      200
+      545,
+      75,
+      201,
+      91
     ],
-    "template": [
-      "DailyFantasiaSquarePortalPurplePC.png",
-      "DailyFantasiaSquarePortalRedPC.png"
+    "expected": [
+      ".*向女神像许愿.*"
     ],
-    "threshold": 0.6,
     "focus": "ROM.梦幻广场",
-    "doc": "PC override: replace the mobile bottom-icon probe with the confirmed Fantasia Square center portal ring. Live 2026-04-01 runs showed the PC client can enter the square correctly, but the Android `Mirror_FantasiaSquare_Ico` never appears on PC and causes the post-entry verification loop to time out before the shared prayer/daily-icon branch can continue.",
+    "doc": "PC override: reuse the same live `向女神像许愿` OCR settle signal as `StartGame_AtPack_FantasiaSquare_PC` instead of the older center-ring template. Recent 720p runs proved the ring crop can false-positive on `SHINOBI ROAD`, while the prayer banner remains the stable semantic that distinguishes the real Fantasia Square scene.",
     "next": [
       "Daily_Pray",
       "Daily_DailyIco_1",
@@ -563,6 +561,86 @@
     "on_error": [
       "Global_BackToQC1"
     ]
+  },
+  "Daily_DailyIco_2": {
+    "recognition": "OCR",
+    "expected": "^(?=.*(移动至|创建队伍)).{3,20}$",
+    "roi": [
+      968,
+      76,
+      203,
+      256
+    ],
+    "action": "Click",
+    "target_offset": [
+      3,
+      0,
+      0,
+      0
+    ],
+    "post_delay": 2000,
+    "next": [
+      "Daily_DailyIco_2_CreateTeamPopup_PC",
+      "Daily_Pray",
+      "[JumpBack]Daily_OnFoot_LoopFoot",
+      "Daily_DailyIco_1",
+      "Daily_DailyIco_2"
+    ],
+    "doc": "PC override: the current 720p square-side quest text can OCR as either movement variants like `移动至艾力意史` or direct actions like `创建队伍`, so reuse the shared right-column click flow but relax the text gate to the live `移动至|创建队伍` patterns instead of the older Android-specific full phrase."
+  },
+  "Daily_DailyIco_2_CreateTeamPopup_PC": {
+    "recognition": "OCR",
+    "roi": [
+      500,
+      430,
+      160,
+      60
+    ],
+    "expected": [
+      ".*取消.*"
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        0,
+        0
+      ],
+      "detect_roi": [
+        500,
+        430,
+        160,
+        60
+      ],
+      "settle_delay": 1600,
+      "retry_times": 1,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "controller_send_cursor",
+        "cursor_send",
+        "controller_post_cursor",
+        "cursor_post",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "prefer_intrusive": true,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 120,
+      "press_ms": 80,
+      "post_click_wait_ms": 120,
+      "verify_miss_all": [
+        "Daily_DailyIco_2_CreateTeamPopup_PC"
+      ],
+      "require_verify": true,
+      "lenient_verify": true
+    },
+    "post_delay": 300,
+    "next": [
+      "Global_ToHomePage"
+    ],
+    "doc": "PC-only daily-quest popup recovery: the current `创建队伍` unfinished-state can open the centered team-creation dialog instead of starting map navigation. Detect the lower-left `取消` button directly and click its OCR box center, then hand control to the shared homepage recovery chain so any centered home promo popup can be absorbed safely."
   },
   "Daily_Square_Hub": {
     "next": [
@@ -730,6 +808,7 @@
     ],
     "post_delay": 2600,
     "template": [
+      "HomeCardThumbPathAdventurePC.png",
       "HomeCardThumbMirrorWarsReturnLivePC.png",
       "HomeCardThumbMirrorWarsReturnPC.png",
       "HomeCardThumbGlupyPC.png",
@@ -756,7 +835,6 @@
     ],
     "next": [
       "Daily_Square_ToSquare",
-      "Daily_Square_ToSquare_LabelPC",
       "Daily_Square_ToSquare_OCRFallback",
       "Daily_Square_PC_CardShelfSwipe"
     ],
@@ -769,9 +847,9 @@
     "custom_action_param": {
       "target_mode": "reco_box_center",
       "detect_roi": [
-        0,
+        1040,
         390,
-        1280,
+        240,
         175
       ],
       "settle_delay": 4200,
@@ -812,18 +890,17 @@
     ],
     "post_delay": 4000,
     "roi": [
-      0,
+      1040,
       390,
-      1280,
+      240,
       175
     ],
     "template": [
-      "FantasiaSquareCollectionCardRightEdgePC.png",
-      "FantasiaSquareCollectionCardPC.png",
-      "FantasiaSquareCollectionCardTightPC.png"
+      "FantasiaSquareCollectionCardRightEdgeLivePC.png",
+      "FantasiaSquareCollectionCardRightEdgePC.png"
     ],
-    "threshold": 0.68,
-    "doc": "PC override: prefer live 720p `Fantasia Square` card-art templates over OCR, because the PC collection label can degrade to partial characters (`场` / `HNI`) at 720p. Add the 2026-04-01 right-edge live crop first so the entry still lands when `Fantasia Square` only appears on the far-right shelf edge after one swipe."
+    "threshold": 0.74,
+    "doc": "PC override: lock `Daily_Square_ToSquare` to the rightmost gameplay-card shelf area and only accept the validated right-edge Fantasia templates. Recent 720p runs showed full-width matching can filter both the real far-right `Fantasia Square` partial card and an unrelated mid-row false positive, while MAA still picks the first filtered box instead of the highest score."
   },
   "Daily_Square_ToSquare_LabelPC": {
     "recognition": "TemplateMatch",
@@ -995,7 +1072,6 @@
     "max_hit": 14,
     "next": [
       "Daily_Square_ToSquare",
-      "Daily_Square_ToSquare_LabelPC",
       "Daily_Square_ToSquare_OCRFallback",
       "Daily_Square_PC_CardShelfSwipe"
     ],
