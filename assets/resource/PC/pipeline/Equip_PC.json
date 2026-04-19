@@ -180,7 +180,6 @@
     "recognition": "TemplateMatch",
     "action": "Click",
     "next": [
-      "Equip_CraftDetailStop_PC",
       "Equip_EquipMakeNoMaterial_PC",
       "Equip_EquipMake",
       "Equip_EquipSelect"
@@ -241,6 +240,32 @@
       }
     ]
   },
+  "Equip_EquipMake": {
+    "recognition": "TemplateMatch",
+    "action": "Click",
+    "next": [
+      "Equip_EquipMakeClose",
+      "Equip_EquipMakeNoMaterial_PC",
+      "Equip_EquipMakeBack",
+      "Equip_EquipMake"
+    ],
+    "post_delay": 3000,
+    "focus": "EM.瑁呭鍒朵綔.鏁叉暡鏁瞺",
+    "roi": [
+      830,
+      646,
+      280,
+      60
+    ],
+    "template": [
+      "EquipCraftMakeButtonLivePC.png"
+    ],
+    "threshold": 0.84,
+    "expected": [
+      "鍒朵綔"
+    ],
+    "doc": "PC override: after clicking `鍒朵綔`, the live client can either keep a transient success popup on screen or fall back to the same craft detail page with materials already consumed. Accept both the popup-close path and the refreshed no-material/detail-back path instead of waiting on the older popup-only chain."
+  },
   "Equip_EquipMakeNoMaterial_PC": {
     "recognition": "ColorMatch",
     "action": "DoNothing",
@@ -295,6 +320,7 @@
     "recognition": "TemplateMatch",
     "action": "Click",
     "next": [
+      "Equip_EquipMakeNoMaterial_PC",
       "Equip_EquipMakeBack",
       "Equip_EquipMakeClose"
     ],
@@ -302,16 +328,18 @@
     "post_wait_freezes": 1000,
     "focus": "EM.瑁呭鍒朵綔.瀹屾瘯椤甸潰x鎵惧埌",
     "roi": [
-      915,
+      890,
       190,
-      70,
-      60
+      120,
+      90
     ],
     "template": [
-      "EquipMakeClosePC.png"
+      "EquipMakeCloseLivePC.png",
+      "PopupCloseXWhitePC.png",
+      "PopupCloseXDarkPC.png"
     ],
-    "threshold": 0.74,
-    "doc": "PC override: after crafting, the white popup close button is shifted left/up versus Android. Use the live popup crop to close the PC result modal reliably before returning to the crafting list."
+    "threshold": 0.7,
+    "doc": "PC override: the successful craft result uses the same shared white popup-close X as other PC centered modals, not the older dedicated `equipclose.png` crop. Reuse the shared close-X templates inside a slightly wider top-right ROI before returning to the craft detail/list chain."
   },
   "Equip_ToEquipGui": {
     "recognition": "TemplateMatch",
