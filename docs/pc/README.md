@@ -63,6 +63,7 @@
     - `Equip_HomePage`：只确认了“制作/缺料后半链 -> 分解筛选 -> 空结果回地图 HUD”负路径/回收链，正向制作/精炼主流程仍缺 live 样本
     - 2026-04-19 follow-up：`debug_pyapi/equip_homepage_20260419-164454` 已首次在统一 `1280x720 client` 下从 live 现场推进到 `Equip_Skill4_EquipMake_PC -> Equip_EquipMakeGui` 的制作列表正样本；随后通过放大 `Equip_EquipSelect` 第一列 ROI，并补入 live `SR` 芯片模板 `EquipFilterSRLivePC.png`，`debug_pyapi/equip_filtersr_20260419-170858` 已把链路继续推到 `Equip_RefiningEmptyBack_MapHud_PC`，`debug_pyapi/equip_homepage_20260419-170947` 也已在当前 720p 基线正式 replay 成功。
     - 当前口径同步为：`Equip_HomePage` 已不再只停留在旧的负路径入口层，而是已经拿到“制作列表 -> SR 选卡 -> 分解材料过滤 -> 空结果回地图 HUD”的 live 正向样本；但这仍不是“真实制作成功”或“真实精炼成功”样本，因此不把它上调为正向制作/精炼主流程已 fully closed。
+    - 2026-04-19 验收停机 follow-up：当前已在 `Equip_EquipSelect` 后临时插入 `Equip_CraftDetailStop_PC`。`debug_pyapi/equip_homepage_20260419-220937` 已证明 formal `Equip_HomePage` 会在进入制作详情页后主动停机；对应现场截图为 `docs/pc/screenshots/equip_craft_detail_stop_acceptance_20260419-221042_scaled_720.png`。这是一条验收用临时 stop 语义，后续需要在用户验收后再移除。
     - `Gacha_HomePage`：当前已同时具备“免费抽 -> 结果页返回”正链证据与“无免费池/见底 -> 退出抽卡 -> 返回首页”负链证据，主流程已正式收口；后续仅保留机会性多免费池长跑回归
     - `Redemption_HomePage`：已确认 `QuickBattUnable -> 返回首页` 负路径与 `ExistingOpening` stop path；正向 QuickBattle 弹窗/结果链样本按用户要求暂时 `SKIP`
     - `Daily_HomePage`：只确认了“`DecorCoin` 无白气泡 -> 正确回收 + 广场入口/回流”，正向收币与祈愿未完成态主流程仍缺 live 样本

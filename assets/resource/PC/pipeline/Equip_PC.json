@@ -180,6 +180,7 @@
     "recognition": "TemplateMatch",
     "action": "Click",
     "next": [
+      "Equip_CraftDetailStop_PC",
       "Equip_EquipMakeNoMaterial_PC",
       "Equip_EquipMake",
       "Equip_EquipSelect"
@@ -198,6 +199,47 @@
     ],
     "threshold": 0.68,
     "doc": "PC override: the craft-list landing no longer keeps the target SR sword near the old mid-column crop. Scan the whole visible first column so the same confirmed SR sword template can still be selected after the live list layout shifts up or down."
+  },
+  "Equip_CraftDetailStop_PC": {
+    "recognition": "Or",
+    "action": "StopTask",
+    "post_delay": 500,
+    "focus": "EM.PC craft detail stop for acceptance",
+    "doc": "Temporary PC acceptance stop: once a craft-list item has been selected and the flow reaches the craft detail page, stop here so the current detail scene can be inspected manually before the downstream no-material/filter/recovery chain consumes it.",
+    "any_of": [
+      {
+        "recognition": "OCR",
+        "roi": [
+          943,
+          600,
+          149,
+          120
+        ],
+        "expected": [
+          ".*鍒朵綔.*"
+        ]
+      },
+      {
+        "recognition": "ColorMatch",
+        "roi": [
+          145,
+          470,
+          215,
+          80
+        ],
+        "count": 80,
+        "lower": [
+          140,
+          0,
+          0
+        ],
+        "upper": [
+          255,
+          110,
+          110
+        ]
+      }
+    ]
   },
   "Equip_EquipMakeNoMaterial_PC": {
     "recognition": "ColorMatch",
