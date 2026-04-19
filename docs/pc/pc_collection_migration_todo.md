@@ -68,10 +68,14 @@
   - 随后 `Equip_EquipDecPickFirst_PC` 的 real probe 证明此前 `CloseFilter -> PickFirst` 只是 debug 宽松校验下的假阳性；但 2026-04-03 latest follow-up 也进一步确认，当前优先级已从“绿色对号链”切到 warning 后的装备筛选链正式闭环：`Equip_filter` 先落库存页，库存页右上圆形按钮再开真正筛选弹层，`SR / +9 / 17 / 确认 / 空结果回退` 的 targeted live 语义都已成立。
   - 2026-04-03 second follow-up：`debug_pyapi/equip_filter_20260403-150604` 已把 warning 后 targeted live 推进到 `Equip_RefiningEmptyBack_PC`；`EventBattleStageBackButtonPC.png + SmartClick` 已让空结果页真实返回地图，随后新增的 `Equip_RefiningEmptyBack_MapHud_PC` 也已在 `debug_pyapi/equip_refiningemptyback_maphud_pc_20260403-151657` 直接命中，专门吸收“左上 mini-map 被招募提示挡住”的返图现场。当前 `Equip` 的 residual formal blocker 已回到 `Equip_ToEquipGui`，不再是空结果页回退。
   - 2026-04-03 third follow-up：`debug_pyapi/equip_homepage_20260403-153646` 已把 formal 链继续推进过 `Equip_ToEquipGui`，说明此前“分解选料页被 CTA 假阳性截住”的 blocker 已解除；随后 `debug_pyapi/equip_filteron_20260403-154759` 证明 `Equip_filterON` 改成 `SmartClick + verify_miss_all=[Equip_filterON]` 后，筛选确认按钮会真实收起弹窗并继续落到 `Equip_RefiningEmptyBack_MapHud_PC`。最终 `debug_pyapi/equip_homepage_20260403-154826` 已在 `1065x598` 基线完成 formal replay，到达“空结果页返回 -> 地图 HUD”终态；当前 `Equip_HomePage` 不再是 collection 迁移的优先 blocker。
+  - 2026-04-19 latest follow-up：`debug_pyapi/equip_homepage_20260419-164454` 已首次在统一 `1280x720 client` 下推进到 `Equip_Skill4_EquipMake_PC -> Equip_EquipMakeGui` 的制作列表正样本；随后通过放大 `Equip_EquipSelect` 整列 ROI、补入 live `SR` 芯片模板 `EquipFilterSRLivePC.png`，`debug_pyapi/equip_filtersr_20260419-170858` 已把链路继续推到 `Equip_RefiningEmptyBack_MapHud_PC`，而 `debug_pyapi/equip_homepage_20260419-170947` 也已在同一 720p 基线正式 replay 成功。当前 `Equip_HomePage` 的口径已从“仅负路径/回收链”更新为“已有制作列表正样本，但最终仍是空结果回地图 HUD，未拿到真实制作/精炼成功样本”。 
 
 状态纠偏（2026-04-04）：
 
 - `Equip_HomePage` 虽然不在 collection 迁移范围，但当前只能记为“负路径/回收链已验证”，不能记为“正向制作/精炼主流程已通”；仍需真实可制作/可精炼现场。
+- 2026-04-19 更新后，这个口径进一步细化为：
+  - 已有 live 正样本证明当前 720p 现场可以进入 `装备制作 传说` 列表页，并继续走到 `SR` 成品卡选择与材料筛选面板。
+  - 但当前 formal replay 的终点仍是 `Equip_RefiningEmptyBack_MapHud_PC`，因此仍不把它记为“真实制作成功 / 真实精炼成功主流程已通”。
 - `Gacha_HomePage` 当前已不再只能记“无免费池 -> 返回首页”负路径；`debug_pyapi/gacha_homepage_20260407-000751` 已证明多免费池可连续推进到 `Gacha_GachaResultBack`，而 `debug_pyapi/gacha_homepage_20260419-025533` 又正式补齐了 `Gacha_NoFindFreeAndInEnd -> Gacha_FinGacha -> Global_ToHomePage_Enter` 收口。当前 `Gacha_HomePage` 已不再是 collection 迁移或 PC 主线的残留 blocker。
 - `Redemption_HomePage` 当前已确认 `QuickBattUnable -> 返回首页` 负路径与 `ExistingOpening` stop path；正向 QuickBattle 的 `JustFree / QuickBattNoAP / MAX / On / Result` 这组样本按用户要求暂时 `SKIP`，不再作为当前 blocker。
 - `Daily_HomePage` 当前已在 2026-04-18 的 live 餐馆现场正式命中 `DecorCoin` 白气泡，并完成 `PanUpperLeft -> PickUp -> 餐馆回主页` 闭环；2026-04-19 又确认 `Daily_Square_PC_ToCollectionHub` 的尾段 stop 是外层 timeout 口径而不是节点坏链，默认预算放宽后 `debug_pyapi/daily_homepage_20260419-023136` 已重新收口到 `Global_Hub_End`。当前 formal blocker 继续后移到 `Daily_Pray / Daily_DailyIco_*` 未完成态样本。

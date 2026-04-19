@@ -10,6 +10,7 @@
       "Equip_filter",
       "Equip_HomePageHub",
       "Equip_HomePageHub1",
+      "[JumpBack]Global_ToHomePage",
       "[JumpBack]Global_BackToQC1",
       "Equip_HomePageHub2"
     ],
@@ -42,15 +43,16 @@
   "Equip_Skill4_EquipMake_PC": {
     "recognition": "TemplateMatch",
     "roi": [
-      1058,
+      1048,
       452,
-      110,
-      96
+      200,
+      120
     ],
     "template": [
-      "EquipSkill4HammerPC.png"
+      "EquipSkill4HammerPC.png",
+      "EquipSkill5HammerPC.png"
     ],
-    "threshold": 0.6,
+    "threshold": 0.56,
     "action": "Click",
     "next": [
       "Equip_EquipGuiToMake_PC",
@@ -58,7 +60,7 @@
       "Equip_Skill4_EquipMake_PC"
     ],
     "post_delay": 1000,
-    "doc": "PC live 2026-04-03: re-anchor slot 4 to the confirmed white hammer crop and click the matched icon directly. The older SmartClick probe was opening the wrong field utility on this HUD, so the PC override now stays with the simpler recognition-box center click.",
+    "doc": "PC live 2026-04-03+2026-04-19: re-anchor the direct equipment-entry hammer to the confirmed right-side white hammer crop and click the matched icon directly. Earlier PC runs only covered slot 4, but the current live account can place the same hammer on slot 5 after skill-page setup; keep the simpler recognition-box center click and accept either slot.",
     "post_wait_freezes": 1000
   },
   "Equip_Skill_Tap3": {
@@ -187,15 +189,15 @@
     "focus": "EM.瑁呭鍒朵綔.鍐冲畾閫夊瀮鍦?",
     "roi": [
       470,
-      120,
-      120,
-      220
+      60,
+      150,
+      580
     ],
     "template": [
       "EquipCraftSelectSwordPC.png"
     ],
     "threshold": 0.68,
-    "doc": "PC override: the slot-4 direct-entry craft page currently lands with the SR band already near the top of the list, so widen the left-column probe upward instead of locking the search to the older lower-row crop."
+    "doc": "PC override: the craft-list landing no longer keeps the target SR sword near the old mid-column crop. Scan the whole visible first column so the same confirmed SR sword template can still be selected after the live list layout shifts up or down."
   },
   "Equip_EquipMakeNoMaterial_PC": {
     "recognition": "ColorMatch",
@@ -373,7 +375,7 @@
     "template": [
       "EquipUpChooseStrengthenPromptPC.png"
     ],
-    "threshold": 0.9,
+    "threshold": 0.84,
     "doc": "PC override: `立即前往装备` lands directly on the strengthen selection page instead of the older `一键强化` inventory footer. Gate on the live `...强化的装备。` prompt and hand off to the existing PC strengthen filter flow without re-clicking the CTA."
   },
   "Equip_EquipDecGui_PC": {
@@ -395,7 +397,7 @@
     "template": [
       "EquipDecChoosePromptPC.png"
     ],
-    "threshold": 0.9,
+    "threshold": 0.84,
     "doc": "PC abnormal-start guard: when Equip starts on the dismantle selection page (`...分解的装备。`), accept that state directly and continue into the existing PC dismantle filter flow instead of delegating to the generic map recovery chain."
   },
   "Equip_EquipUp": {
@@ -1053,6 +1055,7 @@
       52
     ],
     "template": [
+      "EquipFilterSRLivePC.png",
       "EquipFilterSRPC.png"
     ],
     "threshold": 0.5,
@@ -1313,20 +1316,21 @@
       {
         "recognition": "TemplateMatch",
         "roi": [
-          1058,
+          1048,
           452,
-          110,
-          96
+          200,
+          120
         ],
         "template": [
-          "EquipSkill4HammerPC.png"
+          "EquipSkill4HammerPC.png",
+          "EquipSkill5HammerPC.png"
         ],
-        "threshold": 0.6
+        "threshold": 0.56
       }
     ],
     "action": "DoNothing",
     "focus": "EM.PC equipment refine empty back -> map hud",
-    "doc": "PC live 2026-04-03: after backing out of the refine-empty inventory, the account can land directly on the field HUD with the top-left mini-map partially covered by the recruitment reminder. Add a local terminal gate that reuses the proven `Home` HUD matcher plus the equipped slot-4 hammer icon so `Equip` can finish this empty-result branch without weakening the shared `Global_BackToQC1_Fin` mini-map requirement."
+    "doc": "PC live 2026-04-03+2026-04-19: after backing out of the refine-empty inventory, the account can land directly on the field HUD with the top-left mini-map partially covered by the recruitment reminder. Reuse the proven `Home` HUD matcher plus the equipped white-hammer icon, now accepting both slot-4 and slot-5 live layouts, so `Equip` can finish this empty-result branch without weakening the shared `Global_BackToQC1_Fin` mini-map requirement."
   },
   "Equip_FinEquip2": {
     "recognition": "TemplateMatch",
