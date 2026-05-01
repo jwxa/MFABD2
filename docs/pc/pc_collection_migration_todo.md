@@ -74,6 +74,12 @@
     - `debug_pyapi/equip_homepage_20260419-220937` 与截图 `docs/pc/screenshots/equip_craft_detail_stop_acceptance_20260419-221042_scaled_720.png` 已证明当前 live 现场可稳定推进到 `SR 英雄剑` 制作详情页。
     - `debug_pyapi/equip_equipmake_20260419-221445` 与 `debug_pyapi/equip_equipmakeclose_20260419-222639/on_error/2026.04.19-22.27.04.762_Equip_EquipMakeClose.png` 已确认“制作”动作会真实成功，`拥有` 数从 `4` 变为 `5`。
     - 随后通过 `EquipCraftMakeButtonLivePC.png` 直接识别 live `制作 18` 按钮，`debug_pyapi/equip_equipmake_20260419-224526` 已把这条链正式收口为：“成功制作 1 次 -> 缺料详情页 -> Equip_RefiningEmptyBack_MapHud_PC -> 回地图 HUD”。
+  - 2026-04-25 latest follow-up：
+    - 用户现场标注已明确：当前筛选弹层里如果 `+9 / 17` 未真正选中，底部 `保存` 按钮就是灰态不可用；因此“看到 `保存`”不等于筛选链已可提交。
+    - `debug_pyapi/equip_homepage_20260425-150020` 已证明当前 720p live 可继续推进到 `Equip_filter<C17Ck -> Equip_filterON`，且当前按钮文案是 `保存` 而不是旧的 `确认`。
+    - `debug_pyapi/equip_filteron_20260425-150509` / `debug_pyapi/equip_filteron_20260425-151529` 又证明 `Equip_filterON` 当前 residual blocker 已从“识别不到按钮”前移到“点击仍落不准”。
+    - 同轮离线对照与用户标注一起说明：当前更前面的根因仍是 `+9 / 17` 选中态假阳性，尤其 `+9` active 模板对未选中态也过像；本轮已把两条点击链的验证收紧为“active 命中 + inactive 消失”。
+    - 但 `debug_pyapi/equip_homepage_20260425-155433` formal replay 尾段又被 `Equip_FilterPanelCloseX_PC` 残留弹层噪声吸住；因此当前只能记“blocker 已前移并分裂”，不能记“筛选链新增闭环”。
 
 状态纠偏（2026-04-04）：
 

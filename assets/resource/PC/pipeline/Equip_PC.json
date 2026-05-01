@@ -401,7 +401,7 @@
     "doc": "PC override: the slot-4 hammer currently opens the equipment inventory first. When the inventory footer shows the equipment-crafting button, click it so the shared crafting chain can resume from the expected page."
   },
   "Equip_EquipMakeBack": {
-    "recognition": "OCR",
+    "recognition": "TemplateMatch",
     "action": "Click",
     "next": [
       "Equip_EquipGui",
@@ -1065,9 +1065,9 @@
       "EquipFilterInventoryIconPC.png",
       "EquipFilterIconPC.png"
     ],
-    "threshold": 0.74,
+    "threshold": 0.7,
     "focus": "EM.PC equipment filter icon",
-    "doc": "PC live 2026-04-03: after dismissing the dismantle result page, the top-right filter entry is a white circular icon rather than the Android bare `filter.png` glyph. The current abnormal inventory-start replay on `1065x598` scored only `0.749521`, and the live button can appear both with and without the blue inventory badge, so accept both verified templates and lower the threshold just enough to cover that confirmed inventory-page state before handing off to the dedicated filter-panel opener."
+    "doc": "PC live 2026-04-03+2026-04-26: after dismissing the dismantle result page, the real top-right filter entry is the white circular icon the user marked on the live client, not the interim bottom-right menu. Recent 1280x720 live replays only scored about `0.709`/`0.700`, so lower the threshold to `0.70` to reopen the true `+9 / 17` filter popup without touching the downstream chip-selection chain."
   },
   "Equip_FilterInventoryIcon_PC": {
     "recognition": "TemplateMatch",
@@ -1141,20 +1141,25 @@
     ],
     "post_delay": 1200,
     "roi": [
-      840,
-      220,
-      140,
-      70
+      820,
+      200,
+      170,
+      80
     ],
     "template": [
+      "EquipFilterPlus9LivePC.png",
       "EquipFilterPlus9PC.png"
     ],
-    "threshold": 0.82,
+    "threshold": 0.68,
     "focus": "EM.PC equipment filter +9 option",
-    "doc": "PC live 2026-04-03: the old OCR ROI was reading `LO` on the current font even though the actual `+9` chip is stable. Replace it with the verified live template and tighten the search window to the real chip row instead of the older taller OCR box. A later live replay on the same 1065x598 window showed that the plain background click could loop without ever toggling the chip, so promote this step to `SmartClick` and require the selected-state guard to appear before accepting the click.",
+    "doc": "PC live 2026-04-25+2026-04-26: the earlier `EquipFilterPlus9PC.png` no longer matches the current 720p filter popup style. Keep the live crop as primary, and bias the SmartClick target slightly left/down from the raw recognition center because current runs can recognize the full `+9` chip box yet still fail every click strategy without toggling the button.",
     "custom_action": "SmartClick",
     "custom_action_param": {
       "target_mode": "reco_box_center",
+      "target_offset": [
+        -20,
+        8
+      ],
       "detect_roi": [
         820,
         200,
@@ -1185,6 +1190,9 @@
       "verify_hit_any": [
         "Equip_+9ColorCk"
       ],
+      "verify_miss_all": [
+        "Equip_filter+9"
+      ],
       "require_verify": true
     }
   },
@@ -1200,35 +1208,95 @@
       64
     ],
     "template": [
+      "EquipFilterPlus9ActiveLivePC.png",
       "EquipFilterPlus9ActivePC.png"
     ],
-    "threshold": 0.78,
+    "threshold": 0.68,
     "focus": "EM.PC equipment filter +9 selected",
-    "doc": "PC live 2026-04-03: once `+9` is selected, the whole chip turns into the same tan highlight style as the verified `SR` chip. Use the live selected-state template instead of the stale Android gray color block so the next list stops re-clicking an already-selected option."
+    "doc": "PC live 2026-04-25: the selected `+9` chip has also changed style on the current 720p filter popup. Add a fresh live selected-state crop first, keep the older template as fallback, and relax the threshold enough for the existing `Equip_filter+9 -> Equip_+9ColorCk` verification path to stay valid."
   },
   "Equip_filter<C17": {
     "recognition": "TemplateMatch",
-    "action": "Click",
+    "action": "Custom",
     "next": [
       "Equip_filter<C17Ck",
       "Equip_filter<C17"
     ],
     "post_delay": 1200,
     "roi": [
-      730,
+      720,
       296,
-      140,
+      150,
       70
     ],
     "template": [
+      "EquipFilter17LiveTightPC.png",
+      "EquipFilter17LivePC.png",
       "EquipFilter17PC.png"
     ],
-    "threshold": 0.82,
+    "threshold": 0.72,
     "focus": "EM.PC equipment filter <17 option",
-    "doc": "PC live 2026-04-03: the score row is rendered as compact `10▽ / 17▽ / 18▲` chips instead of the Android `filterC17.png` icon. Use the verified live `17` chip template and a tighter ROI around the center chip rather than continuing to rely on OCR."
+    "doc": "PC live 2026-04-25: the center `17` score chip has changed style on the current 720p filter popup, just like `+9`. Add a fresh live crop first, keep the older `EquipFilter17PC.png` as fallback, slightly relax the threshold, and promote the action to `SmartClick(reco_box_center)` so the click lands on the live chip instead of the stale shared absolute point.",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "detect_roi": [
+        720,
+        296,
+        150,
+        70
+      ],
+      "settle_delay": 1200,
+      "retry_times": 1,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "prefer_intrusive": true,
+      "lenient_verify": false,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 100,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Equip_filter<C17Ck"
+      ],
+      "verify_miss_all": [
+        "Equip_filter<C17"
+      ],
+      "require_verify": true
+    }
+  },
+  "Equip_filter<C17Ck": {
+    "recognition": "TemplateMatch",
+    "next": [
+      "Equip_filterON"
+    ],
+    "roi": [
+      736,
+      300,
+      100,
+      60
+    ],
+    "template": [
+      "EquipFilter17ActiveLivePC.png",
+      "EquipFilter17ActivePC.png"
+    ],
+    "threshold": 0.72,
+    "focus": "EM.PC selected <17 option",
+    "doc": "PC override: the old shared `<17` color gate no longer matches the current 720p selected chip highlight. Reuse the fresh live selected-state template so the filter branch can advance to `Equip_filterON` once the center `17` chip is actually toggled."
   },
   "Equip_filterON": {
-    "recognition": "TemplateMatch",
+    "recognition": "OCR",
     "action": "Custom",
     "next": [
       "Equip_RefiningEmpty_PC",
@@ -1237,25 +1305,28 @@
     ],
     "post_delay": 3000,
     "roi": [
-      775,
-      513,
-      200,
-      46
+      730,
+      500,
+      280,
+      72
     ],
-    "template": [
-      "EquipFilterConfirmPC.png"
+    "expected": [
+      "确认|保存"
     ],
-    "threshold": 0.82,
     "focus": "EM.PC equipment filter confirm",
-    "doc": "PC live 2026-04-03: the bottom-right apply button is a wide white rounded CTA. Promote it to SmartClick and require the button itself to disappear before advancing, so `Equip_FindRefining` cannot keep direct-clicking the list while the filter modal is still open on the 1065x598 baseline.",
+    "doc": "PC live 2026-04-25: the bottom confirm CTA has drifted away from the earlier white rounded-button template. Re-anchor this step on OCR `确认` in the current lower confirmation bar, but keep the same SmartClick verification that the confirm control disappears before the PC branch decides between refine-empty and refine-list follow-up.",
     "custom_action": "SmartClick",
     "custom_action_param": {
       "target_mode": "reco_box_center",
+      "target_offset": [
+        80,
+        -8
+      ],
       "detect_roi": [
-        730,
-        470,
-        290,
-        120
+        700,
+        480,
+        340,
+        110
       ],
       "settle_delay": 1200,
       "retry_times": 1,

@@ -47,6 +47,7 @@
     "next": [
       "Global_ToHomePage_CardCollection_PC",
       "Global_ToHomePage_BattleLineup_PC",
+      "Global_ToHomePage_PVPRankPopup_PC",
       "Global_ToHomePage_ActivityOverlay",
       "Global_ToHomePage_LastNightStoryControls_PC",
       "Global_ToHomePage_DialogueSkipConfirm_PC",
@@ -219,6 +220,75 @@
     ],
     "focus": "PC battle lineup back",
     "doc": "PC override: the live battle-lineup page exposes a stage-style top-left back arrow instead of the shared top-right Home icon. Detect the confirmed `更换伙伴` + `当前战斗阵形` layout first, then click the left-top back control to unwind into the normal `Global_ToHomePage` recovery chain."
+  },
+  "Global_ToHomePage_PVPRankPopup_PC": {
+    "recognition": "And",
+    "all_of": [
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1,
+          1,
+          231,
+          124
+        ],
+        "template": [
+          "BackButGe.png",
+          "BackButGe2.png"
+        ],
+        "green_mask": true,
+        "threshold": 0.6
+      },
+      {
+        "recognition": "TemplateMatch",
+        "roi": [
+          1030,
+          590,
+          249,
+          120
+        ],
+        "template": [
+          "PVPBattleLineupPC.png"
+        ],
+        "threshold": 0.6
+      }
+    ],
+    "action": "Custom",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "detect_roi": [
+        0,
+        0,
+        240,
+        120
+      ],
+      "settle_delay": 1800,
+      "retry_times": 0,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "real"
+      ],
+      "allow_intrusive": true,
+      "foreground_activate_ms": 120,
+      "foreground_hover_ms": 80,
+      "press_ms": 60,
+      "post_click_wait_ms": 120,
+      "require_verify": true,
+      "verify_miss_all": [
+        "Global_ToHomePage_PVPRankPopup_PC"
+      ]
+    },
+    "post_delay": 2500,
+    "next": [
+      "Global_ToHomePage_GlupyPreview_PC",
+      "Global_ToHomePage_Enter",
+      "Global_ToHomePage_HomeButton",
+      "Global_ToHomePage_Reset"
+    ],
+    "focus": "PC PVP battle prep back",
+    "doc": "PC override: some unrelated task runs can start on the arena battle-preparation page. Gate the generic left-top back arrow with the live bottom-right `BATTLE` lineup template, then click the arrow by recognition-box center so global recovery stays icon-based instead of relying on stale absolute points."
   },
   "Global_ToHomePage_HomeReward1000DaysBanner_PC": {
     "recognition": "And",

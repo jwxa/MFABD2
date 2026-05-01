@@ -758,74 +758,139 @@
   },
   "Equip_filter<C17": {
     "recognition": "TemplateMatch",
-    "action": "Click",
+    "action": "Custom",
     "next": [
       "Equip_filter<C17Ck",
       "Equip_filter<C17"
     ],
-    "post_delay": 1500,
-    "focus": "EM.装备精炼.<C17",
+    "post_delay": 1200,
+    "focus": "EM.PC equipment filter <17 option",
     "roi": [
-      802,
-      285,
-      82,
-      75
+      720,
+      296,
+      150,
+      70
     ],
     "template": [
-      "filterC17.png"
+      "EquipFilter17LiveTightPC.png",
+      "EquipFilter17LivePC.png",
+      "EquipFilter17PC.png"
     ],
-    "target": [
-      840,
-      320
-    ]
+    "threshold": 0.72,
+    "doc": "PC live 2026-04-25: the center `17` score chip has changed style on the current 720p filter popup, just like `+9`. Promote the step to SmartClick(reco_box_center) and verify the selected-state chip instead of relying on the older shared absolute click + color gate.",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "detect_roi": [
+        720,
+        296,
+        150,
+        70
+      ],
+      "settle_delay": 1200,
+      "retry_times": 1,
+      "threshold": 6.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "prefer_intrusive": true,
+      "lenient_verify": false,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 100,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_hit_any": [
+        "Equip_filter<C17Ck"
+      ],
+      "require_verify": true
+    }
   },
   "Equip_filter<C17Ck": {
-    "recognition": "ColorMatch",
+    "recognition": "TemplateMatch",
     "next": [
       "Equip_filterON"
     ],
-    "focus": "EM.色核通过.<C17",
+    "focus": "EM.PC selected <17 option",
     "roi": [
-      816,
-      308,
-      52,
-      26
+      736,
+      300,
+      100,
+      60
     ],
-    "count": 50,
-    "lower": [
-      [
-        102,
-        102,
-        122
-      ]
+    "template": [
+      "EquipFilter17ActiveLivePC.png",
+      "EquipFilter17ActivePC.png"
     ],
-    "upper": [
-      [
-        160,
-        160,
-        160
-      ]
-    ]
+    "threshold": 0.72,
+    "doc": "PC live 2026-04-25: the shared `<17` color gate no longer matches the current selected chip highlight on the 720p filter popup. Switch to the verified live selected-state template so the chain can advance to confirm once the chip is actually toggled."
   },
   "Equip_filterON": {
     "recognition": "OCR",
-    "action": "Click",
+    "action": "Custom",
     "next": [
       "Equip_FindRefining",
       "Equip_filterON"
     ],
     "post_delay": 3000,
-    "focus": "EM.装备精炼.筛选...",
+    "focus": "EM.PC equipment filter confirm",
     "roi": [
-      842,
-      554,
-      175,
-      34
+      730,
+      500,
+      280,
+      72
     ],
     "expected": [
-      "确认"
+      "确认|保存"
     ],
-    "doc": "应用筛选"
+    "doc": "PC live 2026-04-25: the filter confirm CTA no longer matches the earlier white rounded-button template. Fall back to an OCR gate on the current bottom confirmation bar and keep SmartClick verification that the confirm text disappears before handing control to the shared refine-list step.",
+    "custom_action": "SmartClick",
+    "custom_action_param": {
+      "target_mode": "reco_box_center",
+      "target_offset": [
+        80,
+        -8
+      ],
+      "detect_roi": [
+        700,
+        480,
+        340,
+        110
+      ],
+      "settle_delay": 1200,
+      "retry_times": 1,
+      "threshold": 8.0,
+      "short_side": 720,
+      "strategies": [
+        "message_post",
+        "message_send",
+        "controller_postthread",
+        "controller_post",
+        "controller_send",
+        "controller_post_cursor",
+        "controller_send_cursor",
+        "real"
+      ],
+      "allow_intrusive": true,
+      "prefer_intrusive": true,
+      "lenient_verify": false,
+      "foreground_activate_ms": 180,
+      "foreground_hover_ms": 100,
+      "press_ms": 70,
+      "post_click_wait_ms": 120,
+      "verify_miss_all": [
+        "Equip_filterON"
+      ],
+      "require_verify": true
+    }
   },
   "Equip_Sequen_Menu": {
     "recognition": "TemplateMatch",
